@@ -513,19 +513,88 @@ test("getOpeningCourse dynamically builds 5 chapters for Scotch, London, Caro-Ka
   assert.equal(getOpeningCourse('nonexistent'), null);
 });
 
-test('CAPABLANCA_COURSE_OPENING exposes 2 verified 5-move Classic Studies compatible with getOpeningCourse and createOpeningLineRunner', () => {
+test('CAPABLANCA_COURSE_OPENING exposes 5 Chapters, 10 verified 5-move Classic Studies (50 player moves) with philosophy metadata', () => {
   assert.equal(CAPABLANCA_COURSE_OPENING.id, 'capablanca_classics');
-  assert.equal(CAPABLANCA_COURSE_OPENING.lines.length, 2);
-  assert.ok(getCapablancaStudyById('capa_study_tartakower_king'));
-  assert.ok(getCapablancaStudyById('capa_study_bad_bishop'));
+  assert.equal(CAPABLANCA_COURSE_OPENING.lines.length, 10);
+
+  const expectedStudyIds = [
+    'capa_study_tartakower_king',
+    'capa_study_king_opposition',
+    'capa_study_bad_bishop',
+    'capa_study_wake_lazy_rook',
+    'capa_study_queen_liquidation',
+    'capa_study_queenside_majority',
+    'capa_study_prophylaxis_shield',
+    'capa_study_calm_defense',
+    'capa_study_isolated_pawn_siege',
+    'capa_study_villegas_attack',
+  ];
+  for (const id of expectedStudyIds) {
+    assert.ok(getCapablancaStudyById(id), `Expected Capablanca study "${id}"`);
+  }
 
   const course = getOpeningCourse(CAPABLANCA_COURSE_OPENING);
   assert.ok(course);
   assert.equal(course.openingId, 'capablanca_classics');
-  assert.equal(course.chapters.length, 1);
-  assert.equal(course.chapters[0].titleKey, 'capablanca.course.chapter_1');
-  assert.equal(course.chapters[0].studies.length, 2);
+  assert.deepEqual(course.philosophy, {
+    titleKey: 'capablanca.course.philosophy.title',
+    bodyKey: 'capablanca.course.philosophy.body',
+    pillarKeys: [
+      'capablanca.course.philosophy.pillar_1',
+      'capablanca.course.philosophy.pillar_2',
+      'capablanca.course.philosophy.pillar_3',
+      'capablanca.course.philosophy.pillar_4',
+    ],
+  });
+  assert.equal(course.chapters.length, 5);
+  assert.deepEqual(
+    course.chapters.map((ch) => ch.titleKey),
+    [
+      'capablanca.chapters.ch1.title',
+      'capablanca.chapters.ch2.title',
+      'capablanca.chapters.ch3.title',
+      'capablanca.chapters.ch4.title',
+      'capablanca.chapters.ch5.title',
+    ]
+  );
+  assert.deepEqual(
+    course.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['capa_study_tartakower_king', 'capa_study_king_opposition'],
+      ['capa_study_bad_bishop', 'capa_study_wake_lazy_rook'],
+      ['capa_study_queen_liquidation', 'capa_study_queenside_majority'],
+      ['capa_study_prophylaxis_shield', 'capa_study_calm_defense'],
+      ['capa_study_isolated_pawn_siege', 'capa_study_villegas_attack'],
+    ]
+  );
 
+  for (const ch of course.chapters) {
+    assert.equal(ch.studies.length, 2, `Capablanca chapter ${ch.number} must have 2 studies`);
+    assert.deepEqual(ch.philosophy, {
+      quoteKey: `capablanca.chapters.ch${ch.number}.quote`,
+      explanationKey: `capablanca.chapters.ch${ch.number}.explanation`,
+      ruleKeys: [
+        `capablanca.chapters.ch${ch.number}.rule_1`,
+        `capablanca.chapters.ch${ch.number}.rule_2`,
+        `capablanca.chapters.ch${ch.number}.rule_3`,
+      ],
+    });
+    for (const study of ch.studies) {
+      assert.equal(
+        typeof study.summaryKey === 'string' && study.summaryKey.endsWith('.summary'),
+        true,
+        `Study ${study.lineId} must expose summaryKey`
+      );
+    }
+  }
+
+  // Standard openings without philosophy metadata cleanly return null
+  const scotchCourse = getOpeningCourse('scotch_game');
+  assert.equal(scotchCourse.philosophy, null);
+  assert.equal(scotchCourse.chapters[0].philosophy, null);
+  assert.equal(scotchCourse.chapters[0].studies[0].summaryKey, null);
+
+  let totalPlayerMoves = 0;
   for (const line of CAPABLANCA_COURSE_OPENING.lines) {
     let pos = parseFen(line.startFen);
     assert.ok(pos, `Study ${line.id} must have a valid startFen`);
@@ -542,6 +611,7 @@ test('CAPABLANCA_COURSE_OPENING exposes 2 verified 5-move Classic Studies compat
         pos = applyMoveToPosition(pos, oppMove);
       } else {
         playerMoves += 1;
+        totalPlayerMoves += 1;
         for (const bestUci of step.bestMoves) {
           assert.ok(legalMap.has(bestUci), `Illegal bestMove "${bestUci}" in ${line.id} at step ${i}`);
         }
@@ -579,6 +649,7 @@ test('CAPABLANCA_COURSE_OPENING exposes 2 verified 5-move Classic Studies compat
     }
     assert.equal(runner.getState().completed, true);
   }
+  assert.equal(totalPlayerMoves, 50);
 });
 
 test('createOpeningLineRunner exposes guidedArrow in learn mode and null in drill/quiz modes', () => {
@@ -675,13 +746,32 @@ test('all OPENING_LIBRARY and CAPABLANCA_COURSE_OPENING i18n keys exist in both 
   const keysToCheck = [];
   for (const opening of [...OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING]) {
     keysToCheck.push(opening.titleKey, opening.taglineKey);
+    if (opening.philosophy) {
+      keysToCheck.push(
+        opening.philosophy.titleKey,
+        opening.philosophy.bodyKey,
+        ...(opening.philosophy.pillarKeys || [])
+      );
+    }
     if (opening.chapterTitleKeys) {
       for (const titleKey of Object.values(opening.chapterTitleKeys)) {
         keysToCheck.push(titleKey);
       }
     }
+    if (opening.chapterPhilosophy) {
+      for (const chPhil of Object.values(opening.chapterPhilosophy)) {
+        keysToCheck.push(
+          chPhil.quoteKey,
+          chPhil.explanationKey,
+          ...(chPhil.ruleKeys || [])
+        );
+      }
+    }
     for (const line of opening.lines) {
       keysToCheck.push(line.nameKey);
+      if (line.summaryKey) {
+        keysToCheck.push(line.summaryKey);
+      }
       for (const step of line.steps) {
         if (step.actor === 'player') {
           keysToCheck.push(

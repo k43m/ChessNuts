@@ -745,6 +745,9 @@
       "mode_drill_banner": "🏋️ Memory Drill — Play from memory!",
       "mode_quiz_banner": "🎓 Boss Quiz — Zero hints, win the chest!",
       "chapter_traps": "Weird Moves & Sidelines",
+      "philosophy_toggle_show": "Read Philosophy Lesson",
+      "philosophy_toggle_hide": "Hide Philosophy Lesson",
+      "golden_rules_label": "3 Golden Rules",
       "chapters": {
         "scotch_ch1": "Ch. 1: The Classical 4...Bc5 Battle",
         "scotch_ch2": "Ch. 2: The 4...Nf6 Counterattack",
@@ -2037,11 +2040,62 @@
     "course": {
       "title": "Play Like Capablanca",
       "tagline": "Simple, crystal-clear World Champion chess — zero engine chaos.",
-      "chapter_1": "Ch. 1: Endgame & Positional Clinics"
+      "chapter_1": "Ch. 1: Endgame & Positional Clinics",
+      "philosophy": {
+        "title": "The Capablanca Philosophy",
+        "body": "José Raúl Capablanca (World Chess Champion, 1921–1927) was called \"The Human Chess Machine\" because he won games with breathtaking simplicity. In his timeless book Chess Fundamentals, he proved you don't need to memorize 20-move computer lines to crush your opponents. Instead, he mastered endgames first, made every piece work together in harmony, traded smartly when ahead, and stopped his opponent's plan before launching his own. Learn his four clear habits and watch your under-1400 games feel ten times easier!",
+        "pillar_1": "Endgame First: Learn how Kings, pawns, and Rooks win before memorizing tricky openings.",
+        "pillar_2": "Harmony Over Flash: Put every piece on its best square—wake up your laziest piece first.",
+        "pillar_3": "Smart Simplification: When you're ahead or have a cleaner structure, trade off your opponent's best pieces.",
+        "pillar_4": "Prophylaxis First: Always ask \"What does my opponent threaten?\" and stop their plan before attacking."
+      }
+    },
+    "chapters": {
+      "ch1": {
+        "title": "Ch. 1: Endgame First — The Fighting King",
+        "quote": "\"In order to improve your game, you must study the endgame before everything else.\" — José Raúl Capablanca",
+        "explanation": "Most beginners hide their King in the corner for the entire game and hope for a lucky checkmate. Capablanca flipped chess upside down: once Queens leave the board, your King transforms from a fragile VIP into a fearless fighting piece worth more than a Knight! Under 1400 Elo, players throw away countless won endgames by playing passive Rook moves or pushing pawns before their King leads the way. Master King activity and opposition, and you will convert endgames effortlessly.",
+        "rule_1": "Activate your King the moment Queens are traded—march it straight toward the center!",
+        "rule_2": "In King-and-pawn endgames, lead with your King in front of the pawn and seize direct opposition.",
+        "rule_3": "An active King and a 7th-rank Rook are worth more than a passive extra pawn."
+      },
+      "ch2": {
+        "title": "Ch. 2: Piece Harmony & The Bad Bishop",
+        "quote": "\"A good player is always lucky—because every one of his pieces works together.\" — José Raúl Capablanca",
+        "explanation": "You don't need brilliant sacrifices to crush under-1400 opponents—you just need all your pieces playing in the same game! Capablanca treated his army like a symphony orchestra: if a Rook was snoozing in the corner or an enemy Bishop was trapped behind its own pawns, he fixed his worst piece immediately. Most club players attack with only one or two pieces while their Rooks sleep on a1. Wake up your laziest piece and squeeze bad enemy pieces into total passivity.",
+        "rule_1": "When there's no instant tactic, find your laziest piece and move it to an active square or open file.",
+        "rule_2": "Double your Rooks on open files and invade the 7th rank (\"Pigs on the 7th\") to paralyze the opponent.",
+        "rule_3": "Fix enemy pawns on the same color as their Bishop so it becomes a tall, useless pawn."
+      },
+      "ch3": {
+        "title": "Ch. 3: The Art of Simplification & Smart Trades",
+        "quote": "\"When you have a winning advantage, simplify! Take away your opponent's hope.\" — José Raúl Capablanca",
+        "explanation": "Nothing hurts more under 1400 Elo than being up a Rook and somehow getting checkmated by a sneaky enemy Queen. Capablanca never gave his opponents a chance for chaos: the moment he was ahead in material—or held a cleaner pawn majority—he ruthlessly traded off Queens and dangerous pieces to reach a dead-simple endgame. Smart trading isn't passive; it's the fastest way to turn a messy advantage into a guaranteed win.",
+        "rule_1": "When you're ahead in material, trade pieces (especially Queens!), not pawns—kill all counterplay first.",
+        "rule_2": "When you have a queenside pawn majority (like 3 vs. 2), roll it forward to create an outside passed pawn.",
+        "rule_3": "Never keep unnecessary complications on the board when a clean, winning endgame is right in front of you."
+      },
+      "ch4": {
+        "title": "Ch. 4: Prophylaxis & Crystal-Clear Defense",
+        "quote": "\"Before you make your plan, stop your opponent's plan first.\" — José Raúl Capablanca",
+        "explanation": "Prophylaxis sounds like a fancy Grandmaster word, but it simply means asking one magic question before every move: \"What does my opponent want to do next?\" Under 1400 Elo, games are decided by one-move back-rank mates and panic-blunders against flashy kingside attacks. Capablanca almost never got checkmated because he made breathing room (luft) early, defended with ice-cold precision, and traded off his opponent's best attacker before counterattacking.",
+        "rule_1": "Before grabbing a free pawn, check for back-rank mate—make luft (h3 or g3) first!",
+        "rule_2": "Against a scary attack, don't panic: find one calm move that defends the threat AND challenges an attacker.",
+        "rule_3": "Neutralize an attack by trading off your opponent's strongest attacking piece (usually their Queen or Bishop)."
+      },
+      "ch5": {
+        "title": "Ch. 5: Positional Squeeze & Winning Plans",
+        "quote": "\"Every move must fit into one clear, logical plan—never play hope chess.\" — José Raúl Capablanca",
+        "explanation": "The biggest jump from 1000 to 1400 Elo happens when you stop making random moves and start playing with a plan. Capablanca's plans were famously easy to understand: against a weak isolated pawn, blockade the square in front of it and pile Rooks onto it; against passive play, point every piece at the enemy King and break through logically. No guessing, no gambling—just steady, relentless pressure until your opponent collapses.",
+        "rule_1": "Against an isolated pawn, plant a Knight on the square right in front of it—it can never be kicked by a pawn!",
+        "rule_2": "Pile your Rooks onto the open file aimed at the weak pawn, and keep the file open when trading.",
+        "rule_3": "Before attacking the enemy King, build a harmonious army where Knights, Bishops, Queen, and Rooks all aim at the same target."
+      }
     },
     "studies": {
       "tartakower_king": {
         "name": "Capablanca's Fighting King (vs. Tartakower, 1924)",
+        "summary": "Inspired by New York 1924, where Capablanca sacrificed two pawns just to march his King into Tartakower's fortress. Leave passive defense behind and turn your King into an unstoppable endgame attacker.",
         "step1": {
           "prompt": "Inspired by Capablanca vs. Tartakower (1924)! Your Rook already dominates the 7th rank—now unleash your strongest endgame attacker: your KING!",
           "hint": "March your King forward to g4—heading straight for f6!",
@@ -2073,8 +2127,43 @@
           "blunder": "Collect your prize! Capture on f7 with Kxf7 and promote your e-pawn!"
         }
       },
+      "king_opposition": {
+        "name": "Opposition & Key Squares (Pawn Endgame Clinic)",
+        "summary": "In pure King-and-pawn endgames, pushing the pawn too early throws away the win! Seize direct opposition, outflank Black's King, and escort your pawn to promotion with zero stalemate tricks.",
+        "step1": {
+          "prompt": "Don't push your e3 pawn yet! Seize direct opposition by stepping your King right in front of Black's King with one square between them.",
+          "hint": "March your King straight up to e5—facing Black's e7 King head-on!",
+          "best": "Textbook opposition! Ke5 forces Black's King to step aside—now you can outflank them and claim the key squares!",
+          "blunder": "Pushing e4?? too early lets Black block you for a draw! Lead with your King and take opposition with Ke5!"
+        },
+        "step2": {
+          "prompt": "Black stepped left to d7—now outflank them on the right! Invade the 6th rank to clear a highway for your pawn.",
+          "hint": "Step your King diagonally forward to f6!",
+          "best": "Smooth as butter! Kf6 controls the key squares and leaves Black's King stranded behind the play!",
+          "blunder": "When their King steps left, you step forward-right! Outflank with Kf6!"
+        },
+        "step3": {
+          "prompt": "Your King owns the 6th rank—NOW it's safe to start marching your pawn forward!",
+          "hint": "Push your pawn one square to e4!",
+          "best": "Perfect timing! Your King already cleared the path, so e4 marches forward with total control.",
+          "blunder": "Your King has done its job on f6—now advance your passed pawn with e4!"
+        },
+        "step4": {
+          "prompt": "Keep rolling! Push your e-pawn right past Black's King while your f6 King stands guard.",
+          "hint": "Advance your pawn to e5!",
+          "best": "Effortless! e5 is guarded by your King and pushes Black all the way back to the 8th rank.",
+          "blunder": "Don't hesitate—push your pawn forward to e5!"
+        },
+        "step5": {
+          "prompt": "Watch out! Pushing e6?? lets Black play ...Kf8 and trick you into a draw! Take direct opposition ONE last time to win on the spot.",
+          "hint": "Step your King to e6—directly facing Black's e8 King!",
+          "best": "ENDGAME MASTERCLASS! Ke6 takes winning opposition—whether Black goes to d8 or f8, your King steps up to f7 or d7 and the pawn Queens!",
+          "blunder": "Careful! e6?? allows ...Kf8 and stalemate tricks! Seize winning opposition with Ke6!"
+        }
+      },
       "bad_bishop": {
         "name": "Good Knight vs. Bad Bishop (Capablanca Style)",
+        "summary": "Black's Bishop is stuck on the same color as their pawns. Kick it into passivity, centralize your King, and dominate the entire board without a single risky tactic.",
         "step1": {
           "prompt": "Capablanca's positional clinic! Black's Bishop is trying to stay active on h4—kick it back and restrict its squares!",
           "hint": "Push your g-pawn one square to g3 to bully Black's Bishop!",
@@ -2104,6 +2193,244 @@
           "hint": "Step your King onto c4!",
           "best": "MASTERCLASS! Zero flashy tactics needed—just pure Capablanca harmony: active King, restricted Bishop, and a winning queenside squeeze!",
           "blunder": "Claim the dominant c4 square with your King right now!"
+        }
+      },
+      "wake_lazy_rook": {
+        "name": "Wake the Lazy Rook & Pigs on the 7th",
+        "summary": "Capablanca's signature middlegame-to-endgame clinic: grab the only open file with your sleeping Rook, invade the 7th rank, and double both Rooks to tie down Black's entire army.",
+        "step1": {
+          "prompt": "No instant tactic here! Apply Capablanca's #1 positional habit: wake up your laziest piece and claim the wide-open c-file!",
+          "hint": "Slide your sleeping a1 Rook onto the open c-file with Rac1!",
+          "best": "Pure Capablanca! Rac1 wakes up your worst piece and claims the only open highway on the board.",
+          "blunder": "Don't leave your a1 Rook snoozing in the corner—claim the open c-file with Rac1!"
+        },
+        "step2": {
+          "prompt": "Black ignored the c-file! Punish them immediately by invading the 7th rank to attack b7 and cut off their King!",
+          "hint": "Zoom your c1 Rook all the way up to c7!",
+          "best": "Boom! Rc7 attacks b7 and forces Black's pieces into miserable passive defense!",
+          "blunder": "An open file is useless if you never invade—crash onto the 7th rank with Rc7!"
+        },
+        "step3": {
+          "prompt": "Black's a8 Rook is stuck babysitting b7! Now wake up your SECOND Rook and double on the open c-file!",
+          "hint": "Slide your f1 Rook to c1 to back up your 7th-rank invader!",
+          "best": "Total harmony! Rfc1 brings your last sleeping piece into the fight—both Rooks now rule the c-file.",
+          "blunder": "Never attack with just one Rook when you have two—double on the c-file with Rfc1!"
+        },
+        "step4": {
+          "prompt": "Time for the ultimate Rook formation! Step your c7 Rook sideways to e7 so your c1 Rook can join it on the 7th rank!",
+          "hint": "Slide your c7 Rook across the 7th rank to e7!",
+          "best": "Genius! Re7 clears the c7 square so your second Rook can invade next move!",
+          "blunder": "Make room for your second Rook on the 7th rank—slide your c7 Rook to e7!"
+        },
+        "step5": {
+          "prompt": "Unleash \"Pigs on the 7th Rank\"! Land your second Rook on c7 to defend e7 and hammer Black's g7 pawn!",
+          "hint": "Zoom your c1 Rook up to c7—doubling both Rooks on the 7th rank!",
+          "best": "CAPABLANCA PERFECTION! Both Rooks are doubled on the 7th rank, defending each other and devouring Black's camp!",
+          "blunder": "Don't retreat your e7 Rook—defend it AND double on the 7th rank with Rcc7!"
+        }
+      },
+      "queen_liquidation": {
+        "name": "Force the Queen Trade & Kill Counterplay",
+        "summary": "You are up a full Rook, so Black's only hope is Queen chaos. Force an immediate Queen trade with check, invade the 7th rank, harvest pawns, and convert with Capablanca's trademark cold blood.",
+        "step1": {
+          "prompt": "You're up a FULL ROOK! Don't let Black's Queen cause trouble—force a Queen trade right now with a back-rank check!",
+          "hint": "Check Black's King on d8 with your Queen—Black MUST trade Queens or lose their Queen on c7!",
+          "best": "Ice cold! Qd8+ forces Black to trade off their only dangerous piece—zero counterplay left!",
+          "blunder": "You're up a full Rook—simplify immediately! Force the Queen trade with Qd8+!"
+        },
+        "step2": {
+          "prompt": "Recapture on d8 with check! Now you're in a dream Rook-up endgame with zero tricks left for Black.",
+          "hint": "Capture Black's Queen on d8 with your Rook!",
+          "best": "Clean as a whistle! Rxd8+ wipes the Queens off the board and hands you full control.",
+          "blunder": "Finish the simplification—recapture the Queen with Rxd8+!"
+        },
+        "step3": {
+          "prompt": "Now apply Capablanca's favorite Rook move: drop onto the 7th rank to fork Black's b7 and f7 pawns!",
+          "hint": "Slide your Rook down to d7, attacking both b7 and f7 at once!",
+          "best": "Classic Capablanca! Rd7 double-attacks b7 and f7—Black can't save both!",
+          "blunder": "Invade the 7th rank with Rd7 to attack both b7 and f7 simultaneously!"
+        },
+        "step4": {
+          "prompt": "Black saved f7, leaving b7 completely undefended—gobble it cleanly!",
+          "hint": "Capture the free b7 pawn with your Rook!",
+          "best": "Easy acorns! Rxb7 wins another pawn and keeps your Rook dominating the 7th rank.",
+          "blunder": "Take the free b7 pawn with Rxb7!"
+        },
+        "step5": {
+          "prompt": "Finish the conversion like a Grandmaster: bring your King toward the center so Black has zero hopes left!",
+          "hint": "Step your King up to f1 to join the endgame!",
+          "best": "EFFORTLESS VICTORY! Trade Queens, invade the 7th, harvest pawns, activate your King—pure Capablanca!",
+          "blunder": "Don't leave your King asleep on g1—centralize it with Kf1!"
+        }
+      },
+      "queenside_majority": {
+        "name": "The 3-vs-2 Queenside Majority (vs. Marshall, 1909)",
+        "summary": "Modeled on Capablanca's famous 1909 match win against Frank Marshall. Material is completely equal—use your 3-vs-2 queenside pawn majority to create an unstoppable outside passed pawn!",
+        "step1": {
+          "prompt": "Material is dead equal, but look at the queenside: you have 3 pawns (a2, b2, c4) vs. Black's 2 (a7, b7)! Start rolling your majority!",
+          "hint": "Push your b-pawn two squares to b4 to support c5!",
+          "best": "Textbook Marshall-match strategy! b4 launches your 3-vs-2 wave before Black's King can arrive.",
+          "blunder": "Use your queenside majority! Start marching forward with b4!"
+        },
+        "step2": {
+          "prompt": "Keep the wave moving! Advance your c-pawn to c5, grabbing space and preparing to break through with b5 and c6.",
+          "hint": "Push your c-pawn forward to c5!",
+          "best": "Smooth and relentless! c5 cramps Black's queenside and sets up a passed pawn breakthrough.",
+          "blunder": "Don't slow down—push your candidate pawn forward with c5!"
+        },
+        "step3": {
+          "prompt": "Push b5! Now your pawns are ready to crash into c6 and force open a passed pawn.",
+          "hint": "Advance your b-pawn to b5!",
+          "best": "Unstoppable momentum! b5 backs up the deadly c6 breakthrough.",
+          "blunder": "Support the c6 push by advancing your b-pawn to b5!"
+        },
+        "step4": {
+          "prompt": "Breakthrough time! Push c6+ WITH CHECK to shatter Black's queenside and create your passed pawn!",
+          "hint": "Push your c5 pawn to c6 with check!",
+          "best": "BOOM! c6+ splits Black's pawns with tempo—they're forced to capture!",
+          "blunder": "Strike while your pawns are rolling—break through with c6+!"
+        },
+        "step5": {
+          "prompt": "Recapture on c6 with check! Look at what you just built: a monster passed c6 pawn with your c1 Rook already behind it!",
+          "hint": "Capture on c6 with your b5 pawn (bxc6+)!",
+          "best": "MARSHALL-MATCH MAGIC! You turned a 3-vs-2 majority into a monster passed c6 pawn backed by your Rook on c1!",
+          "blunder": "Complete the breakthrough—recapture with check using bxc6+!"
+        }
+      },
+      "prophylaxis_shield": {
+        "name": "Prophylaxis First: Stop Mate, Then Win",
+        "summary": "Black's a7 pawn looks free, but grabbing it walks straight into back-rank checkmate! Stop Black's threat first with cool-headed prophylaxis, then calmly win the pawn and march your passed pawn home.",
+        "step1": {
+          "prompt": "WAIT! Black's a7 pawn looks free, but Rxa7?? walks straight into Rd1# checkmate! Use prophylaxis and give your King breathing room FIRST!",
+          "hint": "Push h3 to create an escape square (luft) for your King before taking anything!",
+          "best": "Ice-cold prophylaxis! h3 shuts down Rd1# forever—NOW you can safely hunt Black's pawns!",
+          "blunder": "Back-rank trap! Grabbing Rxa7?? loses on the spot to Rd1#! Give your King breathing room first with h3!"
+        },
+        "step2": {
+          "prompt": "NOW it's safe to strike! Grab the a7 pawn AND threaten your own back-rank mate with Ra8+!",
+          "hint": "Capture on a7 with your Rook (Rxa7)!",
+          "best": "Brilliant timing! Rxa7 wins the pawn and forces Black to waste a move stopping Ra8#!",
+          "blunder": "Your King is safe now—grab the free a7 pawn and threaten Ra8# with Rxa7!"
+        },
+        "step3": {
+          "prompt": "More prophylaxis! Black's d3 Rook is still eyeing your c3 pawn—slide your Rook to c7 to defend c3 along the c-file!",
+          "hint": "Move your Rook to c7 so it guards your c3 pawn from behind!",
+          "best": "Crystal-clear defense! Rc7 defends c3, stays on the 7th rank, and gets ready to escort your passed pawn!",
+          "blunder": "Don't drop your c3 pawn for free—defend it from the 7th rank with Rc7!"
+        },
+        "step4": {
+          "prompt": "Every threat is neutralized! Now start marching your extra passed c-pawn toward promotion!",
+          "hint": "Push your c3 pawn forward to c4!",
+          "best": "Clean and fearless! c4 rolls forward while Black's Rook is completely out of tricks.",
+          "blunder": "You defended everything—now push your extra passed pawn with c4!"
+        },
+        "step5": {
+          "prompt": "Keep marching! Push c5—your Rook on c7 guards it cleanly, and Black's Rook is stuck in front of your passed pawn!",
+          "hint": "Advance your c-pawn to c5!",
+          "best": "PROPHYLAXIS MASTERCLASS! You stopped mate first, guarded your pawn, and turned defense into an effortless win!",
+          "blunder": "Push your passed pawn forward to c5—your c7 Rook has it covered!"
+        }
+      },
+      "calm_defense": {
+        "name": "Defuse the Kingside Storm (Ice-Cold Defense)",
+        "summary": "Black throws their Queen and Bishop at g2 threatening checkmate in one! Stay calm like Capablanca: defend with counterattack, trade off the attackers, and take over a winning endgame.",
+        "step1": {
+          "prompt": "Don't panic! Black threatens Qxg2# checkmate, and g3?? drops your f1 Rook to Bxf1! Find ONE calm move that defends g2 AND attacks Black's Bishop!",
+          "hint": "Step your Queen to f3—it guards g2, protects f1, and attacks the h3 Bishop!",
+          "best": "ICE COLD! Qf3 stops mate, saves your Rook, and counterattacks Black's Bishop in a single move!",
+          "blunder": "Watch out! g3?? loses your f1 Rook to Bxf1! Defend g2 AND attack the Bishop with Qf3!"
+        },
+        "step2": {
+          "prompt": "Capablanca's defense rule: trade off their attacking pieces! Capture on e6 to eliminate Black's Bishop and shatter their pawn structure.",
+          "hint": "Capture Black's e6 Bishop with your c4 Bishop (Bxe6)!",
+          "best": "Smart trade! Bxe6 removes an attacker and saddles Black with ugly doubled e-pawns.",
+          "blunder": "Don't let Black's Bishop stay alive—trade it off and damage their pawns with Bxe6!"
+        },
+        "step3": {
+          "prompt": "Now extinguish the attack for good! Offer a Queen trade on g3 to take Black's last dangerous piece off the board.",
+          "hint": "Slide your Queen to g3—staring straight at Black's g5 Queen!",
+          "best": "Pure Capablanca! Qg3 forces Black's Queen out of the attack and leaves them with ruined pawns.",
+          "blunder": "Kill Black's kingside attack completely by offering a Queen trade with Qg3!"
+        },
+        "step4": {
+          "prompt": "Recapture Black's Queen! The kingside storm is 100% over, and your pawn structure is way healthier than Black's.",
+          "hint": "Capture on g3 with your h2 pawn (hxg3)!",
+          "best": "Attack completely neutralized! hxg3 keeps your pawns solid while Black is stuck with weak doubled e-pawns.",
+          "blunder": "Recapture the Queen cleanly with hxg3!"
+        },
+        "step5": {
+          "prompt": "You survived the storm—now take over the game! Centralize your f1 Rook onto the d-file to pressure Black's weak center.",
+          "hint": "Slide your f1 Rook to d1!",
+          "best": "CALM DEFENSE MASTERCLASS! You defused a mate threat without breaking a sweat and took over the initiative!",
+          "blunder": "Bring your Rook into the center with Rfd1 and take control of the game!"
+        }
+      },
+      "isolated_pawn_siege": {
+        "name": "Siege of the Isolated Pawn (Blockade & Win)",
+        "summary": "Black's d5 pawn has no neighbor pawns left to protect it. Plant an unkickable Knight blockade on d4, double your Rooks on the d-file, and win the weak pawn with textbook Capablanca logic.",
+        "step1": {
+          "prompt": "Look at Black's lonely isolated pawn on d5! Follow Capablanca's golden rule: blockade the square right in front of it with your Knight!",
+          "hint": "Jump your f3 Knight onto the untouchable d4 square!",
+          "best": "Monster blockade! Nd4 freezes the d5 pawn forever and no enemy pawn can ever kick your Knight away!",
+          "blunder": "Always blockade an isolated pawn! Jump your Knight straight onto d4!"
+        },
+        "step2": {
+          "prompt": "Now start the siege! Put your first Rook on the open d-file, staring straight through your Knight at Black's weak d5 pawn.",
+          "hint": "Slide your f1 Rook to d1!",
+          "best": "Logical and ruthless! Rfd1 backs up your Knight and aims straight at the d5 target.",
+          "blunder": "Target the isolated d5 pawn—claim the d-file with Rfd1!"
+        },
+        "step3": {
+          "prompt": "One Rook isn't enough—prepare to DOUBLE Rooks on the d-file! Lift your d1 Rook to d2 so your a1 Rook can slide in behind it.",
+          "hint": "Step your d1 Rook up one square to d2!",
+          "best": "Textbook doubling prep! Rd2 clears d1 for your a1 Rook to join the d5 siege.",
+          "blunder": "Make room to double your Rooks on the d-file—lift your Rook with Rd2!"
+        },
+        "step4": {
+          "prompt": "Complete the battery! Swing your a1 Rook to d1 to double Rooks on the d-file!",
+          "hint": "Slide your a1 Rook onto d1!",
+          "best": "Maximum pressure! Both Rooks and your Knight now dominate the d-file—Black is completely squeezed.",
+          "blunder": "Bring your last sleeping piece into the siege with Rad1!"
+        },
+        "step5": {
+          "prompt": "Careful! Recapturing exd4?? closes the d-file and lets Black off the hook! Recapture with your Rook to keep the d-file wide open and win d5!",
+          "hint": "Recapture on d4 with your d2 Rook (Rxd4)!",
+          "best": "POSITIONAL SQUEEZE MASTERCLASS! Rxd4 attacks d5 TWICE against only ONE defender—you win the isolated pawn cleanly!",
+          "blunder": "Don't close the d-file with exd4??! Keep the pressure cranked up and win d5 with Rxd4!"
+        }
+      },
+      "villegas_attack": {
+        "name": "Harmonious Kingside Breakthrough (vs. Villegas, 1914)",
+        "summary": "Inspired by Capablanca vs. Villegas (Buenos Aires, 1914). Punish passive play without wild sacrifices—plant a central wedge on e5, aim your Queen and Bishop at h7, and bring the Rook into a crushing attack.",
+        "step1": {
+          "prompt": "Black played passively with no Knight on f6 guarding h7! Plant your Knight on the powerhouse e5 outpost to start the squeeze!",
+          "hint": "Jump your f3 Knight straight into the center on e5!",
+          "best": "Pure Capablanca! Ne5 dominates the board, challenges Black's d7 Knight, and clears the way for your Queen!",
+          "blunder": "Seize the central outpost right now—jump your Knight to e5!"
+        },
+        "step2": {
+          "prompt": "Recapture on e5 with your d4 pawn! This pawn wedge locks out Black's defenders and leaves your d3 Bishop aimed straight at h7!",
+          "hint": "Capture on e5 with your d4 pawn (dxe5)!",
+          "best": "Deadly wedge! dxe5 takes away f6 from Black's pieces and keeps the h7 square wide open!",
+          "blunder": "Recapture with dxe5 to clamp down on the kingside!"
+        },
+        "step3": {
+          "prompt": "Black ignored your kingside! Team up your Queen with your d3 Bishop and threaten Qxh7# checkmate in one!",
+          "hint": "Swing your Queen all the way to h5!",
+          "best": "Harmonious attack! Qh5 + Bd3 threatens Qxh7# and forces Black to weaken their King's pawn shield!",
+          "blunder": "Strike while Black's kingside is empty—swing your Queen to h5 threatening checkmate!"
+        },
+        "step4": {
+          "prompt": "Black's g6 push left huge dark-square holes around their King! Slide your Queen forward to h6 to lock their King in a cage!",
+          "hint": "Step your Queen up to h6!",
+          "best": "Relentless! Qh6 camps right next to Black's King on the weakened dark squares—now every piece can join the attack!",
+          "blunder": "Don't retreat your Queen! Invade the weakened dark squares with Qh6!"
+        },
+        "step5": {
+          "prompt": "Black attacks your e5 pawn—defend it AND unleash your f1 Rook into the kingside attack in ONE move!",
+          "hint": "Push your f-pawn two squares to f4!",
+          "best": "CAPABLANCA ACADEMY GRADUATE! f4 defends e5 and opens the f3–h3 Rook lift—every piece works in total harmony!",
+          "blunder": "Protect e5 AND prepare Rf3–h3 in one clean stroke with f4!"
         }
       }
     }

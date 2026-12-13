@@ -11,7 +11,7 @@
  */
 
 const CACHE_PREFIX = 'chessnuts-pwa-';
-const CACHE_NAME = 'chessnuts-pwa-v7';
+const CACHE_NAME = 'chessnuts-pwa-v8';
 
 const PRECACHE_URLS = [
   // App shell

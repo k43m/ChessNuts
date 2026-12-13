@@ -32,6 +32,26 @@ function getChapters(course) {
   return course && Array.isArray(course.chapters) ? course.chapters : [];
 }
 
+function getCoursePhilosophy(course, opening) {
+  const raw = course?.philosophy ?? opening?.philosophy ?? null;
+  if (!raw || typeof raw !== 'object') return null;
+  const hasTitle = typeof raw.titleKey === 'string' && raw.titleKey.length > 0;
+  const hasBody = typeof raw.bodyKey === 'string' && raw.bodyKey.length > 0;
+  const hasPillars = Array.isArray(raw.pillarKeys) && raw.pillarKeys.length > 0;
+  if (!hasTitle && !hasBody && !hasPillars) return null;
+  return raw;
+}
+
+function getChapterPhilosophy(chapter) {
+  const raw = chapter?.philosophy ?? null;
+  if (!raw || typeof raw !== 'object') return null;
+  const hasQuote = typeof raw.quoteKey === 'string' && raw.quoteKey.length > 0;
+  const hasExplanation = typeof raw.explanationKey === 'string' && raw.explanationKey.length > 0;
+  const hasRules = Array.isArray(raw.ruleKeys) && raw.ruleKeys.length > 0;
+  if (!hasQuote && !hasExplanation && !hasRules) return null;
+  return raw;
+}
+
 /**
  * Evaluate sequential unlock state, completion state, and the single active
  * "YOU ARE HERE" node across a chapter's studies.
@@ -156,6 +176,8 @@ export function createOpeningCourseView(options = {}) {
     activeChapterIndex: 0,
     expandedStudies: new Set(),
     hasManualToggle: false,
+    philosophyExpanded: true,
+    hasManualPhilosophyToggle: false,
   };
 
   const root = createEl('section', { className: 'cn-course' });
@@ -190,6 +212,12 @@ export function createOpeningCourseView(options = {}) {
     render();
   }
 
+  function togglePhilosophy() {
+    state.hasManualPhilosophyToggle = true;
+    state.philosophyExpanded = !state.philosophyExpanded;
+    render();
+  }
+
   function goToChapter(targetIndex) {
     const chapters = getChapters(state.course);
     if (chapters.length <= 1) return;
@@ -197,6 +225,9 @@ export function createOpeningCourseView(options = {}) {
     if (nextIndex === state.activeChapterIndex) return;
     state.activeChapterIndex = nextIndex;
     state.hasManualToggle = false;
+    if (!state.hasManualPhilosophyToggle) {
+      state.philosophyExpanded = nextIndex === 0;
+    }
     render();
   }
 
@@ -282,6 +313,159 @@ export function createOpeningCourseView(options = {}) {
       }),
       progressBar,
     ]);
+  }
+
+  function buildCoursePhilosophyCard(philosophy, t) {
+    const isExpanded = Boolean(state.philosophyExpanded);
+    const bodyId = 'cn-course-philosophy-body';
+
+    const toggleLabelKey = isExpanded
+      ? 'openings.course.philosophy_toggle_hide'
+      : 'openings.course.philosophy_toggle_show';
+
+    const heading = createEl('div', { className: 'cn-course__philosophy-heading' }, [
+      createEl('span', {
+        className: 'cn-course__philosophy-icon',
+        attrs: { 'aria-hidden': 'true' },
+        text: '👑',
+      }),
+      createEl('h2', {
+        className: 'cn-course__philosophy-title',
+        text: philosophy.titleKey ? t(philosophy.titleKey) : '',
+      }),
+    ]);
+
+    const toggleBtn = createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-course__philosophy-toggle',
+        attrs: {
+          'aria-expanded': String(isExpanded),
+          'aria-controls': bodyId,
+        },
+        on: { click: togglePhilosophy },
+      },
+      [
+        createEl('span', {
+          className: 'cn-course__philosophy-toggle-label',
+          text: t(toggleLabelKey),
+        }),
+        createEl('span', {
+          className: `cn-course__philosophy-chevron${isExpanded ? ' is-open' : ''}`,
+          attrs: { 'aria-hidden': 'true' },
+          text: '▾',
+        }),
+      ]
+    );
+
+    const cardChildren = [
+      createEl('div', { className: 'cn-course__philosophy-header' }, [heading, toggleBtn]),
+    ];
+
+    if (isExpanded) {
+      const bodyChildren = [];
+      if (typeof philosophy.bodyKey === 'string' && philosophy.bodyKey.length > 0) {
+        bodyChildren.push(
+          createEl('p', {
+            className: 'cn-course__philosophy-text',
+            text: t(philosophy.bodyKey),
+          })
+        );
+      }
+
+      if (Array.isArray(philosophy.pillarKeys) && philosophy.pillarKeys.length > 0) {
+        const pillarItems = philosophy.pillarKeys.map((pillarKey, idx) =>
+          createEl('li', { className: 'cn-course__philosophy-pillar' }, [
+            createEl('span', {
+              className: 'cn-course__philosophy-pillar-num',
+              attrs: { 'aria-hidden': 'true' },
+              text: String(idx + 1),
+            }),
+            createEl('span', {
+              className: 'cn-course__philosophy-pillar-text',
+              text: t(pillarKey),
+            }),
+          ])
+        );
+        bodyChildren.push(
+          createEl('ul', { className: 'cn-course__philosophy-pillars' }, pillarItems)
+        );
+      }
+
+      cardChildren.push(
+        createEl(
+          'div',
+          {
+            id: bodyId,
+            className: 'cn-course__philosophy-body',
+          },
+          bodyChildren
+        )
+      );
+    }
+
+    return createEl(
+      'section',
+      {
+        className: `cn-course__philosophy-card${isExpanded ? ' is-expanded' : ''}`,
+      },
+      cardChildren
+    );
+  }
+
+  function buildChapterLessonCard(philosophy, t) {
+    const children = [];
+
+    if (typeof philosophy.quoteKey === 'string' && philosophy.quoteKey.length > 0) {
+      children.push(
+        createEl('blockquote', {
+          className: 'cn-course__lesson-quote',
+          text: t(philosophy.quoteKey),
+        })
+      );
+    }
+
+    if (typeof philosophy.explanationKey === 'string' && philosophy.explanationKey.length > 0) {
+      children.push(
+        createEl('p', {
+          className: 'cn-course__lesson-explanation',
+          text: t(philosophy.explanationKey),
+        })
+      );
+    }
+
+    if (Array.isArray(philosophy.ruleKeys) && philosophy.ruleKeys.length > 0) {
+      const ruleItems = philosophy.ruleKeys.map((ruleKey, idx) =>
+        createEl('li', { className: 'cn-course__lesson-rule' }, [
+          createEl('span', {
+            className: 'cn-course__lesson-rule-num',
+            attrs: { 'aria-hidden': 'true' },
+            text: String(idx + 1),
+          }),
+          createEl('span', {
+            className: 'cn-course__lesson-rule-text',
+            text: t(ruleKey),
+          }),
+        ])
+      );
+
+      children.push(
+        createEl('div', { className: 'cn-course__lesson-rules-block' }, [
+          createEl('h3', { className: 'cn-course__lesson-rules-heading' }, [
+            createEl('span', {
+              className: 'cn-course__lesson-rules-icon',
+              attrs: { 'aria-hidden': 'true' },
+              text: '✦',
+            }),
+            createEl('span', { text: t('openings.course.golden_rules_label') }),
+          ]),
+          createEl('ol', { className: 'cn-course__lesson-rules' }, ruleItems),
+        ])
+      );
+    }
+
+    return createEl('section', { className: 'cn-course__chapter-lesson' }, children);
   }
 
   function buildChapterHeader(chapter, chapters, t) {
@@ -577,14 +761,26 @@ export function createOpeningCourseView(options = {}) {
     const children = [headerBtn];
 
     if (isExpanded) {
+      const panelChildren = [];
+      if (typeof study.summaryKey === 'string' && study.summaryKey.length > 0) {
+        panelChildren.push(
+          createEl('p', {
+            className: 'cn-course__study-summary',
+            text: t(study.summaryKey),
+          })
+        );
+      }
+
       const nodeItems = nodes.map((item, idx) => buildDiamondNode(item, idx, nodes.length, t));
+      panelChildren.push(createEl('ol', { className: 'cn-course__path' }, nodeItems));
+
       const panel = createEl(
         'div',
         {
           id: panelId,
           className: 'cn-course__study-panel',
         },
-        [createEl('ol', { className: 'cn-course__path' }, nodeItems)]
+        panelChildren
       );
       children.push(panel);
     }
@@ -610,8 +806,18 @@ export function createOpeningCourseView(options = {}) {
     const activeChapter = chapters[state.activeChapterIndex] ?? null;
     const shellChildren = [buildTopBar(t)];
 
+    const coursePhilosophy = getCoursePhilosophy(state.course, state.opening);
+    if (coursePhilosophy) {
+      shellChildren.push(buildCoursePhilosophyCard(coursePhilosophy, t));
+    }
+
     if (activeChapter) {
       shellChildren.push(buildChapterHeader(activeChapter, chapters, t));
+
+      const chapterPhilosophy = getChapterPhilosophy(activeChapter);
+      if (chapterPhilosophy) {
+        shellChildren.push(buildChapterLessonCard(chapterPhilosophy, t));
+      }
 
       const { evaluatedStudies, currentStudyKey } = evaluateChapterNodes(
         activeChapter,
@@ -643,6 +849,8 @@ export function createOpeningCourseView(options = {}) {
     if (state.opening?.id !== prevOpeningId) {
       state.activeChapterIndex = 0;
       state.hasManualToggle = false;
+      state.philosophyExpanded = true;
+      state.hasManualPhilosophyToggle = false;
     }
 
     render();

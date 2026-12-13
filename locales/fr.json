@@ -745,6 +745,9 @@
       "mode_learn_banner": "📖 Mode guidé — Suis la flèche verte !",
       "mode_drill_banner": "🏋️ Drill mémoire — Joue de mémoire !",
       "mode_quiz_banner": "🎓 Quiz Boss — Zéro indice, gagne le coffre !",
+      "philosophy_toggle_show": "Lire la leçon de philosophie",
+      "philosophy_toggle_hide": "Masquer la leçon",
+      "golden_rules_label": "3 Règles d'Or",
       "chapters": {
         "scotch_ch1": "Ch. 1 : La bataille classique 4...Fc5",
         "scotch_ch2": "Ch. 2 : La contre-attaque 4...Cf6",
@@ -2037,11 +2040,62 @@
     "course": {
       "title": "Jouez comme Capablanca",
       "tagline": "Des échecs de Champion du Monde simples et limpides — zéro chaos d'ordinateur.",
-      "chapter_1": "Ch. 1 : Finales & leçons positionnelles"
+      "chapter_1": "Ch. 1 : Finales & leçons positionnelles",
+      "philosophy": {
+        "title": "La Philosophie de Capablanca",
+        "body": "José Raúl Capablanca (Champion du Monde d'échecs, 1921–1927) était surnommé « la Machine humaine aux échecs » tant il gagnait ses parties avec une simplicité saisissante. Dans son chef-d'œuvre intemporel Principes fondamentaux du jeu d'échecs, il prouva qu'il n'est pas nécessaire de mémoriser des variantes d'ordinateur de 20 coups pour écraser ses adversaires. Il maîtrisait d'abord les finales, faisait jouer toutes ses pièces en harmonie, simplifiait intelligemment lorsqu'il avait l'avantage et neutralisait le plan adverse avant de lancer le sien. Adopte ses quatre habitudes limpides et regarde tes parties sous les 1400 Elo devenir dix fois plus faciles !",
+        "pillar_1": "La finale d'abord : apprends comment les Rois, les pions et les Tours gagnent avant de mémoriser des ouvertures piégeuses.",
+        "pillar_2": "L'harmonie plutôt que le spectacle : place chaque pièce sur sa meilleure case — réveille d'abord ta pièce la plus paresseuse.",
+        "pillar_3": "Simplification intelligente : quand tu es devant ou que ta structure est plus saine, échange les meilleures pièces adverses.",
+        "pillar_4": "Prophylaxie avant tout : demande-toi toujours « De quoi me menace mon adversaire ? » et coupe son plan avant d'attaquer."
+      }
+    },
+    "chapters": {
+      "ch1": {
+        "title": "Ch. 1 : La finale d'abord — Le Roi combattant",
+        "quote": "« Pour progresser aux échecs, il faut étudier la finale avant toute autre chose. » — José Raúl Capablanca",
+        "explanation": "La plupart des débutants cachent leur Roi dans un coin pendant toute la partie en espérant un mat chanceux. Capablanca a renversé cette logique : dès que les Dames quittent l'échiquier, ton Roi cesse d'être un VIP fragile pour devenir une pièce de combat intrépide qui vaut plus qu'un Cavalier ! Sous les 1400 Elo, on laisse filer d'innombrables finales gagnantes en jouant des coups de Tour passifs ou en poussant ses pions avant de faire entrer son Roi. Maîtrise l'activité du Roi et l'opposition, et tu convertiras tes finales sans le moindre effort.",
+        "rule_1": "Active ton Roi dès que les Dames sont échangées — fais-le marcher droit vers le centre !",
+        "rule_2": "En finale de Rois et pions, place ton Roi devant le pion et prends l'opposition directe.",
+        "rule_3": "Un Roi actif et une Tour sur la 7e rangée valent plus qu'un pion d'avance passif."
+      },
+      "ch2": {
+        "title": "Ch. 2 : Harmonie des pièces & Mauvais Fou",
+        "quote": "« Un bon joueur a toujours de la chance — parce que chacune de ses pièces travaille avec les autres. » — José Raúl Capablanca",
+        "explanation": "Tu n'as pas besoin de sacrifices spectaculaires pour écraser tes adversaires sous les 1400 Elo — il suffit que toutes tes pièces jouent la même partie ! Capablanca dirigeait son armée comme un orchestre symphonique : si une Tour somnolait dans son coin ou si un Fou adverse était coincé derrière ses propres pions, il améliorait aussitôt sa plus mauvaise pièce. La plupart des joueurs de club attaquent avec une ou deux pièces pendant que leurs Tours dorment en a1. Réveille ta pièce la plus paresseuse et étouffe les mauvaises pièces adverses jusqu'à la paralysie totale.",
+        "rule_1": "Quand il n'y a pas de tactique immédiate, repère ta pièce la plus paresseuse et place-la sur une case active ou une colonne ouverte.",
+        "rule_2": "Double tes Tours sur les colonnes ouvertes et envahis la 7e rangée (« les deux Tours en 7e ») pour paralyser l'adversaire.",
+        "rule_3": "Fixe les pions adverses sur la même couleur que son Fou pour le transformer en un grand pion inutile."
+      },
+      "ch3": {
+        "title": "Ch. 3 : L'art de la simplification & les bons échanges",
+        "quote": "« Quand vous avez un avantage gagnant, simplifiez ! Ôtez tout espoir à votre adversaire. » — José Raúl Capablanca",
+        "explanation": "Rien ne fait plus mal sous les 1400 Elo que d'avoir une Tour d'avance et de se faire mater par une Dame adverse sournoise. Capablanca ne laissait jamais aucune chance au chaos : dès qu'il avait un avantage matériel — ou une majorité de pions plus saine — il échangeait impitoyablement les Dames et les pièces dangereuses pour basculer dans une finale d'une simplicité enfantine. Bien échanger n'a rien de passif : c'est le chemin le plus rapide pour transformer un avantage brouillon en victoire garantie.",
+        "rule_1": "Quand tu as l'avantage matériel, échange les pièces (surtout les Dames !), pas les pions — tue tout contre-jeu d'abord.",
+        "rule_2": "Quand tu possèdes une majorité de pions à l'aile dame (comme 3 contre 2), fais-la avancer pour créer un pion passé éloigné.",
+        "rule_3": "Ne garde jamais de complications inutiles sur l'échiquier lorsqu'une finale propre et gagnante te tend les bras."
+      },
+      "ch4": {
+        "title": "Ch. 4 : Prophylaxie & défense limpide",
+        "quote": "« Avant de bâtir votre propre plan, commencez par empêcher celui de votre adversaire. » — José Raúl Capablanca",
+        "explanation": "« Prophylaxie » sonne comme un grand mot de Grand Maître, mais cela consiste simplement à poser une question magique avant chaque coup : « Que veut faire mon adversaire au prochain coup ? » Sous les 1400 Elo, les parties basculent sur des mats du couloir en un coup ou des gaffes de panique face à une attaque tape-à-l'œil à l'aile roi. Capablanca ne se faisait presque jamais mater parce qu'il donnait tôt de l'air à son Roi (une case de fuite), défendait avec un sang-froid glacial et échangeait le meilleur attaquant adverse avant de contre-attaquer.",
+        "rule_1": "Avant de croquer un pion gratuit, vérifie le mat du couloir — donne d'abord de l'air à ton Roi (h3 ou g3) !",
+        "rule_2": "Face à une attaque menaçante, ne panique pas : trouve un coup calme qui pare la menace ET conteste un attaquant.",
+        "rule_3": "Neutralise une attaque en échangeant la pièce offensive la plus forte de l'adversaire (souvent sa Dame ou son Fou)."
+      },
+      "ch5": {
+        "title": "Ch. 5 : Étau positionnel & plans gagnants",
+        "quote": "« Chaque coup doit s'inscrire dans un plan clair et logique — ne jouez jamais aux échecs par espoir. » — José Raúl Capablanca",
+        "explanation": "Le plus grand bond entre 1000 et 1400 Elo se produit quand tu cesses de jouer au hasard pour suivre un vrai plan. Les plans de Capablanca étaient célèbres pour leur clarté : contre un pion isolé faible, bloque la case juste devant lui et accumule tes Tours sur sa colonne ; contre un jeu passif, braque toutes tes pièces vers le Roi adverse et perce logiquement. Zéro hasard, zéro pari — juste une pression constante et implacable jusqu'à ce que ton adversaire craque.",
+        "rule_1": "Contre un pion isolé, plante un Cavalier sur la case juste devant lui — aucun pion adverse ne pourra jamais le chasser !",
+        "rule_2": "Empile tes Tours sur la colonne ouverte qui vise le pion faible, et garde cette colonne ouverte lors des échanges.",
+        "rule_3": "Avant d'attaquer le Roi adverse, bâtis une armée harmonieuse où Cavaliers, Fous, Dame et Tours visent tous la même cible."
+      }
     },
     "studies": {
       "tartakower_king": {
         "name": "Le Roi combattant de Capablanca (vs. Tartakower, 1924)",
+        "summary": "Inspiré de New York 1924, où Capablanca sacrifia deux pions juste pour lancer son Roi à l'assaut de la forteresse de Tartakower. Oublie la défense passive et transforme ton Roi en attaquant imparable en finale.",
         "step1": {
           "prompt": "Inspiré de Capablanca contre Tartakower (1924) ! Ta Tour domine déjà la 7e rangée — lâche maintenant ton attaquant le plus fort en finale : ton ROI !",
           "hint": "Avance ton Roi en g4 — cap droit sur f6 !",
@@ -2073,8 +2127,43 @@
           "blunder": "Empoche ton butin ! Capture en f7 avec Rxf7 et fais avancer ton pion e vers la Dame !"
         }
       },
+      "king_opposition": {
+        "name": "Opposition & cases clés (clinique de finale de pions)",
+        "summary": "En finale pure de Rois et pions, pousser le pion trop tôt gâche la victoire ! Prends l'opposition directe, contourne le Roi noir et escorte ton pion jusqu'à la promotion sans aucun piège de pat.",
+        "step1": {
+          "prompt": "Ne pousse pas encore ton pion e3 ! Prends l'opposition directe en plaçant ton Roi juste en face du Roi noir, avec une seule case entre eux.",
+          "hint": "Avance ton Roi tout droit en e5 — face au Roi noir en e7 !",
+          "best": "Opposition d'école ! Re5 force le Roi noir à céder le passage — tu vas maintenant pouvoir le contourner et conquérir les cases clés !",
+          "blunder": "Pousser e4?? trop tôt laisse les Noirs te bloquer pour la nulle ! Mène avec ton Roi et prends l'opposition par Re5 !"
+        },
+        "step2": {
+          "prompt": "Les Noirs se sont décalés à gauche en d7 — contourne-les maintenant par la droite ! Envahis la 6e rangée pour ouvrir une autoroute à ton pion.",
+          "hint": "Avance ton Roi en diagonale sur f6 !",
+          "best": "Fluide comme du velours ! Rf6 contrôle les cases clés et laisse le Roi noir à la traîne derrière l'action !",
+          "blunder": "Quand son Roi part à gauche, toi tu avances à droite ! Contourne par Rf6 !"
+        },
+        "step3": {
+          "prompt": "Ton Roi est maître de la 6e rangée — MAINTENANT tu peux lancer ton pion en toute sécurité !",
+          "hint": "Pousse ton pion d'une case en e4 !",
+          "best": "Timing parfait ! Ton Roi a déjà dégagé la voie, donc e4 avance sous contrôle total.",
+          "blunder": "Ton Roi a fait son travail en f6 — avance maintenant ton pion passé avec e4 !"
+        },
+        "step4": {
+          "prompt": "Continue sur ta lancée ! Pousse ton pion e juste devant le Roi noir pendant que ton Roi en f6 monte la garde.",
+          "hint": "Avance ton pion en e5 !",
+          "best": "Sans effort ! e5 est protégé par ton Roi et repousse les Noirs jusque sur la 8e rangée.",
+          "blunder": "N'hésite pas — pousse ton pion en avant avec e5 !"
+        },
+        "step5": {
+          "prompt": "Attention ! Pousser e6?? permet aux Noirs de jouer ...Rf8 et de t'arracher la nulle ! Prends l'opposition directe UNE dernière fois pour gagner sur-le-champ.",
+          "hint": "Avance ton Roi en e6 — juste en face du Roi noir en e8 !",
+          "best": "LEÇON DE MAÎTRE EN FINALE ! Re6 prend l'opposition gagnante — que les Noirs aillent en d8 ou f8, ton Roi passe en f7 ou d7 et ton pion fait Dame !",
+          "blunder": "Prudence ! e6?? autorise ...Rf8 et des pièges de pat ! Prends l'opposition gagnante avec Re6 !"
+        }
+      },
       "bad_bishop": {
         "name": "Bon Cavalier contre Mauvais Fou (style Capablanca)",
+        "summary": "Le Fou noir est coincé sur la même couleur que ses propres pions. Repousse-le dans la passivité, centralise ton Roi et domine tout l'échiquier sans la moindre tactique risquée.",
         "step1": {
           "prompt": "Leçon positionnelle de Capablanca ! Le Fou noir essaie de rester actif en h4 — chasse-le et limite ses cases !",
           "hint": "Pousse ton pion g d'une case en g3 pour bousculer le Fou noir !",
@@ -2104,6 +2193,244 @@
           "hint": "Pose ton Roi en c4 !",
           "best": "LEÇON DE MAÎTRE ! Zéro tactique tape-à-l'œil — juste l'harmonie pure de Capablanca : Roi actif, Fou étouffé et étau gagnant à l'aile dame !",
           "blunder": "Prends la case dominante c4 avec ton Roi tout de suite !"
+        }
+      },
+      "wake_lazy_rook": {
+        "name": "Réveiller la Tour paresseuse & les Tours en 7e",
+        "summary": "La transition milieu de jeu–finale signature de Capablanca : empare-toi de l'unique colonne ouverte avec ta Tour endormie, envahis la 7e rangée et double tes Tours pour ligoter toute l'armée noire.",
+        "step1": {
+          "prompt": "Pas de tactique immédiate ici ! Applique le réflexe positionnel n° 1 de Capablanca : réveille ta pièce la plus paresseuse et prends la colonne c grande ouverte !",
+          "hint": "Glisse ta Tour endormie de a1 sur la colonne c ouverte avec Tac1 !",
+          "best": "Du pur Capablanca ! Tac1 réveille ta pire pièce et s'empare de la seule autoroute ouverte de l'échiquier.",
+          "blunder": "Ne laisse pas ta Tour a1 somnoler dans son coin — prends la colonne c ouverte avec Tac1 !"
+        },
+        "step2": {
+          "prompt": "Les Noirs ont ignoré la colonne c ! Punis-les aussitôt en envahissant la 7e rangée pour attaquer b7 et couper leur Roi !",
+          "hint": "Fais filer ta Tour c1 tout droit jusqu'en c7 !",
+          "best": "Boum ! Tc7 attaque b7 et condamne les pièces noires à une défense passive misérable !",
+          "blunder": "Une colonne ouverte ne sert à rien si tu n'envahis jamais — fonce sur la 7e rangée avec Tc7 !"
+        },
+        "step3": {
+          "prompt": "La Tour noire en a8 est scotchée à la garde de b7 ! Réveille maintenant ta DEUXIÈME Tour et double sur la colonne c ouverte !",
+          "hint": "Glisse ta Tour f1 en c1 pour soutenir ton envahisseuse de la 7e rangée !",
+          "best": "Harmonie totale ! Tfc1 fait entrer ta dernière pièce endormie dans la bataille — tes deux Tours règnent sur la colonne c.",
+          "blunder": "N'attaque jamais avec une seule Tour quand tu en as deux — double sur la colonne c avec Tfc1 !"
+        },
+        "step4": {
+          "prompt": "L'heure de la formation ultime des Tours ! Décale ta Tour c7 en e7 pour que ta Tour c1 puisse la rejoindre sur la 7e rangée !",
+          "hint": "Glisse ta Tour c7 le long de la 7e rangée jusqu'en e7 !",
+          "best": "Génial ! Te7 libère la case c7 afin que ta seconde Tour envahisse au coup suivant !",
+          "blunder": "Fais de la place à ta deuxième Tour sur la 7e rangée — glisse ta Tour c7 en e7 !"
+        },
+        "step5": {
+          "prompt": "Déchaîne « les deux Tours en 7e » ! Pose ta seconde Tour en c7 pour défendre e7 et pilonner le pion g7 noir !",
+          "hint": "Propulse ta Tour c1 en c7 — tes deux Tours sont doublées sur la 7e rangée !",
+          "best": "LA PERFECTION CAPABLANCA ! Tes deux Tours sont doublées sur la 7e rangée, se protègent mutuellement et dévorent le camp noir !",
+          "blunder": "Ne recule pas ta Tour e7 — défends-la ET double sur la 7e rangée avec Tcc7 !"
+        }
+      },
+      "queen_liquidation": {
+        "name": "Forcer l'échange des Dames & tuer le contre-jeu",
+        "summary": "Tu as une Tour entière d'avance : le seul espoir des Noirs, c'est le chaos avec les Dames. Force un échange immédiat des Dames sur échec, envahis la 7e rangée, récolte les pions et conclus avec le sang-froid de Capablanca.",
+        "step1": {
+          "prompt": "Tu as une TOUR ENTIÈRE d'avance ! Ne laisse pas la Dame noire semer la pagaille — force l'échange des Dames tout de suite par un échec du couloir !",
+          "hint": "Fais échec au Roi noir en d8 avec ta Dame — les Noirs DOIVENT échanger les Dames ou perdre leur Dame en c7 !",
+          "best": "Sang-froid glacial ! Dd8+ oblige les Noirs à échanger leur seule pièce dangereuse — zéro contre-jeu !",
+          "blunder": "Tu as une Tour d'avance — simplifie tout de suite ! Force l'échange des Dames avec Dd8+ !"
+        },
+        "step2": {
+          "prompt": "Reprends en d8 avec échec ! Te voilà dans une finale de rêve avec une Tour de plus et zéro piège pour les Noirs.",
+          "hint": "Capture la Dame noire en d8 avec ta Tour !",
+          "best": "Propre comme un sou neuf ! Txd8+ nettoie les Dames de l'échiquier et te donne le contrôle absolu.",
+          "blunder": "Termine la simplification — reprends la Dame avec Txd8+ !"
+        },
+        "step3": {
+          "prompt": "Joue maintenant le coup de Tour préféré de Capablanca : tombe sur la 7e rangée pour faire une fourchette sur les pions b7 et f7 !",
+          "hint": "Descends ta Tour en d7 pour attaquer b7 et f7 en même temps !",
+          "best": "Un grand classique de Capablanca ! Td7 attaque b7 et f7 à la fois — les Noirs ne peuvent pas sauver les deux !",
+          "blunder": "Envahis la 7e rangée avec Td7 pour attaquer b7 et f7 simultanément !"
+        },
+        "step4": {
+          "prompt": "Les Noirs ont sauvé f7 en laissant b7 sans aucune défense — croque-le proprement !",
+          "hint": "Capture le pion b7 gratuit avec ta Tour !",
+          "best": "Des noisettes faciles ! Txb7 gagne un autre pion et garde ta Tour souveraine sur la 7e rangée.",
+          "blunder": "Prends le pion b7 gratuit avec Txb7 !"
+        },
+        "step5": {
+          "prompt": "Conclus la conversion en Grand Maître : rapproche ton Roi du centre pour ôter tout espoir aux Noirs !",
+          "hint": "Avance ton Roi en f1 pour entrer dans la finale !",
+          "best": "VICTOIRE SANS EFFORT ! Échanger les Dames, envahir la 7e, moissonner les pions, activer le Roi — du pur Capablanca !",
+          "blunder": "Ne laisse pas ton Roi dormir en g1 — centralise-le avec Rf1 !"
+        }
+      },
+      "queenside_majority": {
+        "name": "La majorité 3 contre 2 à l'aile dame (vs. Marshall, 1909)",
+        "summary": "Inspiré de la célèbre victoire en match de Capablanca contre Frank Marshall en 1909. Le matériel est parfaitement égal : exploite ta majorité 3 contre 2 à l'aile dame pour créer un pion passé éloigné imparable !",
+        "step1": {
+          "prompt": "Le matériel est parfaitement égal, mais regarde l'aile dame : tu as 3 pions (a2, b2, c4) contre 2 pour les Noirs (a7, b7) ! Lance ta majorité !",
+          "hint": "Pousse ton pion b de deux cases en b4 pour soutenir c5 !",
+          "best": "Stratégie d'école du match contre Marshall ! b4 lance ta vague 3 contre 2 avant que le Roi noir n'arrive.",
+          "blunder": "Exploite ta majorité à l'aile dame ! Commence l'avancée avec b4 !"
+        },
+        "step2": {
+          "prompt": "Entretiens l'élan ! Avance ton pion c en c5, gagnant de l'espace et préparant la percée par b5 et c6.",
+          "hint": "Pousse ton pion c en c5 !",
+          "best": "Fluide et implacable ! c5 asphyxie l'aile dame noire et prépare la percée d'un pion passé.",
+          "blunder": "Ne ralentis pas — avance ton pion candidat avec c5 !"
+        },
+        "step3": {
+          "prompt": "Pousse b5 ! Tes pions sont maintenant prêts à percer en c6 pour forcer la naissance d'un pion passé.",
+          "hint": "Avance ton pion b en b5 !",
+          "best": "Élan imparable ! b5 soutient la percée décisive en c6.",
+          "blunder": "Soutiens la poussée c6 en avançant ton pion b en b5 !"
+        },
+        "step4": {
+          "prompt": "L'heure de la percée ! Pousse c6+ AVEC ÉCHEC pour briser l'aile dame noire et créer ton pion passé !",
+          "hint": "Pousse ton pion c5 en c6 avec échec !",
+          "best": "BOUM ! c6+ fait voler en éclats les pions noirs avec tempo — ils sont forcés de capturer !",
+          "blunder": "Frappe pendant que tes pions roulent — perce avec c6+ !"
+        },
+        "step5": {
+          "prompt": "Reprends en c6 avec échec ! Admire ce que tu viens de bâtir : un pion passé monstrueux en c6 avec ta Tour c1 déjà postée derrière !",
+          "hint": "Capture en c6 avec ton pion b5 (bxc6+) !",
+          "best": "LA MAGIE DU MATCH MARSHALL ! Tu as transformé une majorité 3 contre 2 en un pion passé monstrueux en c6 soutenu par ta Tour en c1 !",
+          "blunder": "Achève la percée — reprends avec échec par bxc6+ !"
+        }
+      },
+      "prophylaxis_shield": {
+        "name": "Prophylaxie d'abord : parer le mat, puis gagner",
+        "summary": "Le pion a7 noir a l'air gratuit, mais le prendre t'envoie droit dans un mat du couloir ! Coupe d'abord la menace adverse par une prophylaxie pleine de sang-froid, puis gagne le pion tranquillement et mène ton pion passé à bon port.",
+        "step1": {
+          "prompt": "STOP ! Le pion a7 noir a l'air gratuit, mais Txa7?? fonce droit dans le mat Td1# ! Fais preuve de prophylaxie et donne D'ABORD de l'air à ton Roi !",
+          "hint": "Pousse h3 pour créer une case de fuite à ton Roi avant de capturer quoi que ce soit !",
+          "best": "Prophylaxie glaciale ! h3 élimine Td1# pour toujours — MAINTENANT tu peux chasser les pions noirs sans risque !",
+          "blunder": "Piège du couloir ! Prendre Txa7?? perd sur-le-champ après Td1# ! Donne d'abord de l'air à ton Roi avec h3 !"
+        },
+        "step2": {
+          "prompt": "MAINTENANT tu peux frapper sans danger ! Croque le pion a7 ET menace ton propre mat du couloir par Ta8+ !",
+          "hint": "Capture en a7 avec ta Tour (Txa7) !",
+          "best": "Timing brillant ! Txa7 gagne le pion et force les Noirs à perdre un temps pour parer Ta8# !",
+          "blunder": "Ton Roi est en sécurité — prends le pion a7 gratuit et menace Ta8# avec Txa7 !"
+        },
+        "step3": {
+          "prompt": "Encore de la prophylaxie ! La Tour noire en d3 lorgne toujours ton pion c3 — glisse ta Tour en c7 pour défendre c3 sur la colonne c !",
+          "hint": "Place ta Tour en c7 pour qu'elle protège ton pion c3 par derrière !",
+          "best": "Défense limpide ! Tc7 protège c3, reste sur la 7e rangée et se prépare à escorter ton pion passé !",
+          "blunder": "Ne donne pas ton pion c3 gratuitement — défends-le depuis la 7e rangée avec Tc7 !"
+        },
+        "step4": {
+          "prompt": "Toutes les menaces sont neutralisées ! Lance maintenant ton pion passé c d'avance vers la promotion !",
+          "hint": "Pousse ton pion c3 en c4 !",
+          "best": "Propre et sans peur ! c4 avance tranquillement pendant que la Tour noire n'a plus aucun tour dans son sac.",
+          "blunder": "Tu as tout défendu — pousse maintenant ton pion passé d'avance avec c4 !"
+        },
+        "step5": {
+          "prompt": "Continue d'avancer ! Pousse c5 — ta Tour en c7 le protège proprement, et la Tour noire est coincée devant ton pion passé !",
+          "hint": "Avance ton pion c en c5 !",
+          "best": "LEÇON DE MAÎTRE EN PROPHYLAXIE ! Tu as paré le mat d'abord, protégé ton pion et transformé la défense en victoire sans effort !",
+          "blunder": "Pousse ton pion passé en c5 — ta Tour c7 assure sa protection !"
+        }
+      },
+      "calm_defense": {
+        "name": "Désarmer l'orage à l'aile roi (défense glaciale)",
+        "summary": "Les Noirs lancent Dame et Fou sur g2 avec menace de mat en un coup ! Garde ton calme comme Capablanca : défends en contre-attaquant, échange les attaquants et prends les commandes d'une finale gagnante.",
+        "step1": {
+          "prompt": "Pas de panique ! Les Noirs menacent Dxg2# mat, et g3?? donne ta Tour f1 à Fxf1 ! Trouve UN coup calme qui défend g2 ET attaque le Fou noir !",
+          "hint": "Avance ta Dame en f3 — elle protège g2, garde f1 et attaque le Fou en h3 !",
+          "best": "SANG-FROID GLACIAL ! Df3 pare le mat, sauve ta Tour et contre-attaque le Fou noir en un seul coup !",
+          "blunder": "Attention ! g3?? perd ta Tour f1 sur Fxf1 ! Défends g2 ET attaque le Fou avec Df3 !"
+        },
+        "step2": {
+          "prompt": "Règle défensive de Capablanca : échange leurs pièces d'attaque ! Capture en e6 pour éliminer le Fou noir et démolir sa structure de pions.",
+          "hint": "Capture le Fou noir en e6 avec ton Fou c4 (Fxe6) !",
+          "best": "Échange malin ! Fxe6 supprime un attaquant et inflige aux Noirs de vilains pions e doublés.",
+          "blunder": "Ne laisse pas le Fou noir en vie — échange-le et abîme leurs pions avec Fxe6 !"
+        },
+        "step3": {
+          "prompt": "Éteins maintenant l'attaque pour de bon ! Propose l'échange des Dames en g3 pour sortir la dernière pièce dangereuse des Noirs.",
+          "hint": "Glisse ta Dame en g3 — droit face à la Dame noire en g5 !",
+          "best": "Du pur Capablanca ! Dg3 chasse la Dame noire de l'attaque et laisse les Noirs avec une structure en ruines.",
+          "blunder": "Coupe définitivement l'attaque noire à l'aile roi en proposant l'échange des Dames par Dg3 !"
+        },
+        "step4": {
+          "prompt": "Reprends la Dame noire ! L'orage à l'aile roi est 100 % terminé, et ta structure de pions est bien plus saine que celle des Noirs.",
+          "hint": "Capture en g3 avec ton pion h2 (hxg3) !",
+          "best": "Attaque totalement neutralisée ! hxg3 garde tes pions solides tandis que les Noirs restent coincés avec des pions e doublés faibles.",
+          "blunder": "Reprends la Dame proprement avec hxg3 !"
+        },
+        "step5": {
+          "prompt": "Tu as survécu à la tempête — prends maintenant le contrôle de la partie ! Centralise ta Tour f1 sur la colonne d pour presser le centre faible des Noirs.",
+          "hint": "Glisse ta Tour f1 en d1 !",
+          "best": "LEÇON DE MAÎTRE EN DÉFENSE CALME ! Tu as désarmé une menace de mat sans trembler et repris l'initiative !",
+          "blunder": "Amène ta Tour au centre avec Tfd1 et prends les rênes de la partie !"
+        }
+      },
+      "isolated_pawn_siege": {
+        "name": "Le siège du pion isolé (bloquer & gagner)",
+        "summary": "Le pion d5 noir n'a plus aucun pion voisin pour le protéger. Plante un Cavalier bloqueur indéboulonnable en d4, double tes Tours sur la colonne d et gagne le pion faible avec la logique d'école de Capablanca.",
+        "step1": {
+          "prompt": "Regarde le pion isolé tout seul en d5 ! Applique la règle d'or de Capablanca : bloque la case juste devant lui avec ton Cavalier !",
+          "hint": "Saute avec ton Cavalier f3 sur la case intouchable d4 !",
+          "best": "Blocus monstrueux ! Cd4 fige le pion d5 pour toujours et aucun pion adverse ne pourra jamais chasser ton Cavalier !",
+          "blunder": "Bloque toujours un pion isolé ! Plante ton Cavalier droit sur d4 !"
+        },
+        "step2": {
+          "prompt": "Lance maintenant le siège ! Place ta première Tour sur la colonne d ouverte, visant droit le faible pion d5 à travers ton Cavalier.",
+          "hint": "Glisse ta Tour f1 en d1 !",
+          "best": "Logique et impitoyable ! Tfd1 soutient ton Cavalier et braque le viseur sur la cible d5.",
+          "blunder": "Cible le pion isolé d5 — prends la colonne d avec Tfd1 !"
+        },
+        "step3": {
+          "prompt": "Une seule Tour ne suffit pas — prépare-toi à DOUBLER les Tours sur la colonne d ! Monte ta Tour d1 en d2 pour que ta Tour a1 se glisse derrière.",
+          "hint": "Avance ta Tour d1 d'une case en d2 !",
+          "best": "Préparation d'école pour doubler ! Td2 libère d1 afin que ta Tour a1 rejoigne le siège de d5.",
+          "blunder": "Fais de la place pour doubler tes Tours sur la colonne d — monte ta Tour par Td2 !"
+        },
+        "step4": {
+          "prompt": "Complète la batterie ! Amène ta Tour a1 en d1 pour doubler tes Tours sur la colonne d !",
+          "hint": "Glisse ta Tour a1 sur d1 !",
+          "best": "Pression maximale ! Tes deux Tours et ton Cavalier dominent la colonne d — les Noirs sont totalement asphyxiés.",
+          "blunder": "Fais entrer ta dernière pièce endormie dans le siège avec Tad1 !"
+        },
+        "step5": {
+          "prompt": "Prudence ! Reprendre exd4?? referme la colonne d et laisse les Noirs s'en sortir ! Reprends avec ta Tour pour garder la colonne d grande ouverte et gagner d5 !",
+          "hint": "Reprends en d4 avec ta Tour d2 (Txd4) !",
+          "best": "LEÇON DE MAÎTRE EN ÉTAU POSITIONNEL ! Txd4 attaque d5 DEUX fois contre UN seul défenseur — tu gagnes le pion isolé proprement !",
+          "blunder": "Ne referme pas la colonne d avec exd4?? ! Maintiens la pression au maximum et gagne d5 par Txd4 !"
+        }
+      },
+      "villegas_attack": {
+        "name": "Percée harmonieuse à l'aile roi (vs. Villegas, 1914)",
+        "summary": "Inspiré de Capablanca contre Villegas (Buenos Aires, 1914). Punis le jeu passif sans sacrifices fous : plante un coin central en e5, braque Dame et Fou sur h7 et fais entrer la Tour dans une attaque écrasante.",
+        "step1": {
+          "prompt": "Les Noirs ont joué passivement sans aucun Cavalier en f6 pour garder h7 ! Plante ton Cavalier sur l'avant-poste surpuissant e5 pour lancer l'étau !",
+          "hint": "Saute avec ton Cavalier f3 droit au centre en e5 !",
+          "best": "Du pur Capablanca ! Ce5 domine l'échiquier, défie le Cavalier noir en d7 et ouvre le passage à ta Dame !",
+          "blunder": "Empare-toi tout de suite de l'avant-poste central — saute avec ton Cavalier en e5 !"
+        },
+        "step2": {
+          "prompt": "Reprends en e5 avec ton pion d4 ! Ce coin de pion verrouille les défenseurs noirs et laisse ton Fou d3 braqué droit sur h7 !",
+          "hint": "Capture en e5 avec ton pion d4 (dxe5) !",
+          "best": "Coin mortel ! dxe5 enlève la case f6 aux pièces noires et laisse la case h7 grande ouverte !",
+          "blunder": "Reprends par dxe5 pour refermer l'étau sur l'aile roi !"
+        },
+        "step3": {
+          "prompt": "Les Noirs ont ignoré ton aile roi ! Associe ta Dame à ton Fou d3 et menace mat en un coup par Dxh7# !",
+          "hint": "Envoie ta Dame tout droit en h5 !",
+          "best": "Attaque harmonieuse ! Dh5 + Fd3 menace Dxh7# et force les Noirs à affaiblir le bouclier de pions de leur Roi !",
+          "blunder": "Frappe tant que l'aile roi noire est déserte — envoie ta Dame en h5 en menaçant mat !"
+        },
+        "step4": {
+          "prompt": "La poussée g6 noire a laissé d'énormes trous sur cases noires autour de leur Roi ! Avance ta Dame en h6 pour enfermer leur Roi en cage !",
+          "hint": "Avance ta Dame en h6 !",
+          "best": "Implacable ! Dh6 campe juste à côté du Roi noir sur les cases noires affaiblies — chaque pièce peut maintenant rejoindre l'assaut !",
+          "blunder": "Ne recule pas ta Dame ! Envahis les cases noires affaiblies avec Dh6 !"
+        },
+        "step5": {
+          "prompt": "Les Noirs attaquent ton pion e5 — défends-le ET libère ta Tour f1 dans l'attaque à l'aile roi en UN seul coup !",
+          "hint": "Pousse ton pion f de deux cases en f4 !",
+          "best": "DIPLÔMÉ DE L'ACADÉMIE CAPABLANCA ! f4 protège e5 et ouvre l'ascenseur de Tour Tf3–h3 — chaque pièce travaille dans une harmonie totale !",
+          "blunder": "Protège e5 ET prépare Tf3–h3 d'un seul coup net avec f4 !"
         }
       }
     }

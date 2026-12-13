@@ -1118,6 +1118,7 @@ export function getOpeningCourse(openingOrId) {
           number: idx + 1,
           lineId: line.id,
           nameKey: line.nameKey,
+          summaryKey: line.summaryKey || null,
           nodes: Object.freeze([
             Object.freeze({
               id: `${opening.id}:${line.id}:learn`,
@@ -1161,12 +1162,14 @@ export function getOpeningCourse(openingOrId) {
       id: `${opening.id}:ch${chNum}`,
       number: chNum,
       titleKey: customTitles[chNum] || defaultTitleKeyFor(chNum),
+      philosophy: (opening.chapterPhilosophy && opening.chapterPhilosophy[chNum]) || null,
       studies: buildStudies(linesByChapter.get(chNum)),
     })
   );
 
   return Object.freeze({
     openingId: opening.id,
+    philosophy: opening.philosophy || null,
     chapters: Object.freeze(chapters),
   });
 }
