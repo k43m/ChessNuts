@@ -1,9 +1,9 @@
 /**
- * ChessNuts Verified Starter Drill Pack (Spec 05 + V1.1 Two-Tier Openings + V1.5 Expansion)
+ * ChessNuts Verified Starter Drill Pack (Spec 05 + V1.1 Two-Tier Openings + V1.5 + V1.6 Capablanca Pack)
  *
- * 28 legally verified, under-1400-calibrated chess drills across C.C.T. (7),
+ * 38 legally verified, under-1400-calibrated chess drills across C.C.T. / Strategy (14),
  * 5s Blunder Reflex (6), Two-Tier Opening Survival (10: 6 `under_1000` & 4 `1000_to_1400`),
- * and Essential Endgames (5).
+ * and Essential & Capablanca Endgames (8).
  * Zero hardcoded user-facing copy — all text resolves through i18n keys.
  */
 
@@ -393,6 +393,128 @@ export const MVP_DRILLS = Object.freeze([
     safeAlts: Object.freeze([]),
     ...drillKeys('endgame_avoid_stalemate'),
   }),
+
+  // ---- V1.6 Capablanca Mastery Pack (10: 4 Strategy, 3 Club Tactics/Prophylaxis, 3 Endgames) ----
+  Object.freeze({
+    id: 'capa_lazy_rook',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 950,
+    orientation: 'white',
+    fen: 'r2q1rk1/ppp2ppp/2n1bn2/3p4/3P4/2NBPN2/PP3PPP/R2Q1RK1 w - - 4 10',
+    bestMoves: Object.freeze(['a1c1']),
+    safeAlts: Object.freeze(['f1e1', 'd1e2']),
+    dangerArrow: Object.freeze({ from: 'a1', to: 'c1' }),
+    ...drillKeys('capa_lazy_rook'),
+  }),
+  Object.freeze({
+    id: 'capa_smart_queen_trade',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 1000,
+    orientation: 'white',
+    fen: '6k1/pp3pp1/7p/4q3/8/8/PP2QPPP/3R2K1 w - - 0 25',
+    bestMoves: Object.freeze(['e2e5']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'e2', to: 'e5' }),
+    ...drillKeys('capa_smart_queen_trade'),
+  }),
+  Object.freeze({
+    id: 'capa_knight_outpost',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 1050,
+    orientation: 'white',
+    fen: 'r2q1rk1/pp3ppp/3b1n2/8/4P3/2N2N2/PP2BPPP/R2Q1RK1 w - - 0 13',
+    bestMoves: Object.freeze(['c3d5']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'c3', to: 'd5' }),
+    ...drillKeys('capa_knight_outpost'),
+  }),
+  Object.freeze({
+    id: 'capa_seventh_rank',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 1000,
+    orientation: 'white',
+    fen: '2r3k1/pp3ppp/4p3/8/8/5P2/PP4PP/3R2K1 w - - 0 22',
+    bestMoves: Object.freeze(['d1d7']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'd1', to: 'd7' }),
+    ...drillKeys('capa_seventh_rank'),
+  }),
+  Object.freeze({
+    id: 'capa_remove_defender',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 950,
+    orientation: 'white',
+    fen: '6k1/pp3ppp/2n5/1B2b3/8/7P/PP3PP1/4R1K1 w - - 0 24',
+    bestMoves: Object.freeze(['b5c6']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'b5', to: 'c6' }),
+    ...drillKeys('capa_remove_defender'),
+  }),
+  Object.freeze({
+    id: 'capa_zwischenzug',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 1150,
+    orientation: 'white',
+    fen: 'r4rk1/ppp2ppp/3q4/8/8/3B4/PPP2PPP/R2Q1RK1 w - - 0 16',
+    bestMoves: Object.freeze(['d3h7']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'd3', to: 'h7' }),
+    ...drillKeys('capa_zwischenzug'),
+  }),
+  Object.freeze({
+    id: 'capa_prophylaxis_luft',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 1100,
+    orientation: 'white',
+    fen: '3r2k1/p4ppp/8/8/8/8/5PPP/R5K1 w - - 0 28',
+    bestMoves: Object.freeze(['h2h3']),
+    safeAlts: Object.freeze(['g2g3', 'g1f1']),
+    dangerArrow: Object.freeze({ from: 'h2', to: 'h3' }),
+    ...drillKeys('capa_prophylaxis_luft'),
+  }),
+  Object.freeze({
+    id: 'capa_rook_behind_pawn',
+    type: 'endgame',
+    track: 'skills_lab',
+    eloBand: 1000,
+    orientation: 'white',
+    fen: '6k1/5ppp/8/P7/8/8/5PPP/3R2K1 w - - 0 35',
+    bestMoves: Object.freeze(['d1a1']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'd1', to: 'a1' }),
+    ...drillKeys('capa_rook_behind_pawn'),
+  }),
+  Object.freeze({
+    id: 'capa_rule_of_square',
+    type: 'endgame',
+    track: 'skills_lab',
+    eloBand: 900,
+    orientation: 'white',
+    fen: '8/8/8/2K4p/8/8/8/6k1 w - - 0 50',
+    bestMoves: Object.freeze(['c5d5']),
+    safeAlts: Object.freeze(['c5d4']),
+    dangerArrow: Object.freeze({ from: 'c5', to: 'd5' }),
+    ...drillKeys('capa_rule_of_square'),
+  }),
+  Object.freeze({
+    id: 'capa_opposition',
+    type: 'endgame',
+    track: 'skills_lab',
+    eloBand: 1050,
+    orientation: 'white',
+    fen: '8/3k4/8/8/3K4/3P4/8/8 w - - 0 45',
+    bestMoves: Object.freeze(['d4d5']),
+    safeAlts: Object.freeze(['d4e5', 'd4c5']),
+    dangerArrow: Object.freeze({ from: 'd4', to: 'd5' }),
+    ...drillKeys('capa_opposition'),
+  }),
 ]);
 
 export const TRACK_TYPE_MAP = Object.freeze({
@@ -436,7 +558,9 @@ export function getDrillsByTrack(trackId, { openingTier } = {}) {
   if (!allowedTypes) return [];
   const tierFilter = resolveOpeningTierFilter(openingTier);
   return MVP_DRILLS.filter((drill) => {
-    if (!allowedTypes.includes(drill.type)) return false;
+    if (drill.track ? drill.track !== trackId : !allowedTypes.includes(drill.type)) {
+      return false;
+    }
     if (drill.type === 'opening' && tierFilter) {
       return drill.tier === tierFilter;
     }

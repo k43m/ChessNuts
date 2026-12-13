@@ -178,6 +178,22 @@ test('end-to-end headless player loop: onboarding -> blunder -> mistake queue ->
   assert.equal(openingSession.runner.getState().totalPlayerSteps, 5);
   assert.deepEqual(openingSession.runner.getState().lastMove, { from: 'f7', to: 'f6' });
 
+  // 8. Launch Capablanca Classic Study via startOpeningLine('capablanca_classics', ...)
+  const capaSession = app.startOpeningLine('capablanca_classics', 'capa_study_tartakower_king', {
+    mode: 'drill',
+    nodeId: 'capablanca_classics:capa_study_tartakower_king:drill',
+  });
+  assert.ok(capaSession);
+  assert.equal(capaSession.opening.id, 'capablanca_classics');
+  assert.equal(capaSession.line.id, 'capa_study_tartakower_king');
+  assert.equal(capaSession.runner.getState().totalPlayerSteps, 5);
+
+  // 9. Opening Capablanca Classics via startTrackSession('capablanca_classics') switches to train course view cleanly
+  app.startTrackSession('capablanca_classics');
+  assert.equal(app.profileStore.getState().activeTab, 'train');
+  assert.equal(app.getActiveSession(), null);
+  assert.equal(app.getActiveOpeningSession(), null);
+
   app.destroy();
 });
 

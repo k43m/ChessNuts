@@ -112,6 +112,26 @@ function computeCourseProgress(course, completedSet) {
 }
 
 /**
+ * Determine whether every node across all studies in a chapter is completed.
+ */
+function isChapterCompleted(chapter, completedSet) {
+  const studies = Array.isArray(chapter?.studies) ? chapter.studies : [];
+  let total = 0;
+
+  for (const study of studies) {
+    const nodes = Array.isArray(study?.nodes) ? study.nodes : [];
+    for (const node of nodes) {
+      total += 1;
+      if (!node || !completedSet.has(String(node.id))) {
+        return false;
+      }
+    }
+  }
+
+  return total > 0;
+}
+
+/**
  * Create the Chessly-lite OpeningCourseView component (V1.3 Sprint 6, CN-024).
  *
  * @param {object} [options]
@@ -170,14 +190,18 @@ export function createOpeningCourseView(options = {}) {
     render();
   }
 
-  function changeChapter(delta) {
+  function goToChapter(targetIndex) {
     const chapters = getChapters(state.course);
     if (chapters.length <= 1) return;
-    const nextIndex = Math.max(0, Math.min(chapters.length - 1, state.activeChapterIndex + delta));
+    const nextIndex = Math.max(0, Math.min(chapters.length - 1, targetIndex));
     if (nextIndex === state.activeChapterIndex) return;
     state.activeChapterIndex = nextIndex;
     state.hasManualToggle = false;
     render();
+  }
+
+  function changeChapter(delta) {
+    goToChapter(state.activeChapterIndex + delta);
   }
 
   function buildTopBar(t) {
@@ -260,7 +284,8 @@ export function createOpeningCourseView(options = {}) {
     ]);
   }
 
-  function buildChapterHeader(chapter, chapterCount, t) {
+  function buildChapterHeader(chapter, chapters, t) {
+    const chapterCount = chapters.length;
     const chapterNum = chapter.number ?? state.activeChapterIndex + 1;
     const isSingle = chapterCount <= 1;
     const prevDisabled = isSingle || state.activeChapterIndex <= 0;
@@ -284,18 +309,97 @@ export function createOpeningCourseView(options = {}) {
       on: { click: () => changeChapter(1) },
     });
 
-    const center = createEl('div', { className: 'cn-course__chapter-info' }, [
+    const eyebrowChildren = [
       createEl('span', {
         className: 'cn-course__chapter-eyebrow',
         text: t('openings.course.chapter_label', { number: chapterNum }),
       }),
+    ];
+
+    if (!isSingle) {
+      eyebrowChildren.push(
+        createEl('span', {
+          className: 'cn-course__chapter-counter',
+          text: `${state.activeChapterIndex + 1} / ${chapterCount}`,
+        })
+      );
+    }
+
+    const center = createEl('div', { className: 'cn-course__chapter-info' }, [
+      createEl('div', { className: 'cn-course__chapter-eyebrow-row' }, eyebrowChildren),
       createEl('h2', {
         className: 'cn-course__chapter-title',
         text: chapter.titleKey ? t(chapter.titleKey) : '',
       }),
     ]);
 
-    return createEl('div', { className: 'cn-course__chapter-card' }, [prevBtn, center, nextBtn]);
+    const bar = createEl('div', { className: 'cn-course__chapter-bar' }, [
+      prevBtn,
+      center,
+      nextBtn,
+    ]);
+
+    const cardChildren = [bar];
+
+    if (!isSingle) {
+      const pipButtons = chapters.map((ch, idx) => {
+        const chNum = ch?.number ?? idx + 1;
+        const isActive = idx === state.activeChapterIndex;
+        const isComplete = isChapterCompleted(ch, state.completedSet);
+        const chapterTitle = ch?.titleKey ? t(ch.titleKey) : '';
+        const chapterLabel = t('openings.course.chapter_label', { number: chNum });
+        const accessibleLabel = chapterTitle ? `${chapterLabel} — ${chapterTitle}` : chapterLabel;
+
+        const pipClasses = ['cn-course__chapter-pip'];
+        if (isActive) pipClasses.push('is-active');
+        if (isComplete) pipClasses.push('is-complete');
+
+        const pillChildren = [
+          createEl('span', {
+            className: 'cn-course__chapter-pip-num',
+            text: String(chNum),
+          }),
+        ];
+
+        if (isComplete) {
+          pillChildren.push(
+            createEl('span', {
+              className: 'cn-course__chapter-pip-dot',
+              attrs: { 'aria-hidden': 'true' },
+            })
+          );
+        }
+
+        return createEl(
+          'button',
+          {
+            type: 'button',
+            className: pipClasses.join(' '),
+            dataset: { chapterIndex: String(idx) },
+            attrs: {
+              'aria-label': accessibleLabel,
+              'aria-current': isActive ? 'true' : null,
+              title: accessibleLabel,
+            },
+            on: { click: () => goToChapter(idx) },
+          },
+          [createEl('span', { className: 'cn-course__chapter-pip-pill' }, pillChildren)]
+        );
+      });
+
+      cardChildren.push(
+        createEl(
+          'div',
+          {
+            className: 'cn-course__chapter-dots',
+            attrs: { role: 'group', 'aria-label': t('openings.course.chapter_label', { number: chapterNum }) },
+          },
+          pipButtons
+        )
+      );
+    }
+
+    return createEl('div', { className: 'cn-course__chapter-card' }, cardChildren);
   }
 
   function buildDiamondNode(item, nodeIndex, totalNodes, t) {
@@ -507,7 +611,7 @@ export function createOpeningCourseView(options = {}) {
     const shellChildren = [buildTopBar(t)];
 
     if (activeChapter) {
-      shellChildren.push(buildChapterHeader(activeChapter, chapters.length, t));
+      shellChildren.push(buildChapterHeader(activeChapter, chapters, t));
 
       const { evaluatedStudies, currentStudyKey } = evaluateChapterNodes(
         activeChapter,

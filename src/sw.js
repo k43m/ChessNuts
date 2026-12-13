@@ -11,7 +11,7 @@
  */
 
 const CACHE_PREFIX = 'chessnuts-pwa-';
-const CACHE_NAME = 'chessnuts-pwa-v4';
+const CACHE_NAME = 'chessnuts-pwa-v7';
 
 const PRECACHE_URLS = [
   // App shell
@@ -37,6 +37,7 @@ const PRECACHE_URLS = [
   './gamification/progressionEngine.js',
   './data/mvpDrills.js',
   './data/openingLibrary.js',
+  './data/capablancaStudies.js',
 
   // Components (JS)
   './components/index.js',

@@ -26,6 +26,13 @@ export const TRAIN_TRACKS = Object.freeze([
     titleKey: 'train_hub.skills_lab.title',
     descKey: 'train_hub.skills_lab.desc',
   }),
+  Object.freeze({
+    id: 'capablanca_classics',
+    icon: '👑',
+    accent: 'royal',
+    titleKey: 'train_hub.capablanca_classics.title',
+    descKey: 'train_hub.capablanca_classics.desc',
+  }),
 ]);
 
 export const OPENING_TIERS = Object.freeze(['under_1000', '1000_to_1400']);
@@ -35,13 +42,13 @@ function normalizeTier(value) {
 }
 
 /**
- * Create the 3-card TrainHub view component (Spec 03 & Spec 05).
+ * Create the 4-card TrainHub view component (Spec 03, Spec 05 & V1.6 Capablanca Classics).
  *
  * @param {object} [options]
  * @param {HTMLElement} [options.container]
  * @param {(key: string, params?: Record<string, string | number>) => string} [options.t]
  * @param {Record<string, number>} [options.counts={}]
- * @param {(trackId: 'blunder_radar' | 'opening_survival' | 'skills_lab') => void} [options.onSelectTrack]
+ * @param {(trackId: 'blunder_radar' | 'opening_survival' | 'skills_lab' | 'capablanca_classics') => void} [options.onSelectTrack]
  * @param {'under_1000' | '1000_to_1400'} [options.openingTier='under_1000']
  * @param {(tierId: 'under_1000' | '1000_to_1400') => void} [options.onOpeningTierChange]
  */

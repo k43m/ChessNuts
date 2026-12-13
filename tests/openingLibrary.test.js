@@ -12,6 +12,10 @@ import {
   getOpeningCourse,
 } from '../src/data/openingLibrary.js';
 import {
+  CAPABLANCA_COURSE_OPENING,
+  getCapablancaStudyById,
+} from '../src/data/capablancaStudies.js';
+import {
   OPENING_PROGRESS_STORAGE_KEY,
   createOpeningLineRunner,
   createOpeningProgressStore,
@@ -43,8 +47,8 @@ function createMemoryStorage() {
   };
 }
 
-test('OPENING_LIBRARY exposes 7 openings, 21 lines, and 112 player steps with tier & side filters', () => {
-  assert.equal(OPENING_LIBRARY.length, 7);
+test("OPENING_LIBRARY exposes 8 openings, 52 lines, and 268 player steps (4 × 5-Chapter courses: Scotch, London, Caro-Kann, King's Indian)", () => {
+  assert.equal(OPENING_LIBRARY.length, 8);
 
   const totalLines = OPENING_LIBRARY.reduce((sum, op) => sum + op.lines.length, 0);
   const totalPlayerSteps = OPENING_LIBRARY.reduce(
@@ -57,23 +61,79 @@ test('OPENING_LIBRARY exposes 7 openings, 21 lines, and 112 player steps with ti
     0
   );
 
-  assert.equal(totalLines, 21);
-  assert.equal(totalPlayerSteps, 112);
+  assert.equal(totalLines, 52);
+  assert.equal(totalPlayerSteps, 268);
 
   assert.equal(getOpenings({ openingTier: 'under_1000' }).length, 4);
-  assert.equal(getOpenings({ openingTier: '1000_to_1400' }).length, 3);
+  assert.equal(getOpenings({ openingTier: '1000_to_1400' }).length, 4);
   assert.equal(getOpenings({ side: 'white' }).length, 3);
-  assert.equal(getOpenings({ side: 'black' }).length, 4);
+  assert.equal(getOpenings({ side: 'black' }).length, 5);
   assert.equal(getOpenings({ openingTier: 'under_1000', side: 'white' }).length, 2);
   assert.equal(getOpenings({ openingTier: 'under_1000', side: 'black' }).length, 2);
   assert.equal(getOpenings({ openingTier: '1000_to_1400', side: 'white' }).length, 1);
+  assert.equal(getOpenings({ openingTier: '1000_to_1400', side: 'black' }).length, 3);
 
   const scotch = getOpeningById('scotch_game');
   assert.ok(scotch);
   assert.equal(scotch.eco, 'C45');
   assert.equal(scotch.tier, 'under_1000');
   assert.equal(scotch.side, 'white');
-  assert.equal(scotch.lines.length, 3);
+  assert.equal(scotch.lines.length, 10);
+  const scotchPlayerSteps = scotch.lines.reduce(
+    (sum, line) => sum + line.steps.filter((s) => s.actor === 'player').length,
+    0
+  );
+  assert.equal(scotchPlayerSteps, 51);
+  // Existing line IDs preserved with zero breaking changes
+  assert.ok(getLineById('scotch_game', 'scotch_open_center'));
+  assert.ok(getLineById('scotch_game', 'scotch_kick_with_e5'));
+  assert.ok(getLineById('scotch_game', 'scotch_vs_passive_d6'));
+
+  const london = getOpeningById('london_system');
+  assert.ok(london);
+  assert.equal(london.eco, 'D02');
+  assert.equal(london.tier, '1000_to_1400');
+  assert.equal(london.side, 'white');
+  assert.equal(london.lines.length, 10);
+  const londonPlayerSteps = london.lines.reduce(
+    (sum, line) => sum + line.steps.filter((s) => s.actor === 'player').length,
+    0
+  );
+  assert.equal(londonPlayerSteps, 51);
+  assert.ok(getLineById('london_system', 'london_pyramid_vs_c5'));
+  assert.ok(getLineById('london_system', 'london_shield_vs_qb6'));
+  assert.ok(getLineById('london_system', 'london_vs_noob_nc6'));
+
+  const caroKann = getOpeningById('caro_kann');
+  assert.ok(caroKann);
+  assert.equal(caroKann.eco, 'B12');
+  assert.equal(caroKann.tier, '1000_to_1400');
+  assert.equal(caroKann.side, 'black');
+  assert.equal(caroKann.lines.length, 10);
+  const caroKannPlayerSteps = caroKann.lines.reduce(
+    (sum, line) => sum + line.steps.filter((s) => s.actor === 'player').length,
+    0
+  );
+  assert.equal(caroKannPlayerSteps, 51);
+  assert.ok(getLineById('caro_kann', 'caro_kann_advance_setup'));
+  assert.ok(getLineById('caro_kann', 'caro_kann_exchange_plan'));
+  assert.ok(getLineById('caro_kann', 'caro_kann_smash_hillbilly'));
+
+  const kid = getOpeningById('kings_indian_defense');
+  assert.ok(kid);
+  assert.equal(kid.eco, 'E60');
+  assert.equal(kid.tier, '1000_to_1400');
+  assert.equal(kid.side, 'black');
+  assert.equal(kid.eloRange, '1000–1400');
+  assert.equal(kid.lines.length, 10);
+  const kidPlayerSteps = kid.lines.reduce(
+    (sum, line) => sum + line.steps.filter((s) => s.actor === 'player').length,
+    0
+  );
+  assert.equal(kidPlayerSteps, 51);
+  assert.ok(getLineById('kings_indian_defense', 'kid_core_setup'));
+  assert.ok(getLineById('kings_indian_defense', 'kid_f5_kingside_storm'));
+  assert.ok(getLineById('kings_indian_defense', 'kid_endgame_monster_bishop'));
 
   const italian = getOpeningById('italian_starter');
   assert.ok(italian);
@@ -87,7 +147,7 @@ test('OPENING_LIBRARY exposes 7 openings, 21 lines, and 112 player steps with ti
   assert.equal(getLineById('london_system', 'missing_line'), null);
 });
 
-test('all 21 opening lines pass full move-by-move legality and Anti-Mate-in-1 safeAlts verification', () => {
+test('all 52 opening lines pass full move-by-move legality and Anti-Mate-in-1 safeAlts verification', () => {
   for (const opening of OPENING_LIBRARY) {
     for (const line of opening.lines) {
       let pos = parseFen(line.startFen);
@@ -314,16 +374,94 @@ test('createOpeningProgressStore tracks mastery, notifies subscribers, and persi
   unsub();
 });
 
-test('getOpeningCourse builds 2 Chessly-Lite chapters, studies, and Learn/Drill/Quiz nodes for every opening', () => {
+test("getOpeningCourse dynamically builds 5 chapters for Scotch, London, Caro-Kann, and King's Indian and 2 chapters for other openings", () => {
+  const fiveChapterConfigs = {
+    scotch_game: [
+      'openings.course.chapters.scotch_ch1',
+      'openings.course.chapters.scotch_ch2',
+      'openings.course.chapters.scotch_ch3',
+      'openings.course.chapters.scotch_ch4',
+      'openings.course.chapters.scotch_ch5',
+    ],
+    london_system: [
+      'openings.course.chapters.london_ch1',
+      'openings.course.chapters.london_ch2',
+      'openings.course.chapters.london_ch3',
+      'openings.course.chapters.london_ch4',
+      'openings.course.chapters.london_ch5',
+    ],
+    caro_kann: [
+      'openings.course.chapters.carokann_ch1',
+      'openings.course.chapters.carokann_ch2',
+      'openings.course.chapters.carokann_ch3',
+      'openings.course.chapters.carokann_ch4',
+      'openings.course.chapters.carokann_ch5',
+    ],
+    kings_indian_defense: [
+      'openings.course.chapters.kid_ch1',
+      'openings.course.chapters.kid_ch2',
+      'openings.course.chapters.kid_ch3',
+      'openings.course.chapters.kid_ch4',
+      'openings.course.chapters.kid_ch5',
+    ],
+  };
+
   for (const opening of OPENING_LIBRARY) {
     const course = getOpeningCourse(opening.id);
     assert.ok(course);
-    assert.equal(course.chapters.length, 2, `${opening.id} must have 2 chapters`);
-    assert.equal(course.chapters[0].titleKey, 'openings.course.chapter_core');
-    assert.equal(course.chapters[0].studies.length, 2);
-    assert.equal(course.chapters[1].titleKey, 'openings.course.chapter_traps');
-    assert.equal(course.chapters[1].studies.length, 1);
+    if (fiveChapterConfigs[opening.id]) {
+      assert.equal(course.chapters.length, 5, `${opening.id} must have 5 chapters`);
+      assert.deepEqual(
+        course.chapters.map((c) => c.titleKey),
+        fiveChapterConfigs[opening.id]
+      );
+      for (const ch of course.chapters) {
+        assert.equal(ch.studies.length, 2, `${opening.id} chapter ${ch.number} must have 2 studies`);
+      }
+    } else {
+      assert.equal(course.chapters.length, 2, `${opening.id} must have 2 chapters`);
+      assert.equal(course.chapters[0].titleKey, 'openings.course.chapter_core');
+      assert.equal(course.chapters[0].studies.length, 2);
+      assert.equal(course.chapters[1].titleKey, 'openings.course.chapter_traps');
+      assert.equal(course.chapters[1].studies.length, 1);
+    }
   }
+
+  const londonCourse = getOpeningCourse('london_system');
+  assert.deepEqual(
+    londonCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['london_pyramid_vs_c5', 'london_vs_bd6_bg3'],
+      ['london_vs_kid_bh6', 'london_vs_kid_h4_storm'],
+      ['london_shield_vs_qb6', 'london_punish_nh5'],
+      ['london_vs_noob_nc6', 'london_vs_mirror_bf5'],
+      ['london_ne5_attack', 'london_endgame_outpost'],
+    ]
+  );
+
+  const caroCourse = getOpeningCourse('caro_kann');
+  assert.deepEqual(
+    caroCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['caro_kann_advance_setup', 'caro_kann_advance_c5_pressure'],
+      ['caro_kann_exchange_plan', 'caro_kann_classical_bf5'],
+      ['caro_kann_smash_hillbilly', 'caro_kann_two_knights_bg4'],
+      ['caro_kann_vs_fantasy_f3', 'caro_kann_vs_panov_c4'],
+      ['caro_kann_minority_attack', 'caro_kann_endgame_light_bishop'],
+    ]
+  );
+
+  const kidCourse = getOpeningCourse('kings_indian_defense');
+  assert.deepEqual(
+    kidCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['kid_core_setup', 'kid_classical_d5_strike'],
+      ['kid_vs_exchange_dxe5', 'kid_vs_four_pawns'],
+      ['kid_vs_london_system', 'kid_vs_trompowsky_bg5'],
+      ['kid_vs_samisch_f3', 'kid_vs_fianchetto_g3'],
+      ['kid_f5_kingside_storm', 'kid_endgame_monster_bishop'],
+    ]
+  );
 
   const courseById = getOpeningCourse('scotch_game');
   assert.equal(courseById.openingId, 'scotch_game');
@@ -332,6 +470,10 @@ test('getOpeningCourse builds 2 Chessly-Lite chapters, studies, and Learn/Drill/
   assert.equal(ch1.id, 'scotch_game:ch1');
   assert.equal(ch1.number, 1);
   assert.equal(ch1.studies.length, 2);
+  assert.deepEqual(
+    ch1.studies.map((s) => s.lineId),
+    ['scotch_open_center', 'scotch_bc5_nxd4_queen']
+  );
 
   const study1 = ch1.studies[0];
   assert.equal(study1.id, 'scotch_game:scotch_open_center');
@@ -347,16 +489,96 @@ test('getOpeningCourse builds 2 Chessly-Lite chapters, studies, and Learn/Drill/
     ]
   );
 
-  const ch2 = courseById.chapters[1];
-  assert.equal(ch2.id, 'scotch_game:ch2');
-  assert.equal(ch2.number, 2);
-  assert.equal(ch2.studies[0].lineId, 'scotch_vs_passive_d6');
-  assert.equal(ch2.studies[0].nodes[2].hasChest, true);
+  assert.deepEqual(
+    courseById.chapters[1].studies.map((s) => s.lineId),
+    ['scotch_kick_with_e5', 'scotch_nf6_ba6_squeeze']
+  );
+  assert.deepEqual(
+    courseById.chapters[2].studies.map((s) => s.lineId),
+    ['scotch_punish_qh4', 'scotch_vs_bb4_check']
+  );
+  assert.deepEqual(
+    courseById.chapters[3].studies.map((s) => s.lineId),
+    ['scotch_vs_passive_d6', 'scotch_vs_nxd4_trade']
+  );
+  assert.deepEqual(
+    courseById.chapters[4].studies.map((s) => s.lineId),
+    ['scotch_kingside_majority', 'scotch_endgame_c6_target']
+  );
+  assert.equal(courseById.chapters[4].studies[1].nodes[2].hasChest, true);
 
   // Also accepts an opening object directly and returns null for unknown IDs
   const openingObj = getOpeningById('caro_kann');
   assert.equal(getOpeningCourse(openingObj).openingId, 'caro_kann');
   assert.equal(getOpeningCourse('nonexistent'), null);
+});
+
+test('CAPABLANCA_COURSE_OPENING exposes 2 verified 5-move Classic Studies compatible with getOpeningCourse and createOpeningLineRunner', () => {
+  assert.equal(CAPABLANCA_COURSE_OPENING.id, 'capablanca_classics');
+  assert.equal(CAPABLANCA_COURSE_OPENING.lines.length, 2);
+  assert.ok(getCapablancaStudyById('capa_study_tartakower_king'));
+  assert.ok(getCapablancaStudyById('capa_study_bad_bishop'));
+
+  const course = getOpeningCourse(CAPABLANCA_COURSE_OPENING);
+  assert.ok(course);
+  assert.equal(course.openingId, 'capablanca_classics');
+  assert.equal(course.chapters.length, 1);
+  assert.equal(course.chapters[0].titleKey, 'capablanca.course.chapter_1');
+  assert.equal(course.chapters[0].studies.length, 2);
+
+  for (const line of CAPABLANCA_COURSE_OPENING.lines) {
+    let pos = parseFen(line.startFen);
+    assert.ok(pos, `Study ${line.id} must have a valid startFen`);
+    let playerMoves = 0;
+
+    for (let i = 0; i < line.steps.length; i += 1) {
+      const step = line.steps[i];
+      const legalMoves = generateLegalMoves(pos);
+      const legalMap = new Map(legalMoves.map((m) => [m.uci, m]));
+
+      if (step.actor === 'opponent') {
+        const oppMove = legalMap.get(step.move);
+        assert.ok(oppMove, `Illegal opponent move "${step.move}" in ${line.id} at step ${i}`);
+        pos = applyMoveToPosition(pos, oppMove);
+      } else {
+        playerMoves += 1;
+        for (const bestUci of step.bestMoves) {
+          assert.ok(legalMap.has(bestUci), `Illegal bestMove "${bestUci}" in ${line.id} at step ${i}`);
+        }
+        for (const altUci of step.safeAlts || []) {
+          const altMove = legalMap.get(altUci);
+          assert.ok(altMove, `Illegal safeAlt "${altUci}" in ${line.id} at step ${i}`);
+          const afterAlt = applyMoveToPosition(pos, altMove);
+          const mateInOne = generateLegalMoves(afterAlt).find((reply) =>
+            isCheckmate(applyMoveToPosition(afterAlt, reply))
+          );
+          assert.equal(
+            Boolean(mateInOne),
+            false,
+            `Study ${line.id} step ${i} safeAlt "${altUci}" allows mate-in-1 (${mateInOne?.uci})`
+          );
+        }
+        pos = applyMoveToPosition(pos, legalMap.get(step.bestMoves[0]));
+      }
+    }
+    assert.equal(playerMoves, 5, `Study ${line.id} must have 5 player moves`);
+
+    // End-to-end runner completion check
+    const runner = createOpeningLineRunner({
+      opening: CAPABLANCA_COURSE_OPENING,
+      line,
+      mode: 'drill',
+    });
+    assert.equal(runner.getState().totalPlayerSteps, 5);
+    for (const step of line.steps) {
+      if (step.actor === 'player') {
+        const uci = step.bestMoves[0];
+        const res = runner.submitPlayerMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+        assert.equal(res.outcome, 'best');
+      }
+    }
+    assert.equal(runner.getState().completed, true);
+  }
 });
 
 test('createOpeningLineRunner exposes guidedArrow in learn mode and null in drill/quiz modes', () => {
@@ -446,13 +668,18 @@ test('createOpeningProgressStore persists node completions and auto-masters line
   assert.equal(reloaded.isLineMastered('scotch_game', 'scotch_open_center'), true);
 });
 
-test('all OPENING_LIBRARY i18n keys exist in both locales/en.json and locales/fr.json', () => {
+test('all OPENING_LIBRARY and CAPABLANCA_COURSE_OPENING i18n keys exist in both locales/en.json and locales/fr.json', () => {
   const en = loadLocale('en');
   const fr = loadLocale('fr');
 
   const keysToCheck = [];
-  for (const opening of OPENING_LIBRARY) {
+  for (const opening of [...OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING]) {
     keysToCheck.push(opening.titleKey, opening.taglineKey);
+    if (opening.chapterTitleKeys) {
+      for (const titleKey of Object.values(opening.chapterTitleKeys)) {
+        keysToCheck.push(titleKey);
+      }
+    }
     for (const line of opening.lines) {
       keysToCheck.push(line.nameKey);
       for (const step of line.steps) {

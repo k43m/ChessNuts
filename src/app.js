@@ -42,6 +42,7 @@ import {
   getLineById,
   getOpeningCourse,
 } from './data/openingLibrary.js';
+import { CAPABLANCA_COURSE_OPENING } from './data/capablancaStudies.js';
 import {
   createOpeningLineRunner,
   createOpeningProgressStore,
@@ -551,7 +552,31 @@ export function createChessNutsApp({
     startSessionWithRunner(runner, { isDailyWorkout: true });
   }
 
+  function resolveCourseOpeningById(openingId) {
+    if (openingId === CAPABLANCA_COURSE_OPENING.id) {
+      return CAPABLANCA_COURSE_OPENING;
+    }
+    return getOpeningById(openingId);
+  }
+
+  function resolveCourseLineById(openingId, lineId) {
+    if (openingId === CAPABLANCA_COURSE_OPENING.id) {
+      const line = CAPABLANCA_COURSE_OPENING.lines.find((item) => item.id === lineId) || null;
+      return line ? { opening: CAPABLANCA_COURSE_OPENING, line } : null;
+    }
+    return getLineById(openingId, lineId);
+  }
+
   function startTrackSession(trackId) {
+    if (trackId === CAPABLANCA_COURSE_OPENING.id) {
+      clearTimers();
+      activeSession = null;
+      activeOpeningSession = null;
+      activeCourseOpeningId = CAPABLANCA_COURSE_OPENING.id;
+      profileStore.setActiveTab('train');
+      render();
+      return;
+    }
     const profile = profileStore.getState();
     const drills = getDrillsByTrack(trackId, { openingTier: profile.openingTier });
     const list = drills.length > 0 ? drills : [MVP_DRILLS[0]];
@@ -605,13 +630,13 @@ export function createChessNutsApp({
     lineId = null,
     { mode = 'drill', nodeId = null, hasChest = false } = {}
   ) {
-    const opening = getOpeningById(openingId);
+    const opening = resolveCourseOpeningById(openingId);
     if (!opening || !Array.isArray(opening.lines) || opening.lines.length === 0) {
       return null;
     }
     let line = null;
     if (lineId) {
-      line = getLineById(openingId, lineId)?.line || null;
+      line = resolveCourseLineById(openingId, lineId)?.line || null;
     }
     if (!line) {
       line =
@@ -769,6 +794,8 @@ export function createChessNutsApp({
       openingIdForBonus,
       nextCourseNode,
       returnToOpeningCourseId: completed.opening.id,
+      returnToTab:
+        completed.opening.id === CAPABLANCA_COURSE_OPENING.id ? 'train' : 'openings',
       claimableQuest: firstClaimable
         ? {
             id: firstClaimable.id,
@@ -944,10 +971,11 @@ export function createChessNutsApp({
       },
       onHome: () => {
         const courseId = activeVictoryModal && activeVictoryModal.returnToOpeningCourseId;
+        const returnTab = (activeVictoryModal && activeVictoryModal.returnToTab) || 'openings';
         activeVictoryModal = null;
         if (courseId) {
           activeCourseOpeningId = courseId;
-          profileStore.setActiveTab('openings');
+          profileStore.setActiveTab(returnTab);
         } else {
           profileStore.setActiveTab('today');
         }
@@ -973,10 +1001,11 @@ export function createChessNutsApp({
       },
       onClose: () => {
         const courseId = activeVictoryModal && activeVictoryModal.returnToOpeningCourseId;
+        const returnTab = (activeVictoryModal && activeVictoryModal.returnToTab) || 'openings';
         activeVictoryModal = null;
         if (courseId) {
           activeCourseOpeningId = courseId;
-          profileStore.setActiveTab('openings');
+          profileStore.setActiveTab(returnTab);
         }
         render();
       },
@@ -1003,7 +1032,10 @@ export function createChessNutsApp({
       reviewCount: mistakeQueue.getUnmasteredCount(),
       onTabChange: (tabId) => {
         clearPendingAnimations();
-        if (tabId !== 'openings') {
+        if (
+          (tabId !== 'openings' && activeCourseOpeningId !== CAPABLANCA_COURSE_OPENING.id) ||
+          (tabId !== 'train' && activeCourseOpeningId === CAPABLANCA_COURSE_OPENING.id)
+        ) {
           activeCourseOpeningId = null;
         }
         profileStore.setActiveTab(tabId);
@@ -1123,8 +1155,36 @@ export function createChessNutsApp({
 
   function renderTrainView() {
     renderBottomNav(true);
+    const profile = profileStore.getState();
+
+    if (
+      activeCourseOpeningId === CAPABLANCA_COURSE_OPENING.id &&
+      typeof Components.createOpeningCourseView === 'function'
+    ) {
+      const opening = CAPABLANCA_COURSE_OPENING;
+      const course = getOpeningCourse(opening);
+      const completedNodeIds = openingProgressStore.getCompletedNodes(opening.id);
+      const courseView = Components.createOpeningCourseView({
+        container: mainViewEl,
+        t: i18n.t,
+        opening,
+        course,
+        completedNodeIds,
+        unlockAll: Boolean(unlockAll || profile.settings.unlockAll),
+        onBack: () => {
+          activeCourseOpeningId = null;
+          render();
+        },
+        onSelectNode: ({ openingId, lineId, mode, nodeId, hasChest }) => {
+          sfxEngine.unlock();
+          startOpeningLine(openingId || opening.id, lineId, { mode, nodeId, hasChest });
+        },
+      });
+      currentMainComponents.push(courseView);
+      return;
+    }
+
     if (typeof Components.createTrainHub === 'function') {
-      const profile = profileStore.getState();
       const hub = Components.createTrainHub({
         container: mainViewEl,
         t: i18n.t,
@@ -1135,6 +1195,7 @@ export function createChessNutsApp({
             openingTier: profile.openingTier,
           }).length,
           skills_lab: getDrillsByTrack('skills_lab').length,
+          capablanca_classics: CAPABLANCA_COURSE_OPENING.lines.length,
         },
         onOpeningTierChange: (tier) => {
           profileStore.setOpeningTier(tier);
@@ -1142,6 +1203,11 @@ export function createChessNutsApp({
         },
         onSelectTrack: (trackId) => {
           sfxEngine.unlock();
+          if (trackId === CAPABLANCA_COURSE_OPENING.id) {
+            activeCourseOpeningId = CAPABLANCA_COURSE_OPENING.id;
+            render();
+            return;
+          }
           startTrackSession(trackId);
         },
       });

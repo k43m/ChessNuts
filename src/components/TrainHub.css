@@ -83,6 +83,47 @@
   border-color: var(--cn-border-teal);
 }
 
+.cn-train-hub__card.is-accent-royal {
+  background: linear-gradient(
+    145deg,
+    rgba(184, 89, 39, 0.28) 0%,
+    rgba(232, 184, 90, 0.14) 44%,
+    var(--cn-bg-surface) 82%
+  );
+  border-color: rgba(234, 147, 84, 0.58);
+  box-shadow: var(--cn-shadow-card), inset 0 1px 0 rgba(247, 220, 158, 0.22);
+}
+
+[data-theme='light'] .cn-train-hub__card.is-accent-royal {
+  background: linear-gradient(
+    145deg,
+    rgba(242, 202, 116, 0.34) 0%,
+    rgba(234, 147, 84, 0.14) 48%,
+    var(--cn-bg-surface) 86%
+  );
+  border-color: var(--cn-squirrel-400);
+}
+
+.cn-train-hub__card.is-accent-royal .cn-train-hub__icon {
+  background: linear-gradient(135deg, rgba(232, 184, 90, 0.24), rgba(184, 89, 39, 0.28));
+  border-color: rgba(232, 184, 90, 0.55);
+}
+
+[data-theme='light'] .cn-train-hub__card.is-accent-royal .cn-train-hub__icon {
+  background: linear-gradient(135deg, var(--cn-acorn-200), rgba(234, 147, 84, 0.26));
+  border-color: var(--cn-acorn-600);
+}
+
+.cn-train-hub__card.is-accent-royal .cn-train-hub__count-badge {
+  border-color: rgba(232, 184, 90, 0.55);
+  color: var(--cn-acorn-300);
+}
+
+[data-theme='light'] .cn-train-hub__card.is-accent-royal .cn-train-hub__count-badge {
+  border-color: var(--cn-squirrel-400);
+  color: var(--cn-squirrel-700);
+}
+
 .cn-train-hub__card-top {
   display: flex;
   align-items: center;
@@ -170,6 +211,12 @@
   background: var(--cn-action-teal-bg);
   color: var(--cn-action-teal-text);
   box-shadow: var(--cn-shadow-tactile-teal);
+}
+
+.cn-train-hub__cta.is-accent-royal {
+  background: linear-gradient(135deg, var(--cn-squirrel-600) 0%, var(--cn-acorn-700) 100%);
+  color: var(--cn-parchment-50);
+  box-shadow: 0 4px 0 var(--cn-squirrel-700);
 }
 
 .cn-train-hub__cta:hover {

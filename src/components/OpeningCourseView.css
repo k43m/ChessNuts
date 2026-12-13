@@ -177,15 +177,21 @@
 
 /* ---- Chapter Header Card ---- */
 .cn-course__chapter-card {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   gap: var(--cn-space-2);
   padding: var(--cn-space-3);
   border-radius: var(--cn-radius-lg);
   background: linear-gradient(180deg, rgba(232, 184, 90, 0.14), var(--cn-bg-surface));
   border: 1.5px solid var(--cn-border-strong);
   box-shadow: var(--cn-shadow-card);
+}
+
+.cn-course__chapter-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--cn-space-2);
 }
 
 .cn-course__chapter-nav {
@@ -229,12 +235,32 @@
   gap: 2px;
 }
 
+.cn-course__chapter-eyebrow-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .cn-course__chapter-eyebrow {
   font-size: var(--cn-text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--cn-text-accent);
+}
+
+.cn-course__chapter-counter {
+  padding: 1px 7px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-default);
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.3;
 }
 
 .cn-course__chapter-title {
@@ -245,6 +271,101 @@
   line-height: 1.2;
   color: var(--cn-text-primary);
   overflow-wrap: anywhere;
+}
+
+/* ---- Chapter Carousel Indicator Pips (2..N chapters, 44px touch targets) ---- */
+.cn-course__chapter-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: var(--cn-space-2);
+  border-top: 1px solid var(--cn-border-subtle);
+}
+
+.cn-course__chapter-pip {
+  min-width: var(--cn-touch-min);
+  min-height: var(--cn-touch-min);
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: var(--cn-radius-md);
+}
+
+.cn-course__chapter-pip-pill {
+  position: relative;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--cn-radius-pill);
+  border: 1.5px solid var(--cn-border-default);
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap),
+    box-shadow var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-course__chapter-pip:hover .cn-course__chapter-pip-pill {
+  border-color: var(--cn-acorn-500);
+  color: var(--cn-text-primary);
+}
+
+.cn-course__chapter-pip:active .cn-course__chapter-pip-pill {
+  transform: scale(0.94);
+}
+
+.cn-course__chapter-pip.is-complete .cn-course__chapter-pip-pill {
+  background: var(--cn-bg-surface-forest);
+  border-color: var(--cn-forest-400);
+  color: var(--cn-forest-200);
+}
+
+[data-theme='light'] .cn-course__chapter-pip.is-complete .cn-course__chapter-pip-pill {
+  color: var(--cn-forest-800);
+}
+
+.cn-course__chapter-pip.is-active .cn-course__chapter-pip-pill {
+  background: linear-gradient(135deg, var(--cn-acorn-400), var(--cn-acorn-500));
+  border-color: var(--cn-acorn-300);
+  color: var(--cn-wood-950);
+  box-shadow: 0 2px 0 var(--cn-acorn-700), 0 0 12px rgba(232, 184, 90, 0.35);
+}
+
+.cn-course__chapter-pip.is-active.is-complete .cn-course__chapter-pip-pill {
+  background: linear-gradient(135deg, var(--cn-forest-400), var(--cn-acorn-500));
+  border-color: var(--cn-acorn-200);
+  color: var(--cn-wood-950);
+  box-shadow: 0 2px 0 var(--cn-forest-800), 0 0 12px rgba(91, 180, 125, 0.4);
+}
+
+.cn-course__chapter-pip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-success);
+  box-shadow: 0 0 4px rgba(91, 180, 125, 0.65);
+  flex-shrink: 0;
+}
+
+.cn-course__chapter-pip.is-active.is-complete .cn-course__chapter-pip-dot {
+  background: var(--cn-wood-950);
+  box-shadow: none;
 }
 
 /* ---- Studies Accordion ---- */
@@ -719,11 +840,16 @@
 
   .cn-course__back-btn,
   .cn-course__chapter-nav,
+  .cn-course__chapter-pip-pill,
   .cn-course__study-chevron,
   .cn-course__diamond-btn,
   .cn-course__diamond-shell,
   .cn-course__progress-fill {
     transition: none;
+  }
+
+  .cn-course__chapter-pip:active .cn-course__chapter-pip-pill {
+    transform: none;
   }
 
   .cn-course__back-btn:active,
