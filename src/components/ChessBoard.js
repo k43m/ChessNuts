@@ -31,10 +31,15 @@ const CCT_BADGE_ICONS = Object.freeze({
   threat: '⚠',
 });
 
-const GLIDE_DURATION_MS = 240;
-const BLUNDER_OUT_DURATION_MS = 200;
-const BLUNDER_BACK_DURATION_MS = 240;
-const GLIDE_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const BLUNDER_OUT_DURATION_MS = 180;
+const BLUNDER_BACK_DURATION_MS = 210;
+const GLIDE_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+const TRANSIENT_SQUARE_CLASSES = Object.freeze([
+  'is-drag-source',
+  'is-drag-over',
+  'is-blunder-nudge',
+  'is-brilliant-shimmer',
+]);
 
 const CASTLING_ROOK_MOVES = Object.freeze({
   'e1-g1': Object.freeze({ king: 'wK', rook: 'wR', from: 'h1', to: 'f1' }),
@@ -115,6 +120,14 @@ function squareToGridCoords(square, orientation) {
   return { col, row };
 }
 
+function computeGlideDuration(fromSq, toSq, orientation) {
+  const fromCoords = squareToGridCoords(fromSq, orientation);
+  const toCoords = squareToGridCoords(toSq, orientation);
+  if (!fromCoords || !toCoords) return 180;
+  const dist = Math.hypot(toCoords.col - fromCoords.col, toCoords.row - fromCoords.row);
+  return Math.round(Math.min(240, Math.max(155, 135 + dist * 18)));
+}
+
 function isPawnPromotionMove(pieceCode, toSquare) {
   if (!pieceCode || typeof toSquare !== 'string' || toSquare.length !== 2) return false;
   const color = pieceCode[0];
@@ -175,11 +188,15 @@ export function createChessBoard(options = {}) {
   };
 
   const squareNodes = new Map();
+  const squareMeta = new Map();
   const activeTimers = new Set();
   const activeAnimCleanups = new Set();
 
   let dragSession = null;
   let renderEpoch = 0;
+  let renderedOrientation = null;
+  let mountRafId = null;
+  let destroyed = false;
   let lastPositionSignature = serializePiecesSignature(state.pieces);
   let lastAnimatedMoveKey = getMoveKey(state.lastMove);
   let lastDroppedMoveKey = null;
@@ -234,6 +251,10 @@ export function createChessBoard(options = {}) {
   }
 
   function cancelActiveAnimations() {
+    if (mountRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(mountRafId);
+      mountRafId = null;
+    }
     for (const cleanup of [...activeAnimCleanups]) {
       cleanup();
     }
@@ -270,11 +291,11 @@ export function createChessBoard(options = {}) {
     };
   }
 
-  function createAnimClone(pieceCode, box) {
+  function createAnimClone(pieceCode, box, extraClass = '') {
     return createEl(
       'div',
       {
-        className: 'cn-board__anim-piece',
+        className: `cn-board__anim-piece${extraClass ? ` ${extraClass}` : ''}`,
         style: {
           width: box.width,
           height: box.height,
@@ -283,6 +304,33 @@ export function createChessBoard(options = {}) {
       },
       [buildPieceGraphic(pieceCode)]
     );
+  }
+
+  function buildGlideSlides(lastMove, prevPieces = null) {
+    const moveKey = getMoveKey(lastMove);
+    if (!moveKey) return [];
+    const slides = [
+      {
+        from: lastMove.from,
+        to: lastMove.to,
+        pieceCode: state.pieces[lastMove.to],
+        capturedPieceCode: prevPieces ? prevPieces[lastMove.to] ?? null : null,
+      },
+    ];
+    const castle = CASTLING_ROOK_MOVES[moveKey];
+    if (
+      castle &&
+      state.pieces[lastMove.to] === castle.king &&
+      state.pieces[castle.to] === castle.rook
+    ) {
+      slides.push({
+        from: castle.from,
+        to: castle.to,
+        pieceCode: castle.rook,
+        capturedPieceCode: null,
+      });
+    }
+    return slides;
   }
 
   function animatePieceGlides(moves) {
@@ -299,34 +347,49 @@ export function createChessBoard(options = {}) {
       const toBox = getSquareOverlayBox(move.to);
       if (!pieceCode || !fromBox || !toBox) continue;
 
-      const clone = createAnimClone(pieceCode, toBox);
+      const duration = computeGlideDuration(move.from, move.to, state.orientation);
+      const clone = createAnimClone(pieceCode, toBox, 'is-gliding');
       if (typeof clone.animate !== 'function') {
         continue;
       }
 
+      const capturedPieceCode = move.capturedPieceCode ?? null;
+      const victimClone = capturedPieceCode
+        ? createAnimClone(capturedPieceCode, toBox, 'is-captured')
+        : null;
+
       destPieceEl.style.visibility = 'hidden';
+      if (victimClone) {
+        animLayer.appendChild(victimClone);
+      }
       animLayer.appendChild(clone);
 
       let settled = false;
       let safetyTimerId = null;
       let anim = null;
+      let liftAnim = null;
+      let victimAnim = null;
 
       const cleanup = () => {
         if (settled) return;
         settled = true;
         clearScheduledTimer(safetyTimerId);
         activeAnimCleanups.delete(cleanup);
-        if (anim) {
-          anim.onfinish = null;
-          anim.oncancel = null;
+        for (const a of [anim, liftAnim, victimAnim]) {
+          if (!a) continue;
+          a.onfinish = null;
+          a.oncancel = null;
           try {
-            anim.cancel();
+            a.cancel();
           } catch {
             // Ignore cancellation errors on finished animations.
           }
         }
         destPieceEl.style.visibility = '';
         clone.remove();
+        if (victimClone) {
+          victimClone.remove();
+        }
       };
 
       activeAnimCleanups.add(cleanup);
@@ -337,22 +400,53 @@ export function createChessBoard(options = {}) {
           { transform: `translate3d(${toBox.x}, ${toBox.y}, 0)` },
         ],
         {
-          duration: GLIDE_DURATION_MS,
+          duration,
           easing: GLIDE_EASING,
           fill: 'forwards',
         }
       );
 
+      const innerPieceEl = clone.firstElementChild;
+      if (innerPieceEl && typeof innerPieceEl.animate === 'function') {
+        liftAnim = innerPieceEl.animate(
+          [
+            { transform: 'scale(1)' },
+            { offset: 0.45, transform: 'scale(1.07)' },
+            { transform: 'scale(1)' },
+          ],
+          {
+            duration,
+            easing: 'ease-in-out',
+            fill: 'forwards',
+          }
+        );
+      }
+
+      if (victimClone && typeof victimClone.animate === 'function') {
+        victimAnim = victimClone.animate(
+          [
+            { opacity: 1, transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(1)` },
+            { offset: 0.72, opacity: 1, transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(1)` },
+            { offset: 1, opacity: 0, transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(0.78)` },
+          ],
+          {
+            duration,
+            easing: 'ease-out',
+            fill: 'forwards',
+          }
+        );
+      }
+
       anim.onfinish = cleanup;
       anim.oncancel = cleanup;
-      safetyTimerId = scheduleTimer(cleanup, GLIDE_DURATION_MS + 40);
+      safetyTimerId = scheduleTimer(cleanup, duration + 40);
     }
   }
 
   /**
    * Chess.com-style blunder bounce-back animation:
-   * glides the piece from `fromSq` to `toSq` (200ms), stamps a coral `✕` badge,
-   * holds for `holdMs` (default 650ms), then glides smoothly back to `fromSq` (240ms).
+   * glides the piece from `fromSq` to `toSq` (180ms), stamps a coral `✕` badge,
+   * holds for `holdMs` (default 650ms), then glides smoothly back to `fromSq` (210ms).
    *
    * @param {string} fromSq
    * @param {string} toSq
@@ -375,7 +469,7 @@ export function createChessBoard(options = {}) {
       return;
     }
 
-    const clone = createAnimClone(pieceCode, fromBox);
+    const clone = createAnimClone(pieceCode, fromBox, 'is-gliding');
     if (typeof clone.animate !== 'function') {
       if (onComplete) onComplete();
       return;
@@ -392,24 +486,53 @@ export function createChessBoard(options = {}) {
 
     let settled = false;
     let currentAnim = null;
+    let liftAnim = null;
     let phaseTimerId = null;
     let cancelCleanup = null;
+
+    const innerPieceEl = clone.firstElementChild;
+    const playLift = (duration) => {
+      if (liftAnim) {
+        try {
+          liftAnim.cancel();
+        } catch {
+          // Ignore cancellation errors on finished animations.
+        }
+        liftAnim = null;
+      }
+      if (innerPieceEl && typeof innerPieceEl.animate === 'function') {
+        liftAnim = innerPieceEl.animate(
+          [
+            { transform: 'scale(1)' },
+            { offset: 0.45, transform: 'scale(1.07)' },
+            { transform: 'scale(1)' },
+          ],
+          {
+            duration,
+            easing: 'ease-in-out',
+            fill: 'forwards',
+          }
+        );
+      }
+    };
 
     const cleanup = (invokeComplete = false) => {
       if (settled) return;
       settled = true;
       clearScheduledTimer(phaseTimerId);
       if (cancelCleanup) activeAnimCleanups.delete(cancelCleanup);
-      if (currentAnim) {
-        currentAnim.onfinish = null;
-        currentAnim.oncancel = null;
+      for (const a of [currentAnim, liftAnim]) {
+        if (!a) continue;
+        a.onfinish = null;
+        a.oncancel = null;
         try {
-          currentAnim.cancel();
+          a.cancel();
         } catch {
           // Ignore cancellation errors on finished animations.
         }
-        currentAnim = null;
       }
+      currentAnim = null;
+      liftAnim = null;
       sourcePieceEl.style.visibility = '';
       clone.remove();
       if (invokeComplete && onComplete) {
@@ -423,6 +546,7 @@ export function createChessBoard(options = {}) {
     const startReturnGlide = () => {
       if (settled) return;
       badge.remove();
+      clone.classList.add('is-gliding');
 
       let returnDone = false;
       const finishReturn = () => {
@@ -442,6 +566,7 @@ export function createChessBoard(options = {}) {
           fill: 'forwards',
         }
       );
+      playLift(BLUNDER_BACK_DURATION_MS);
       currentAnim.onfinish = finishReturn;
       phaseTimerId = scheduleTimer(finishReturn, BLUNDER_BACK_DURATION_MS + 40);
     };
@@ -451,6 +576,7 @@ export function createChessBoard(options = {}) {
       if (outDone || settled) return;
       outDone = true;
       clearScheduledTimer(phaseTimerId);
+      clone.classList.remove('is-gliding');
       clone.appendChild(badge);
       phaseTimerId = scheduleTimer(startReturnGlide, holdMs);
     };
@@ -466,6 +592,7 @@ export function createChessBoard(options = {}) {
         fill: 'forwards',
       }
     );
+    playLift(BLUNDER_OUT_DURATION_MS);
     currentAnim.onfinish = onOutFinished;
     phaseTimerId = scheduleTimer(onOutFinished, BLUNDER_OUT_DURATION_MS + 40);
   }
@@ -877,28 +1004,14 @@ export function createChessBoard(options = {}) {
     root.style.setProperty('--cn-square-brilliant', boardHighlights.brilliantSquare);
   }
 
-  function render() {
-    renderEpoch += 1;
-    applyThemeTokens();
-    stage.setAttribute('aria-label', state.t('board.aria_label'));
-
-    const legalMap = getNormalizedLegalTargetsMap();
-    const cctMap = new Map();
-    for (const badge of state.cctBadges) {
-      if (!badge || typeof badge.square !== 'string') continue;
-      const cat = normalizeCctCategory(badge.category);
-      if (cat) cctMap.set(badge.square, cat);
-    }
-
-    const highlightMap = new Map();
-    for (const hl of state.highlights) {
-      if (hl && typeof hl.square === 'string' && hl.type) {
-        highlightMap.set(hl.square, hl.type);
-      }
+  function ensureGridForOrientation() {
+    if (renderedOrientation === state.orientation && squareNodes.size === 64) {
+      return;
     }
 
     gridEl.replaceChildren();
     squareNodes.clear();
+    squareMeta.clear();
 
     const orderedRanks = state.orientation === 'black' ? [...RANKS].reverse() : RANKS;
     const orderedFiles = state.orientation === 'black' ? [...FILES].reverse() : FILES;
@@ -909,20 +1022,6 @@ export function createChessBoard(options = {}) {
         const fileIdx = FILES.indexOf(file);
         const rankNum = Number(rank);
         const isLight = (fileIdx + rankNum) % 2 === 1;
-
-        const classes = ['cn-board__square', isLight ? 'is-light' : 'is-dark'];
-        if (state.selectedSquare === square) classes.push('is-selected');
-        if (state.lastMove && state.lastMove.from === square) classes.push('is-last-from');
-        if (state.lastMove && state.lastMove.to === square) classes.push('is-last-to');
-
-        const hlType = highlightMap.get(square);
-        if (hlType) classes.push(`is-hl-${hlType}`);
-
-        const cctCat = cctMap.get(square);
-        if (cctCat) classes.push(`is-cct-${cctCat}`);
-
-        const targetInfo = legalMap.get(square);
-        const pieceCode = state.pieces[square];
 
         const sqChildren = [];
 
@@ -946,40 +1045,16 @@ export function createChessBoard(options = {}) {
           );
         }
 
-        if (pieceCode) {
-          sqChildren.push(buildPieceGraphic(pieceCode));
-        }
-
-        if (targetInfo) {
-          sqChildren.push(
-            createEl('span', {
-              className: targetInfo.isCapture ? 'cn-board__legal-capture' : 'cn-board__legal-dot',
-              attrs: { 'aria-hidden': 'true' },
-            })
-          );
-        }
-
-        if (cctCat && cctTokens[cctCat]) {
-          sqChildren.push(
-            createEl('span', {
-              className: `cn-board__cct-badge is-${cctCat}`,
-              style: { '--cn-cct-badge-bg': cctTokens[cctCat].accent },
-              text: CCT_BADGE_ICONS[cctCat],
-              attrs: { 'aria-hidden': 'true' },
-            })
-          );
-        }
-
         const sqBtn = createEl(
           'button',
           {
             type: 'button',
-            className: classes.join(' '),
+            className: `cn-board__square ${isLight ? 'is-light' : 'is-dark'}`,
             dataset: { square },
             attrs: {
               role: 'gridcell',
               'aria-label': square,
-              'aria-pressed': String(state.selectedSquare === square),
+              'aria-pressed': 'false',
             },
             disabled: state.disabled,
             on: {
@@ -994,9 +1069,137 @@ export function createChessBoard(options = {}) {
         );
 
         squareNodes.set(square, sqBtn);
+        squareMeta.set(square, {
+          btn: sqBtn,
+          isLight,
+          pieceEl: null,
+          legalEl: null,
+          legalClass: null,
+          cctEl: null,
+          cctCat: null,
+        });
         gridEl.appendChild(sqBtn);
       });
     });
+
+    renderedOrientation = state.orientation;
+  }
+
+  function render() {
+    renderEpoch += 1;
+    applyThemeTokens();
+    stage.setAttribute('aria-label', state.t('board.aria_label'));
+
+    const legalMap = getNormalizedLegalTargetsMap();
+    const cctMap = new Map();
+    for (const badge of state.cctBadges) {
+      if (!badge || typeof badge.square !== 'string') continue;
+      const cat = normalizeCctCategory(badge.category);
+      if (cat) cctMap.set(badge.square, cat);
+    }
+
+    const highlightMap = new Map();
+    for (const hl of state.highlights) {
+      if (hl && typeof hl.square === 'string' && hl.type) {
+        highlightMap.set(hl.square, hl.type);
+      }
+    }
+
+    ensureGridForOrientation();
+
+    for (const [square, meta] of squareMeta.entries()) {
+      const sqBtn = meta.btn;
+      const classes = ['cn-board__square', meta.isLight ? 'is-light' : 'is-dark'];
+      if (state.selectedSquare === square) classes.push('is-selected');
+      if (state.lastMove && state.lastMove.from === square) classes.push('is-last-from');
+      if (state.lastMove && state.lastMove.to === square) classes.push('is-last-to');
+
+      const hlType = highlightMap.get(square);
+      if (hlType) classes.push(`is-hl-${hlType}`);
+
+      const cctCat = cctMap.get(square);
+      if (cctCat) classes.push(`is-cct-${cctCat}`);
+
+      for (const transientClass of TRANSIENT_SQUARE_CLASSES) {
+        if (sqBtn.classList && sqBtn.classList.contains(transientClass)) {
+          classes.push(transientClass);
+        }
+      }
+
+      const nextClassName = classes.join(' ');
+      if (sqBtn.className !== nextClassName) {
+        sqBtn.className = nextClassName;
+      }
+
+      if (sqBtn.disabled !== state.disabled) {
+        sqBtn.disabled = state.disabled;
+      }
+
+      const nextPressed = String(state.selectedSquare === square);
+      if (sqBtn.getAttribute('aria-pressed') !== nextPressed) {
+        sqBtn.setAttribute('aria-pressed', nextPressed);
+      }
+
+      const nextPieceCode = state.pieces[square] ?? null;
+      const currentPieceCode = meta.pieceEl?.dataset?.piece ?? null;
+      if (nextPieceCode !== currentPieceCode) {
+        if (meta.pieceEl) {
+          meta.pieceEl.remove();
+          meta.pieceEl = null;
+        }
+        if (nextPieceCode) {
+          meta.pieceEl = buildPieceGraphic(nextPieceCode);
+          sqBtn.appendChild(meta.pieceEl);
+        }
+      }
+
+      const targetInfo = legalMap.get(square);
+      const nextLegalClass = targetInfo
+        ? targetInfo.isCapture
+          ? 'cn-board__legal-capture'
+          : 'cn-board__legal-dot'
+        : null;
+      if (nextLegalClass !== meta.legalClass) {
+        if (!nextLegalClass) {
+          if (meta.legalEl) {
+            meta.legalEl.remove();
+            meta.legalEl = null;
+          }
+        } else if (meta.legalEl) {
+          meta.legalEl.className = nextLegalClass;
+        } else {
+          meta.legalEl = createEl('span', {
+            className: nextLegalClass,
+            attrs: { 'aria-hidden': 'true' },
+          });
+          sqBtn.appendChild(meta.legalEl);
+        }
+        meta.legalClass = nextLegalClass;
+      }
+
+      const nextCctCat = cctCat && cctTokens[cctCat] ? cctCat : null;
+      if (nextCctCat !== meta.cctCat) {
+        if (!nextCctCat) {
+          if (meta.cctEl) {
+            meta.cctEl.remove();
+            meta.cctEl = null;
+          }
+        } else if (meta.cctEl) {
+          meta.cctEl.className = `cn-board__cct-badge is-${nextCctCat}`;
+          meta.cctEl.style.setProperty('--cn-cct-badge-bg', cctTokens[nextCctCat].accent);
+          meta.cctEl.textContent = CCT_BADGE_ICONS[nextCctCat];
+        } else {
+          meta.cctEl = createEl('span', {
+            className: `cn-board__cct-badge is-${nextCctCat}`,
+            style: { '--cn-cct-badge-bg': cctTokens[nextCctCat].accent },
+            text: CCT_BADGE_ICONS[nextCctCat],
+            attrs: { 'aria-hidden': 'true' },
+          });
+          sqBtn.appendChild(meta.cctEl);
+        }
+        meta.cctCat = nextCctCat;
+      }
+    }
 
     buildArrowOverlaySvg();
     renderPromotionPopover();
@@ -1069,6 +1272,7 @@ export function createChessBoard(options = {}) {
 
   function update(nextProps = {}) {
     const prevPositionSignature = lastPositionSignature;
+    const prevPieces = { ...state.pieces };
 
     if (typeof nextProps.t === 'function') state.t = nextProps.t;
     if (nextProps.pieces && typeof nextProps.pieces === 'object') {
@@ -1107,8 +1311,8 @@ export function createChessBoard(options = {}) {
       nextProps.animateLastMove !== false &&
       positionChanged &&
       Boolean(moveKey) &&
-      moveKey !== lastAnimatedMoveKey &&
-      moveKey !== lastDroppedMoveKey;
+      moveKey !== lastDroppedMoveKey &&
+      (nextProps.animateLastMove === true || moveKey !== lastAnimatedMoveKey);
 
     if (!moveKey) {
       lastAnimatedMoveKey = null;
@@ -1124,26 +1328,12 @@ export function createChessBoard(options = {}) {
     render();
 
     if (shouldAnimate && state.lastMove) {
-      const slides = [
-        {
-          from: state.lastMove.from,
-          to: state.lastMove.to,
-          pieceCode: state.pieces[state.lastMove.to],
-        },
-      ];
-      const castle = CASTLING_ROOK_MOVES[moveKey];
-      if (
-        castle &&
-        state.pieces[state.lastMove.to] === castle.king &&
-        state.pieces[castle.to] === castle.rook
-      ) {
-        slides.push({ from: castle.from, to: castle.to, pieceCode: castle.rook });
-      }
-      animatePieceGlides(slides);
+      animatePieceGlides(buildGlideSlides(state.lastMove, prevPieces));
     }
   }
 
   function destroy() {
+    destroyed = true;
     cleanupDragSession();
     cancelActiveAnimations();
     for (const id of activeTimers) {
@@ -1151,11 +1341,28 @@ export function createChessBoard(options = {}) {
     }
     activeTimers.clear();
     squareNodes.clear();
+    squareMeta.clear();
+    renderedOrientation = null;
     root.remove();
   }
 
   render();
   mountIfContainer(root, options.container);
+
+  if (
+    options.animateLastMove === true &&
+    state.lastMove &&
+    getMoveKey(state.lastMove) &&
+    typeof requestAnimationFrame === 'function'
+  ) {
+    const mountMove = state.lastMove;
+    const mountEpoch = renderEpoch;
+    mountRafId = requestAnimationFrame(() => {
+      mountRafId = null;
+      if (destroyed || renderEpoch !== mountEpoch) return;
+      animatePieceGlides(buildGlideSlides(mountMove, options.prevPieces ?? null));
+    });
+  }
 
   return {
     element: root,

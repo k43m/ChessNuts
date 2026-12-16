@@ -506,9 +506,9 @@ export function createChessNutsApp({
         stepRt.openingPreAnimating = false;
         stepRt.animateLastMove = true;
         sfxEngine.playMove();
-        render();
+        syncActiveDrillBoard();
         stepRt.animateLastMove = false;
-      }, 260);
+      }, 280);
     }
   }
 
@@ -680,6 +680,10 @@ export function createChessNutsApp({
       displayLastMove: shouldAnimateLeading ? null : initialState.lastMove,
       animateLastMove: false,
       boardComponent: null,
+      coachBarComponent: null,
+      hudComponent: null,
+      stepBadgeEl: null,
+      hintBtnEl: null,
     };
     activeOpeningSession = session;
 
@@ -687,7 +691,7 @@ export function createChessNutsApp({
 
     if (shouldAnimateLeading) {
       leadingSteps.forEach((step, idx) => {
-        const delay = 260 + idx * 360;
+        const delay = 280 + idx * 320;
         const isLast = idx === leadingSteps.length - 1;
         scheduleAnim(() => {
           if (activeOpeningSession !== session) return;
@@ -702,7 +706,7 @@ export function createChessNutsApp({
           } else {
             sfxEngine.playMove();
           }
-          render();
+          syncOpeningLineView(session);
           session.animateLastMove = false;
         }, delay);
       });
@@ -1282,6 +1286,78 @@ export function createChessNutsApp({
     }
   }
 
+  function isComponentMounted(comp) {
+    if (!comp || typeof comp.update !== 'function') return false;
+    if (comp.element && 'isConnected' in comp.element) {
+      return Boolean(comp.element.isConnected);
+    }
+    return Boolean(doc);
+  }
+
+  function syncOpeningLineView(session) {
+    if (!session || activeOpeningSession !== session) return;
+    if (!isComponentMounted(session.boardComponent)) {
+      render();
+      return;
+    }
+
+    const state = session.runner.getState();
+    const profile = profileStore.getState();
+    const progressPct =
+      state.totalPlayerSteps === 0
+        ? 100
+        : Math.round((state.currentPlayerStepIndex / state.totalPlayerSteps) * 100);
+    const displayMoveNum = Math.min(state.currentPlayerStepIndex + 1, state.totalPlayerSteps);
+
+    const boardArrows =
+      session.arrows.length > 0
+        ? session.arrows
+        : session.mode === 'learn' && state.guidedArrow && !session.animating && !session.lineDone
+          ? [state.guidedArrow]
+          : [];
+
+    session.boardComponent.update({
+      fen: session.displayFen || state.fen,
+      orientation: state.orientation,
+      selectedSquare: session.selectedSquare,
+      lastMove: session.displayLastMove !== undefined ? session.displayLastMove : state.lastMove,
+      animateLastMove: Boolean(session.animateLastMove),
+      legalTargets: session.legalTargets,
+      arrows: mapArrowsForBoard(boardArrows),
+      highlights: session.highlights,
+      disabled: session.lineDone || session.animating,
+    });
+
+    if (session.coachBarComponent && typeof session.coachBarComponent.update === 'function') {
+      session.coachBarComponent.update({
+        state: session.coachState,
+        message: session.coachMessage,
+        ttsEnabled: profile.settings.voiceEnabled,
+      });
+    }
+
+    if (session.hudComponent && typeof session.hudComponent.update === 'function') {
+      session.hudComponent.update({
+        currentStep: state.currentPlayerStepIndex,
+        totalSteps: state.totalPlayerSteps,
+        progressPct,
+        combo: session.blunderCount === 0 ? state.currentPlayerStepIndex : 0,
+        needsQuitConfirm: state.currentPlayerStepIndex > 0 && !state.completed,
+      });
+    }
+
+    if (session.stepBadgeEl) {
+      session.stepBadgeEl.textContent = i18n.t('openings.step_counter', {
+        current: displayMoveNum,
+        total: state.totalPlayerSteps,
+      });
+    }
+
+    if (session.hintBtnEl) {
+      session.hintBtnEl.hidden = Boolean(session.lineDone);
+    }
+  }
+
   function handleOpeningMoveAttempt({ from, to, promotion }, boardComponent) {
     if (!activeOpeningSession || activeOpeningSession.lineDone || activeOpeningSession.animating) {
       return;
@@ -1294,7 +1370,7 @@ export function createChessNutsApp({
     if (!res.ok) {
       session.selectedSquare = null;
       session.legalTargets = [];
-      render();
+      syncOpeningLineView(session);
       return;
     }
 
@@ -1340,11 +1416,11 @@ export function createChessNutsApp({
           res.nextStep && res.nextStep.promptKey ? i18n.t(res.nextStep.promptKey) : '';
         session.coachMessage =
           bestText && nextPrompt ? `${bestText} ${nextPrompt}` : bestText || nextPrompt;
-        render();
+        syncOpeningLineView(session);
         return;
       }
 
-      // Immediately render player's move and temporarily lock input during reply/completion beat
+      // Immediately update player's move in place and lock input during reply/completion beat
       session.displayFen = res.playerMove ? res.playerMove.fenAfter : res.state.fen;
       session.displayLastMove = res.playerMove
         ? { from: res.playerMove.from, to: res.playerMove.to }
@@ -1355,7 +1431,7 @@ export function createChessNutsApp({
         session.lineDone = true;
       }
 
-      render();
+      syncOpeningLineView(session);
       session.animateLastMove = false;
       if (session.boardComponent) {
         session.boardComponent.triggerBrilliantFeedback(to, drillReward.nutsDelta);
@@ -1365,7 +1441,7 @@ export function createChessNutsApp({
 
       if (replies.length > 0) {
         replies.forEach((reply, idx) => {
-          const delay = 420 + idx * 380;
+          const delay = 340 + idx * 320;
           const isLastReply = idx === replies.length - 1;
           scheduleAnim(() => {
             if (activeOpeningSession !== session) return;
@@ -1385,13 +1461,13 @@ export function createChessNutsApp({
                 session.coachMessage = formatOpeningPrompt(session.mode, res.nextStep.promptKey);
               }
             }
-            render();
+            syncOpeningLineView(session);
             session.animateLastMove = false;
           }, delay);
         });
 
         if (res.completed) {
-          const finishDelay = 420 + (replies.length - 1) * 380 + 450;
+          const finishDelay = 340 + (replies.length - 1) * 320 + 450;
           scheduleAnim(() => {
             if (activeOpeningSession !== session) return;
             finishOpeningLineSession();
@@ -1417,7 +1493,7 @@ export function createChessNutsApp({
         : pickCoachLine('mascot.reactions.thinking', 'thinking');
       session.selectedSquare = null;
       session.legalTargets = [];
-      render();
+      syncOpeningLineView(session);
       return;
     }
 
@@ -1453,7 +1529,7 @@ export function createChessNutsApp({
     session.highlights = [{ square: to, type: 'blunder' }];
     session.selectedSquare = null;
     session.legalTargets = [];
-    render();
+    syncOpeningLineView(session);
     const targetBoard = session.boardComponent || boardComponent;
     if (targetBoard) {
       if (typeof targetBoard.animateBlunderMove === 'function') {
@@ -1511,6 +1587,7 @@ export function createChessNutsApp({
         render();
       },
     });
+    session.hudComponent = hud;
     currentMainComponents.push(hud);
 
     const lineTitle = doc.createElement('span');
@@ -1522,6 +1599,7 @@ export function createChessNutsApp({
       current: displayMoveNum,
       total: state.totalPlayerSteps,
     });
+    session.stepBadgeEl = stepBadge;
     metaSlot.appendChild(lineTitle);
     metaSlot.appendChild(stepBadge);
 
@@ -1533,6 +1611,7 @@ export function createChessNutsApp({
       ttsEnabled: profile.settings.voiceEnabled,
       assetBasePath: resolvedAssetBase,
     });
+    session.coachBarComponent = coachBar;
     currentMainComponents.push(coachBar);
 
     const boardArrows =
@@ -1584,20 +1663,24 @@ export function createChessNutsApp({
     session.boardComponent = board;
     currentMainComponents.push(board);
 
+    session.hintBtnEl = null;
     if (!session.lineDone && session.mode !== 'quiz') {
       const hintBtn = doc.createElement('button');
       hintBtn.type = 'button';
       hintBtn.className = 'cn-btn cn-btn--secondary cn-drill-btn';
       hintBtn.textContent = i18n.t('board.hint');
       hintBtn.addEventListener('click', () => {
+        if (session.lineDone || session.animating) return;
+        const currentState = session.runner.getState();
         const hintArrow = session.runner.getHintArrow();
         session.arrows = hintArrow ? [{ ...hintArrow, type: 'best' }] : [];
         session.coachState = 'thinking';
-        session.coachMessage = state.currentStep?.hintKey
-          ? i18n.t(state.currentStep.hintKey)
+        session.coachMessage = currentState.currentStep?.hintKey
+          ? i18n.t(currentState.currentStep.hintKey)
           : pickCoachLine('mascot.reactions.thinking', 'thinking');
-        render();
+        syncOpeningLineView(session);
       });
+      session.hintBtnEl = hintBtn;
       controlsSlot.appendChild(hintBtn);
     }
   }
@@ -1668,6 +1751,145 @@ export function createChessNutsApp({
     }
   }
 
+  function renderDrillControls(controlsSlot, rt, hud, board) {
+    if (!controlsSlot || !doc) return;
+    controlsSlot.replaceChildren();
+    const reflexStateNow = rt.mode === 'reflex' ? rt.reflexSession.getState() : null;
+
+    if (rt.mode === 'reflex' && reflexStateNow.status === 'preRound') {
+      const startBtn = doc.createElement('button');
+      startBtn.type = 'button';
+      startBtn.className = 'cn-reflex-start-btn cn-btn cn-btn--primary cn-drill-btn cn-drill-btn--primary';
+      startBtn.textContent = i18n.t('reflex.cta_start');
+      startBtn.addEventListener('click', () => {
+        sfxEngine.unlock();
+        launchReflexRound(hud, board);
+      });
+      controlsSlot.appendChild(startBtn);
+    } else if (rt.mode === 'move' && !rt.stepDone) {
+      const hintBtn = doc.createElement('button');
+      hintBtn.type = 'button';
+      hintBtn.className = 'cn-btn cn-btn--secondary cn-drill-btn cn-drill-btn--hint';
+      hintBtn.textContent = i18n.t('board.hint');
+      hintBtn.addEventListener('click', () => {
+        const hint = rt.cctDrill.requestHint();
+        rt.arrows = hint.arrows;
+        rt.coachState = 'thinking';
+        rt.coachMessage = rt.drill.hintKey
+          ? i18n.t(rt.drill.hintKey)
+          : pickCoachLine('mascot.reactions.thinking', 'thinking');
+        syncActiveDrillBoard();
+      });
+      controlsSlot.appendChild(hintBtn);
+    }
+
+    if (rt.stepDone) {
+      const nextBtn = doc.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'cn-btn cn-btn--primary cn-drill-btn cn-drill-btn--next';
+      nextBtn.textContent = i18n.t('board.next');
+      nextBtn.addEventListener('click', () => {
+        advanceActiveStep();
+      });
+      controlsSlot.appendChild(nextBtn);
+    }
+  }
+
+  function syncActiveDrillBoard() {
+    if (!activeSession || !activeSession.stepRuntime) return;
+    const board = activeSession.boardComponent || activeBoardComponent;
+    if (!isComponentMounted(board)) {
+      render();
+      return;
+    }
+
+    const sessionState = activeSession.runner.getState();
+    const rt = activeSession.stepRuntime;
+    const profile = profileStore.getState();
+    const reflexStateNow = rt.mode === 'reflex' ? rt.reflexSession.getState() : null;
+
+    const currentFen =
+      rt.mode === 'reflex'
+        ? rt.fen
+        : rt.openingPreAnimating && rt.drill.preFen
+          ? rt.drill.preFen
+          : rt.boardController.getFen();
+    const boardLastMove =
+      rt.mode === 'reflex'
+        ? rt.lastMove
+        : rt.openingPreAnimating
+          ? null
+          : rt.boardController.getState().lastMove ||
+            (rt.drillType === 'opening' && rt.drill.preFen && rt.drill.opponentMove
+              ? rt.drill.opponentMove
+              : null);
+
+    board.update({
+      fen: currentFen,
+      orientation: rt.drill.orientation || 'white',
+      selectedSquare: rt.selectedSquare,
+      lastMove: boardLastMove,
+      animateLastMove: Boolean(rt.animateLastMove),
+      legalTargets: rt.mode === 'move' ? rt.legalTargets : [],
+      arrows: mapArrowsForBoard(rt.arrows),
+      cctBadges: rt.cctBadges,
+      highlights: rt.highlights,
+      disabled:
+        rt.stepDone ||
+        Boolean(rt.openingPreAnimating) ||
+        (rt.mode === 'reflex' && reflexStateNow.status !== 'playing'),
+    });
+
+    if (activeSession.coachBarComponent && typeof activeSession.coachBarComponent.update === 'function') {
+      activeSession.coachBarComponent.update({
+        state: rt.coachState,
+        message: rt.coachMessage,
+        ttsEnabled: profile.settings.voiceEnabled,
+      });
+    }
+
+    if (activeSession.hudComponent && typeof activeSession.hudComponent.update === 'function') {
+      activeSession.hudComponent.update({
+        currentStep: sessionState.completedCount,
+        totalSteps: sessionState.totalCount,
+        progressPct: sessionState.progressPercent,
+        combo: sessionState.firstTryStreak,
+        needsQuitConfirm: sessionState.needsQuitConfirm,
+        reflexTimer:
+          reflexStateNow && reflexStateNow.status === 'playing'
+            ? {
+                active: true,
+                remainingMs: reflexStateNow.remainingMs,
+                totalMs: reflexStateNow.timerMs,
+              }
+            : null,
+      });
+    }
+
+    if (
+      rt.mode === 'move' &&
+      activeSession.cctBarComponent &&
+      typeof activeSession.cctBarComponent.update === 'function'
+    ) {
+      const drillState = rt.cctDrill.getState();
+      activeSession.cctBarComponent.update({
+        scanned: drillState.scanned,
+        counts: {
+          checks: drillState.analysis.summary.checkCount,
+          captures: drillState.analysis.summary.captureCount,
+          threats: drillState.analysis.summary.threatCount,
+        },
+        activeCategory: rt.activeCctCategory,
+        showGuidedHint: drillState.guided,
+        disabled: rt.stepDone,
+      });
+    }
+
+    if (activeSession.controlsSlotEl) {
+      renderDrillControls(activeSession.controlsSlotEl, rt, activeSession.hudComponent, board);
+    }
+  }
+
   function renderActiveDrillView() {
     renderBottomNav(false);
     if (!activeSession || !activeSession.stepRuntime || !doc) return;
@@ -1725,6 +1947,7 @@ export function createChessNutsApp({
         render();
       },
     });
+    activeSession.hudComponent = hud;
     currentMainComponents.push(hud);
 
     // 2. Live Coach Squirrel Dialogue Bar
@@ -1736,6 +1959,7 @@ export function createChessNutsApp({
       ttsEnabled: profile.settings.voiceEnabled,
       assetBasePath: resolvedAssetBase,
     });
+    activeSession.coachBarComponent = coachBar;
     currentMainComponents.push(coachBar);
 
     // 3. C.C.T. Radar Bar (for move drills)
@@ -1763,11 +1987,12 @@ export function createChessNutsApp({
           rt.cctBadges = scan.spotlightSquares.map((sq) => ({ square: sq, category: badgeCat }));
           rt.coachState = 'thinking';
           rt.coachMessage = i18n.t(scan.hintKey);
-          render();
+          syncActiveDrillBoard();
         },
       });
       currentMainComponents.push(cctBar);
     }
+    activeSession.cctBarComponent = cctBar;
 
     // 4. Unified ChessBoard
     const currentFen =
@@ -1836,47 +2061,13 @@ export function createChessNutsApp({
         handleMoveAttempt({ from, to, promotion }, board);
       },
     });
+    activeSession.boardComponent = board;
+    activeSession.controlsSlotEl = controlsSlot;
     currentMainComponents.push(board);
     activeBoardComponent = board;
 
     // 5. Controls Bar (Start 5s Timer / Hint / Next)
-    if (rt.mode === 'reflex' && reflexStateNow.status === 'preRound') {
-      const startBtn = doc.createElement('button');
-      startBtn.type = 'button';
-      startBtn.className = 'cn-reflex-start-btn cn-btn cn-btn--primary cn-drill-btn cn-drill-btn--primary';
-      startBtn.textContent = i18n.t('reflex.cta_start');
-      startBtn.addEventListener('click', () => {
-        sfxEngine.unlock();
-        launchReflexRound(hud, board);
-      });
-      controlsSlot.appendChild(startBtn);
-    } else if (rt.mode === 'move' && !rt.stepDone) {
-      const hintBtn = doc.createElement('button');
-      hintBtn.type = 'button';
-      hintBtn.className = 'cn-btn cn-btn--secondary cn-drill-btn cn-drill-btn--hint';
-      hintBtn.textContent = i18n.t('board.hint');
-      hintBtn.addEventListener('click', () => {
-        const hint = rt.cctDrill.requestHint();
-        rt.arrows = hint.arrows;
-        rt.coachState = 'thinking';
-        rt.coachMessage = rt.drill.hintKey
-          ? i18n.t(rt.drill.hintKey)
-          : pickCoachLine('mascot.reactions.thinking', 'thinking');
-        render();
-      });
-      controlsSlot.appendChild(hintBtn);
-    }
-
-    if (rt.stepDone) {
-      const nextBtn = doc.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'cn-btn cn-btn--primary cn-drill-btn cn-drill-btn--next';
-      nextBtn.textContent = i18n.t('board.next');
-      nextBtn.addEventListener('click', () => {
-        advanceActiveStep();
-      });
-      controlsSlot.appendChild(nextBtn);
-    }
+    renderDrillControls(controlsSlot, rt, hud, board);
   }
 
   function launchReflexRound(hud, board) {
@@ -1900,8 +2091,9 @@ export function createChessNutsApp({
     rt.reflexSession.startRound();
     rt.coachState = 'thinking';
     rt.coachMessage = i18n.t(rt.drill.promptKey || 'reflex.ready_prompt');
-
-    render();
+    rt.animateLastMove = true;
+    syncActiveDrillBoard();
+    rt.animateLastMove = false;
 
     // 50ms countdown ticker
     activeReflexInterval = setInterval(() => {
@@ -1915,7 +2107,7 @@ export function createChessNutsApp({
         handleReflexOutcome(nextState, null);
       } else {
         // Lightweight HUD timer bar update
-        const hudEl = currentMainComponents[0];
+        const hudEl = activeSession.hudComponent || currentMainComponents[0];
         if (hudEl && typeof hudEl.update === 'function') {
           hudEl.update({
             reflexTimer: {
@@ -1959,9 +2151,10 @@ export function createChessNutsApp({
         nuts: reward.nutsDelta,
         piecesSaved: 1,
       };
-      render();
-      if (activeBoardComponent && targetSq) {
-        activeBoardComponent.triggerBrilliantFeedback(targetSq, reward.nutsDelta);
+      syncActiveDrillBoard();
+      const targetBoard = activeSession.boardComponent || activeBoardComponent || boardComponent;
+      if (targetBoard && targetSq) {
+        targetBoard.triggerBrilliantFeedback(targetSq, reward.nutsDelta);
       }
       return;
     } else {
@@ -2003,9 +2196,10 @@ export function createChessNutsApp({
         nuts: 0,
         piecesSaved: 0,
       };
-      render();
-      if (activeBoardComponent && targetSq) {
-        activeBoardComponent.triggerBlunderFeedback(targetSq);
+      syncActiveDrillBoard();
+      const targetBoard = activeSession.boardComponent || activeBoardComponent || boardComponent;
+      if (targetBoard && targetSq) {
+        targetBoard.triggerBlunderFeedback(targetSq);
       }
       return;
     }
@@ -2019,7 +2213,7 @@ export function createChessNutsApp({
     if (!evaluation.ok) {
       rt.selectedSquare = null;
       rt.legalTargets = [];
-      render();
+      syncActiveDrillBoard();
       return;
     }
 
@@ -2073,9 +2267,12 @@ export function createChessNutsApp({
         piecesSaved: evaluation.firstTry ? 1 : 0,
       };
 
-      render();
-      if (activeBoardComponent) {
-        activeBoardComponent.triggerBrilliantFeedback(to, drillReward.nutsDelta);
+      rt.animateLastMove = true;
+      syncActiveDrillBoard();
+      rt.animateLastMove = false;
+      const targetBoard = activeSession.boardComponent || activeBoardComponent || boardComponent;
+      if (targetBoard) {
+        targetBoard.triggerBrilliantFeedback(to, drillReward.nutsDelta);
       }
       return;
     }
@@ -2088,7 +2285,7 @@ export function createChessNutsApp({
         : pickCoachLine('mascot.reactions.thinking', 'thinking');
       rt.selectedSquare = null;
       rt.legalTargets = [];
-      render();
+      syncActiveDrillBoard();
       return;
     }
 
@@ -2104,8 +2301,8 @@ export function createChessNutsApp({
     rt.highlights = [{ square: to, type: 'blunder' }];
     rt.selectedSquare = null;
     rt.legalTargets = [];
-    render();
-    const targetBoard = activeBoardComponent || boardComponent;
+    syncActiveDrillBoard();
+    const targetBoard = activeSession.boardComponent || activeBoardComponent || boardComponent;
     if (targetBoard) {
       if (typeof targetBoard.animateBlunderMove === 'function') {
         targetBoard.animateBlunderMove(from, to, { holdMs: 650 });

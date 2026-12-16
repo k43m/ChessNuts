@@ -321,10 +321,28 @@
   position: absolute;
   top: 0;
   left: 0;
+  z-index: 2;
   display: grid;
   place-items: center;
   pointer-events: none;
   will-change: transform;
+}
+
+.cn-board__anim-piece.is-captured {
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+.cn-board__anim-piece.is-gliding {
+  z-index: 3;
+}
+
+.cn-board__anim-piece.is-gliding .cn-board__piece-img {
+  filter: drop-shadow(0 8px 13px rgba(0, 0, 0, 0.38));
+}
+
+.cn-board__anim-piece.is-gliding .cn-board__piece-glyph {
+  text-shadow: 0 8px 13px rgba(0, 0, 0, 0.38);
 }
 
 .cn-board__blunder-badge {
@@ -511,7 +529,8 @@
     transform: none;
   }
 
-  .cn-board__anim-piece {
+  .cn-board__anim-piece,
+  .cn-board__anim-piece.is-captured {
     will-change: auto;
   }
 }

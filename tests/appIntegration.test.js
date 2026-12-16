@@ -304,3 +304,68 @@ test('desktop horizontal stability: AppShell reserves scrollbar-gutter and drill
   const coachBarCss = fs.readFileSync(path.join(ROOT, 'src', 'components', 'MascotCoachBar.css'), 'utf8');
   assert.match(coachBarCss, /\.cn-coach-bar__bubble\s*\{[\s\S]*?height:\s*118px;/, 'MascotCoachBar bubble must lock a fixed height so the chessboard never shifts vertically on errors');
 });
+
+test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacing, and sw.js cache bump', async () => {
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /function\s+syncOpeningLineView\s*\(/, 'src/app.js must define syncOpeningLineView');
+  assert.match(appJs, /function\s+syncActiveDrillBoard\s*\(/, 'src/app.js must define syncActiveDrillBoard');
+  assert.match(appJs, /session\.boardComponent\.update\(/, 'syncOpeningLineView must update boardComponent in place');
+  assert.match(appJs, /session\.coachBarComponent\.update\(/, 'syncOpeningLineView must update coachBarComponent in place');
+  assert.match(appJs, /session\.hudComponent\.update\(/, 'syncOpeningLineView must update hudComponent in place');
+  assert.match(appJs, /const\s+delay\s*=\s*280\s*\+\s*idx\s*\*\s*320/, 'leading opponent glide must use 280ms + idx * 320ms pacing');
+  assert.match(appJs, /const\s+delay\s*=\s*340\s*\+\s*idx\s*\*\s*320/, 'opponent replies must use 340ms + idx * 320ms pacing');
+
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v9'/, 'src/sw.js must bump CACHE_NAME to chessnuts-pwa-v9');
+
+  // Verify headless Node with fake timers runs leading opponent glide and openingPreAnimating cleanly
+  const queuedTimers = [];
+  let nextTimerId = 1;
+  const fakeWin = {
+    setTimeout(fn, ms) {
+      const id = nextTimerId++;
+      queuedTimers.push({ id, fn, ms, cleared: false });
+      return id;
+    },
+    clearTimeout(id) {
+      const entry = queuedTimers.find((t) => t.id === id);
+      if (entry) entry.cleared = true;
+    },
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: fakeWin,
+    navigator: null,
+    storage: createMemoryStorage(),
+    dictionaries: loadDictionaries(),
+  });
+  await app.start();
+
+  // 1. Opening line with leading opponent step schedules 280ms glide and resolves cleanly without DOM
+  const openingSession = app.startOpeningLine('italian_starter', 'italian_punish_damiano');
+  assert.ok(openingSession);
+  assert.equal(openingSession.animating, true);
+  const openingTimers = queuedTimers.filter((t) => !t.cleared);
+  assert.ok(openingTimers.length >= 1, 'leading opponent move should schedule animation timer');
+  assert.equal(openingTimers[0].ms, 280);
+  for (const t of openingTimers) {
+    if (!t.cleared) t.fn();
+  }
+  assert.equal(openingSession.animating, false);
+  assert.equal(openingSession.displayFen, openingSession.runner.getState().fen);
+
+  // 2. Opening Survival drill schedules 280ms openingPreAnimating glide and resolves cleanly without DOM
+  queuedTimers.length = 0;
+  app.profileStore.setOpeningTier('under_1000');
+  app.startTrackSession('opening_survival');
+  const active = app.getActiveSession();
+  assert.ok(active && active.stepRuntime);
+  assert.equal(active.stepRuntime.openingPreAnimating, true);
+  assert.equal(queuedTimers.length, 1);
+  assert.equal(queuedTimers[0].ms, 280);
+  queuedTimers[0].fn();
+  assert.equal(active.stepRuntime.openingPreAnimating, false);
+
+  app.destroy();
+});
