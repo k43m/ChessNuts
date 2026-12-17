@@ -251,10 +251,14 @@ export function createSessionProgressBar(options = {}) {
       );
     }
 
-    root.appendChild(topRow);
+    const primaryRowChildren = [topRow];
     if (metaChildren.length) {
-      root.appendChild(createEl('div', { className: 'cn-session-hud__meta-row' }, metaChildren));
+      primaryRowChildren.push(
+        createEl('div', { className: 'cn-session-hud__meta-row' }, metaChildren)
+      );
     }
+
+    root.appendChild(createEl('div', { className: 'cn-session-hud__primary-row' }, primaryRowChildren));
 
     const reflexBar = buildReflexBar();
     if (reflexBar) root.appendChild(reflexBar);

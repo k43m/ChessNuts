@@ -61,6 +61,7 @@ function evaluateChapterNodes(chapter, completedSet, unlockAll) {
   let prevCompleted = true;
   let currentAssigned = false;
   let currentStudyKey = null;
+  let currentNodeItem = null;
 
   const evaluatedStudies = studies.map((study, studyIndex) => {
     const studyKey = getStudyKey(study, studyIndex);
@@ -79,7 +80,7 @@ function evaluateChapterNodes(chapter, completedSet, unlockAll) {
 
       prevCompleted = isCompleted;
 
-      return {
+      const evaluatedItem = {
         node,
         nodeId,
         type: NODE_TYPE_META[node?.type] ? node.type : 'learn',
@@ -88,6 +89,12 @@ function evaluateChapterNodes(chapter, completedSet, unlockAll) {
         isCurrent,
         hasChest: Boolean(node?.hasChest),
       };
+
+      if (isCurrent) {
+        currentNodeItem = evaluatedItem;
+      }
+
+      return evaluatedItem;
     });
 
     const isStudyCompleted = nodes.length > 0 && nodes.every((item) => item.isCompleted);
@@ -103,6 +110,7 @@ function evaluateChapterNodes(chapter, completedSet, unlockAll) {
   return {
     evaluatedStudies,
     currentStudyKey,
+    currentNodeItem,
   };
 }
 
@@ -176,8 +184,9 @@ export function createOpeningCourseView(options = {}) {
     activeChapterIndex: 0,
     expandedStudies: new Set(),
     hasManualToggle: false,
-    philosophyExpanded: true,
+    philosophyExpanded: false,
     hasManualPhilosophyToggle: false,
+    chapterLessonExpanded: false,
   };
 
   const root = createEl('section', { className: 'cn-course' });
@@ -218,6 +227,11 @@ export function createOpeningCourseView(options = {}) {
     render();
   }
 
+  function toggleChapterLesson() {
+    state.chapterLessonExpanded = !state.chapterLessonExpanded;
+    render();
+  }
+
   function goToChapter(targetIndex) {
     const chapters = getChapters(state.course);
     if (chapters.length <= 1) return;
@@ -225,8 +239,9 @@ export function createOpeningCourseView(options = {}) {
     if (nextIndex === state.activeChapterIndex) return;
     state.activeChapterIndex = nextIndex;
     state.hasManualToggle = false;
+    state.chapterLessonExpanded = false;
     if (!state.hasManualPhilosophyToggle) {
-      state.philosophyExpanded = nextIndex === 0;
+      state.philosophyExpanded = false;
     }
     render();
   }
@@ -415,57 +430,153 @@ export function createOpeningCourseView(options = {}) {
   }
 
   function buildChapterLessonCard(philosophy, t) {
-    const children = [];
+    const isExpanded = Boolean(state.chapterLessonExpanded);
+    const bodyId = 'cn-course-chapter-lesson-body';
+    const toggleLabelKey = isExpanded
+      ? 'openings.course.chapter_lesson_hide'
+      : 'openings.course.chapter_lesson_show';
 
-    if (typeof philosophy.quoteKey === 'string' && philosophy.quoteKey.length > 0) {
-      children.push(
-        createEl('blockquote', {
-          className: 'cn-course__lesson-quote',
-          text: t(philosophy.quoteKey),
-        })
-      );
-    }
-
-    if (typeof philosophy.explanationKey === 'string' && philosophy.explanationKey.length > 0) {
-      children.push(
-        createEl('p', {
-          className: 'cn-course__lesson-explanation',
-          text: t(philosophy.explanationKey),
-        })
-      );
-    }
-
-    if (Array.isArray(philosophy.ruleKeys) && philosophy.ruleKeys.length > 0) {
-      const ruleItems = philosophy.ruleKeys.map((ruleKey, idx) =>
-        createEl('li', { className: 'cn-course__lesson-rule' }, [
+    const toggleBtn = createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-course__lesson-toggle',
+        attrs: {
+          'aria-expanded': String(isExpanded),
+          'aria-controls': bodyId,
+        },
+        on: { click: toggleChapterLesson },
+      },
+      [
+        createEl('span', { className: 'cn-course__lesson-toggle-left' }, [
           createEl('span', {
-            className: 'cn-course__lesson-rule-num',
+            className: 'cn-course__lesson-toggle-icon',
             attrs: { 'aria-hidden': 'true' },
-            text: String(idx + 1),
+            text: '📜',
           }),
           createEl('span', {
-            className: 'cn-course__lesson-rule-text',
-            text: t(ruleKey),
+            className: 'cn-course__lesson-toggle-label',
+            text: t(toggleLabelKey),
           }),
-        ])
-      );
+        ]),
+        createEl('span', {
+          className: `cn-course__lesson-chevron${isExpanded ? ' is-open' : ''}`,
+          attrs: { 'aria-hidden': 'true' },
+          text: '▾',
+        }),
+      ]
+    );
 
-      children.push(
-        createEl('div', { className: 'cn-course__lesson-rules-block' }, [
-          createEl('h3', { className: 'cn-course__lesson-rules-heading' }, [
+    const cardChildren = [toggleBtn];
+
+    if (isExpanded) {
+      const bodyChildren = [];
+
+      if (typeof philosophy.quoteKey === 'string' && philosophy.quoteKey.length > 0) {
+        bodyChildren.push(
+          createEl('blockquote', {
+            className: 'cn-course__lesson-quote',
+            text: t(philosophy.quoteKey),
+          })
+        );
+      }
+
+      if (typeof philosophy.explanationKey === 'string' && philosophy.explanationKey.length > 0) {
+        bodyChildren.push(
+          createEl('p', {
+            className: 'cn-course__lesson-explanation',
+            text: t(philosophy.explanationKey),
+          })
+        );
+      }
+
+      if (Array.isArray(philosophy.ruleKeys) && philosophy.ruleKeys.length > 0) {
+        const ruleItems = philosophy.ruleKeys.map((ruleKey, idx) =>
+          createEl('li', { className: 'cn-course__lesson-rule' }, [
             createEl('span', {
-              className: 'cn-course__lesson-rules-icon',
+              className: 'cn-course__lesson-rule-num',
               attrs: { 'aria-hidden': 'true' },
-              text: '✦',
+              text: String(idx + 1),
             }),
-            createEl('span', { text: t('openings.course.golden_rules_label') }),
-          ]),
-          createEl('ol', { className: 'cn-course__lesson-rules' }, ruleItems),
-        ])
+            createEl('span', {
+              className: 'cn-course__lesson-rule-text',
+              text: t(ruleKey),
+            }),
+          ])
+        );
+
+        bodyChildren.push(
+          createEl('div', { className: 'cn-course__lesson-rules-block' }, [
+            createEl('h3', { className: 'cn-course__lesson-rules-heading' }, [
+              createEl('span', {
+                className: 'cn-course__lesson-rules-icon',
+                attrs: { 'aria-hidden': 'true' },
+                text: '✦',
+              }),
+              createEl('span', { text: t('openings.course.golden_rules_label') }),
+            ]),
+            createEl('ol', { className: 'cn-course__lesson-rules' }, ruleItems),
+          ])
+        );
+      }
+
+      cardChildren.push(
+        createEl(
+          'div',
+          {
+            id: bodyId,
+            className: 'cn-course__lesson-body',
+          },
+          bodyChildren
+        )
       );
     }
 
-    return createEl('section', { className: 'cn-course__chapter-lesson' }, children);
+    return createEl(
+      'section',
+      { className: `cn-course__chapter-lesson${isExpanded ? ' is-expanded' : ''}` },
+      cardChildren
+    );
+  }
+
+  function buildContinueCta(currentNodeItem, t) {
+    if (!currentNodeItem) return null;
+    const { node, nodeId, type, hasChest } = currentNodeItem;
+
+    return createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-course__continue-cta',
+        dataset: {
+          nodeId,
+          mode: type,
+          lineId: node?.lineId ?? '',
+        },
+        on: {
+          click: () => {
+            state.onSelectNode({
+              openingId: state.opening?.id ?? '',
+              lineId: node?.lineId ?? '',
+              mode: type,
+              nodeId,
+              hasChest,
+            });
+          },
+        },
+      },
+      [
+        createEl('span', {
+          className: 'cn-course__continue-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '▶',
+        }),
+        createEl('span', {
+          className: 'cn-course__continue-label',
+          text: t('openings.course.continue_next_cta'),
+        }),
+      ]
+    );
   }
 
   function buildChapterHeader(chapter, chapters, t) {
@@ -814,16 +925,22 @@ export function createOpeningCourseView(options = {}) {
     if (activeChapter) {
       shellChildren.push(buildChapterHeader(activeChapter, chapters, t));
 
+      const { evaluatedStudies, currentStudyKey, currentNodeItem } = evaluateChapterNodes(
+        activeChapter,
+        state.completedSet,
+        state.unlockAll
+      );
+
+      const continueCta = buildContinueCta(currentNodeItem, t);
+      if (continueCta) {
+        shellChildren.push(continueCta);
+      }
+
       const chapterPhilosophy = getChapterPhilosophy(activeChapter);
       if (chapterPhilosophy) {
         shellChildren.push(buildChapterLessonCard(chapterPhilosophy, t));
       }
 
-      const { evaluatedStudies, currentStudyKey } = evaluateChapterNodes(
-        activeChapter,
-        state.completedSet,
-        state.unlockAll
-      );
       syncDefaultExpandedStudy(evaluatedStudies, currentStudyKey);
 
       const studyCards = evaluatedStudies.map((entry) => buildStudyAccordion(entry, t));
@@ -849,8 +966,9 @@ export function createOpeningCourseView(options = {}) {
     if (state.opening?.id !== prevOpeningId) {
       state.activeChapterIndex = 0;
       state.hasManualToggle = false;
-      state.philosophyExpanded = true;
+      state.philosophyExpanded = false;
       state.hasManualPhilosophyToggle = false;
+      state.chapterLessonExpanded = false;
     }
 
     render();

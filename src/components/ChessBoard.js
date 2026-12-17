@@ -32,7 +32,11 @@ const CCT_BADGE_ICONS = Object.freeze({
 });
 
 const BLUNDER_OUT_DURATION_MS = 180;
+const BLUNDER_BADGE_BEAT_MS = 200;
+const BLUNDER_REFUTE_DURATION_MS = 210;
 const BLUNDER_BACK_DURATION_MS = 210;
+const BLUNDER_DEFAULT_HOLD_MS = 650;
+const BLUNDER_REFUTE_HOLD_MS = 550;
 const GLIDE_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
 const TRANSIENT_SQUARE_CLASSES = Object.freeze([
   'is-drag-source',
@@ -444,16 +448,19 @@ export function createChessBoard(options = {}) {
   }
 
   /**
-   * Chess.com-style blunder bounce-back animation:
-   * glides the piece from `fromSq` to `toSq` (180ms), stamps a coral `✕` badge,
-   * holds for `holdMs` (default 650ms), then glides smoothly back to `fromSq` (210ms).
+   * Chess.com-style blunder bounce-back animation, with optional 2-actor refutation:
+   * - 1-actor (default): glides `fromSq -> toSq` (180ms), stamps coral `✕` badge,
+   *   holds for `holdMs` (default 650ms), then glides smoothly back to `fromSq` (210ms).
+   * - 2-actor (`opts.refutation = { from, to }`): glides blunder `fromSq -> toSq` (180ms)
+   *   with coral `✕` badge (200ms beat), then glides opponent's punishing piece
+   *   `refutation.from -> refutation.to` (210ms) with capture fade & coral danger ring,
+   *   holds for `holdMs` (default 550ms), then smoothly glides BOTH pieces back (210ms).
    *
    * @param {string} fromSq
    * @param {string} toSq
-   * @param {{ holdMs?: number, onComplete?: () => void }} [opts]
+   * @param {{ holdMs?: number, refutation?: { from: string, to: string } | null, onComplete?: () => void }} [opts]
    */
   function animateBlunderMove(fromSq, toSq, opts = {}) {
-    const holdMs = Math.max(0, Number(opts.holdMs ?? 650) || 0);
     const onComplete = typeof opts.onComplete === 'function' ? opts.onComplete : null;
 
     cancelActiveAnimations();
@@ -475,6 +482,40 @@ export function createChessBoard(options = {}) {
       return;
     }
 
+    // Validate optional 2-actor opponent refutation move
+    const rawRef = opts.refutation;
+    let refData = null;
+    if (
+      rawRef &&
+      typeof rawRef === 'object' &&
+      typeof rawRef.from === 'string' &&
+      typeof rawRef.to === 'string' &&
+      rawRef.from !== rawRef.to &&
+      rawRef.from !== fromSq
+    ) {
+      const refFromNode = squareNodes.get(rawRef.from);
+      const refToNode = squareNodes.get(rawRef.to);
+      const refSourcePieceEl = refFromNode ? refFromNode.querySelector('.cn-board__piece') : null;
+      const refPieceCode = state.pieces[rawRef.from] ?? null;
+      const refFromBox = refFromNode ? getSquareOverlayBox(rawRef.from) : null;
+      const refToBox = refToNode ? getSquareOverlayBox(rawRef.to) : null;
+
+      if (refSourcePieceEl && refPieceCode && refFromBox && refToBox) {
+        refData = {
+          from: rawRef.from,
+          to: rawRef.to,
+          sourcePieceEl: refSourcePieceEl,
+          pieceCode: refPieceCode,
+          fromBox: refFromBox,
+          toBox: refToBox,
+          capturesBlunder: rawRef.to === toSq,
+        };
+      }
+    }
+
+    const defaultHold = refData ? BLUNDER_REFUTE_HOLD_MS : BLUNDER_DEFAULT_HOLD_MS;
+    const holdMs = Math.max(0, Number(opts.holdMs ?? defaultHold) || 0);
+
     sourcePieceEl.style.visibility = 'hidden';
     animLayer.appendChild(clone);
 
@@ -485,33 +526,34 @@ export function createChessBoard(options = {}) {
     });
 
     let settled = false;
-    let currentAnim = null;
-    let liftAnim = null;
+    const runningAnims = new Set();
     let phaseTimerId = null;
     let cancelCleanup = null;
+    let refClone = null;
+    let dangerRing = null;
 
-    const innerPieceEl = clone.firstElementChild;
-    const playLift = (duration) => {
-      if (liftAnim) {
-        try {
-          liftAnim.cancel();
-        } catch {
-          // Ignore cancellation errors on finished animations.
-        }
-        liftAnim = null;
-      }
-      if (innerPieceEl && typeof innerPieceEl.animate === 'function') {
-        liftAnim = innerPieceEl.animate(
-          [
-            { transform: 'scale(1)' },
-            { offset: 0.45, transform: 'scale(1.07)' },
-            { transform: 'scale(1)' },
-          ],
-          {
-            duration,
-            easing: 'ease-in-out',
-            fill: 'forwards',
-          }
+    const trackAnim = (anim) => {
+      if (!anim) return null;
+      runningAnims.add(anim);
+      return anim;
+    };
+
+    const playLiftOn = (targetClone, duration) => {
+      const innerEl = targetClone?.firstElementChild;
+      if (innerEl && typeof innerEl.animate === 'function') {
+        trackAnim(
+          innerEl.animate(
+            [
+              { transform: 'scale(1)' },
+              { offset: 0.45, transform: 'scale(1.07)' },
+              { transform: 'scale(1)' },
+            ],
+            {
+              duration,
+              easing: 'ease-in-out',
+              fill: 'forwards',
+            }
+          )
         );
       }
     };
@@ -521,8 +563,7 @@ export function createChessBoard(options = {}) {
       settled = true;
       clearScheduledTimer(phaseTimerId);
       if (cancelCleanup) activeAnimCleanups.delete(cancelCleanup);
-      for (const a of [currentAnim, liftAnim]) {
-        if (!a) continue;
+      for (const a of runningAnims) {
         a.onfinish = null;
         a.oncancel = null;
         try {
@@ -531,10 +572,20 @@ export function createChessBoard(options = {}) {
           // Ignore cancellation errors on finished animations.
         }
       }
-      currentAnim = null;
-      liftAnim = null;
+      runningAnims.clear();
       sourcePieceEl.style.visibility = '';
+      if (refData) {
+        refData.sourcePieceEl.style.visibility = '';
+      }
       clone.remove();
+      if (refClone) {
+        refClone.remove();
+        refClone = null;
+      }
+      if (dangerRing) {
+        dangerRing.remove();
+        dangerRing = null;
+      }
       if (invokeComplete && onComplete) {
         onComplete();
       }
@@ -546,6 +597,11 @@ export function createChessBoard(options = {}) {
     const startReturnGlide = () => {
       if (settled) return;
       badge.remove();
+      if (dangerRing) {
+        dangerRing.remove();
+        dangerRing = null;
+      }
+      clone.classList.remove('is-captured');
       clone.classList.add('is-gliding');
 
       let returnDone = false;
@@ -555,20 +611,122 @@ export function createChessBoard(options = {}) {
         cleanup(true);
       };
 
-      currentAnim = clone.animate(
-        [
-          { transform: `translate3d(${toBox.x}, ${toBox.y}, 0)` },
-          { transform: `translate3d(${fromBox.x}, ${fromBox.y}, 0)` },
-        ],
-        {
-          duration: BLUNDER_BACK_DURATION_MS,
-          easing: GLIDE_EASING,
-          fill: 'forwards',
-        }
+      const startOpacity = refData && refData.capturesBlunder ? 0.35 : 1;
+      const startScale = refData && refData.capturesBlunder ? 0.82 : 1;
+
+      const backAnim = trackAnim(
+        clone.animate(
+          [
+            {
+              opacity: startOpacity,
+              transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(${startScale})`,
+            },
+            {
+              opacity: 1,
+              transform: `translate3d(${fromBox.x}, ${fromBox.y}, 0) scale(1)`,
+            },
+          ],
+          {
+            duration: BLUNDER_BACK_DURATION_MS,
+            easing: GLIDE_EASING,
+            fill: 'forwards',
+          }
+        )
       );
-      playLift(BLUNDER_BACK_DURATION_MS);
-      currentAnim.onfinish = finishReturn;
+      playLiftOn(clone, BLUNDER_BACK_DURATION_MS);
+
+      if (refData && refClone) {
+        refClone.classList.add('is-gliding');
+        trackAnim(
+          refClone.animate(
+            [
+              { transform: `translate3d(${refData.toBox.x}, ${refData.toBox.y}, 0)` },
+              { transform: `translate3d(${refData.fromBox.x}, ${refData.fromBox.y}, 0)` },
+            ],
+            {
+              duration: BLUNDER_BACK_DURATION_MS,
+              easing: GLIDE_EASING,
+              fill: 'forwards',
+            }
+          )
+        );
+        playLiftOn(refClone, BLUNDER_BACK_DURATION_MS);
+      }
+
+      backAnim.onfinish = finishReturn;
       phaseTimerId = scheduleTimer(finishReturn, BLUNDER_BACK_DURATION_MS + 40);
+    };
+
+    const startRefutationGlide = () => {
+      if (settled || !refData) return;
+
+      refClone = createAnimClone(refData.pieceCode, refData.fromBox, 'is-gliding is-refuter');
+      if (typeof refClone.animate !== 'function') {
+        phaseTimerId = scheduleTimer(startReturnGlide, holdMs);
+        return;
+      }
+
+      refData.sourcePieceEl.style.visibility = 'hidden';
+      animLayer.appendChild(refClone);
+
+      if (refData.capturesBlunder) {
+        clone.classList.add('is-captured');
+        trackAnim(
+          clone.animate(
+            [
+              { opacity: 1, transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(1)` },
+              { offset: 0.72, opacity: 1, transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(1)` },
+              { offset: 1, opacity: 0, transform: `translate3d(${toBox.x}, ${toBox.y}, 0) scale(0.78)` },
+            ],
+            {
+              duration: BLUNDER_REFUTE_DURATION_MS,
+              easing: 'ease-out',
+              fill: 'forwards',
+            }
+          )
+        );
+      }
+
+      let refuteDone = false;
+      const onRefuteFinished = () => {
+        if (refuteDone || settled) return;
+        refuteDone = true;
+        clearScheduledTimer(phaseTimerId);
+        if (refClone) {
+          refClone.classList.remove('is-gliding');
+        }
+        if (refData.capturesBlunder) {
+          badge.remove();
+        }
+        dangerRing = createEl('div', {
+          className: 'cn-board__refutation-ring',
+          attrs: { 'aria-hidden': 'true' },
+          style: {
+            width: refData.toBox.width,
+            height: refData.toBox.height,
+            transform: `translate3d(${refData.toBox.x}, ${refData.toBox.y}, 0)`,
+          },
+        });
+        animLayer.appendChild(dangerRing);
+        phaseTimerId = scheduleTimer(startReturnGlide, holdMs);
+      };
+
+      const refuteAnim = trackAnim(
+        refClone.animate(
+          [
+            { transform: `translate3d(${refData.fromBox.x}, ${refData.fromBox.y}, 0)` },
+            { transform: `translate3d(${refData.toBox.x}, ${refData.toBox.y}, 0)` },
+          ],
+          {
+            duration: BLUNDER_REFUTE_DURATION_MS,
+            easing: GLIDE_EASING,
+            fill: 'forwards',
+          }
+        )
+      );
+      playLiftOn(refClone, BLUNDER_REFUTE_DURATION_MS);
+      refuteAnim.onfinish = onRefuteFinished;
+      phaseTimerId = scheduleTimer(onRefuteFinished, BLUNDER_REFUTE_DURATION_MS + 40);
     };
 
     let outDone = false;
@@ -578,22 +736,28 @@ export function createChessBoard(options = {}) {
       clearScheduledTimer(phaseTimerId);
       clone.classList.remove('is-gliding');
       clone.appendChild(badge);
-      phaseTimerId = scheduleTimer(startReturnGlide, holdMs);
+      if (refData) {
+        phaseTimerId = scheduleTimer(startRefutationGlide, BLUNDER_BADGE_BEAT_MS);
+      } else {
+        phaseTimerId = scheduleTimer(startReturnGlide, holdMs);
+      }
     };
 
-    currentAnim = clone.animate(
-      [
-        { transform: `translate3d(${fromBox.x}, ${fromBox.y}, 0)` },
-        { transform: `translate3d(${toBox.x}, ${toBox.y}, 0)` },
-      ],
-      {
-        duration: BLUNDER_OUT_DURATION_MS,
-        easing: GLIDE_EASING,
-        fill: 'forwards',
-      }
+    const outAnim = trackAnim(
+      clone.animate(
+        [
+          { transform: `translate3d(${fromBox.x}, ${fromBox.y}, 0)` },
+          { transform: `translate3d(${toBox.x}, ${toBox.y}, 0)` },
+        ],
+        {
+          duration: BLUNDER_OUT_DURATION_MS,
+          easing: GLIDE_EASING,
+          fill: 'forwards',
+        }
+      )
     );
-    playLift(BLUNDER_OUT_DURATION_MS);
-    currentAnim.onfinish = onOutFinished;
+    playLiftOn(clone, BLUNDER_OUT_DURATION_MS);
+    outAnim.onfinish = onOutFinished;
     phaseTimerId = scheduleTimer(onOutFinished, BLUNDER_OUT_DURATION_MS + 40);
   }
 

@@ -43,6 +43,7 @@ export function createMascotCoachBar(options = {}) {
     assetBasePath: options.assetBasePath ?? './',
     assets: options.assets ?? {},
     onSpeak: typeof options.onSpeak === 'function' ? options.onSpeak : () => {},
+    expanded: false,
   };
 
   function assetUrl(filename) {
@@ -97,7 +98,23 @@ export function createMascotCoachBar(options = {}) {
     attrs: { 'aria-live': 'polite', 'aria-atomic': 'true' },
   });
 
-  const bubble = createEl('div', { className: 'cn-coach-bar__bubble' }, [bubbleHeader, messageEl]);
+  const bubble = createEl(
+    'div',
+    {
+      className: 'cn-coach-bar__bubble',
+      on: {
+        click: (event) => {
+          if (event.target && typeof event.target.closest === 'function' && event.target.closest('.cn-coach-bar__speak-btn')) {
+            return;
+          }
+          state.expanded = !state.expanded;
+          bubble.classList.toggle('is-expanded', state.expanded);
+          root.classList.toggle('is-expanded', state.expanded);
+        },
+      },
+    },
+    [bubbleHeader, messageEl]
+  );
 
   const root = createEl(
     'section',
@@ -142,6 +159,9 @@ export function createMascotCoachBar(options = {}) {
 
     messageEl.textContent = state.message || t('onboarding.first_move_tip.coach_prompt');
 
+    bubble.classList.toggle('is-expanded', state.expanded);
+    root.classList.toggle('is-expanded', state.expanded);
+
     speakBtn.hidden = !state.ttsEnabled;
     speakBtn.setAttribute('aria-label', t('settings.audio.voice_label'));
     speakBtn.disabled = !state.message;
@@ -158,7 +178,11 @@ export function createMascotCoachBar(options = {}) {
       state.mood = normalizeMascotState(nextProps.state);
     }
     if (nextProps.message !== undefined) {
-      state.message = typeof nextProps.message === 'string' ? nextProps.message : '';
+      const nextMessage = typeof nextProps.message === 'string' ? nextProps.message : '';
+      if (nextMessage !== state.message) {
+        state.expanded = false;
+      }
+      state.message = nextMessage;
     }
     if (nextProps.ttsEnabled !== undefined) {
       state.ttsEnabled = Boolean(nextProps.ttsEnabled);

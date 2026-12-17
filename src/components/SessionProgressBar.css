@@ -21,10 +21,18 @@
   box-sizing: border-box;
 }
 
+.cn-session-hud__primary-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
 .cn-session-hud__top-row {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .cn-session-hud__quit-btn {
@@ -268,6 +276,80 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .cn-session-hud {
+    gap: 5px;
+  }
+
+  .cn-session-hud__primary-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .cn-session-hud__top-row {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .cn-session-hud__quit-btn {
+    min-width: 38px;
+    min-height: 38px;
+    width: 38px;
+    height: 38px;
+    font-size: 0.92rem;
+  }
+
+  .cn-session-hud__bar-track {
+    height: 10px;
+    min-width: 48px;
+  }
+
+  .cn-session-hud__step-count {
+    font-size: 0.7rem;
+  }
+
+  .cn-session-hud__meta-row {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+    justify-content: flex-end;
+    max-width: 48%;
+  }
+
+  .cn-session-hud__step-pill {
+    min-width: 0;
+    max-width: 108px;
+    padding: 3px 7px;
+    gap: 4px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .cn-session-hud__step-pill > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .cn-session-hud__combo-pill {
+    padding: 3px 7px;
+    gap: 3px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .cn-session-hud__reflex {
+    padding: 4px 8px;
+    gap: 6px;
   }
 }
 

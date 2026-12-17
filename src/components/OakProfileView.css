@@ -90,6 +90,69 @@
   color: var(--cn-forest-800);
 }
 
+/* ---- 3-Tab Segmented Pill Bar ---- */
+.cn-oak__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-oak__tab-btn {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 6px 8px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-oak__tab-btn:hover:not(.is-active) {
+  color: var(--cn-text-primary);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-oak__tab-btn.is-active {
+  background: var(--cn-action-primary-bg);
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-action-primary-text);
+  box-shadow: 0 2px 0 var(--cn-acorn-700);
+}
+
+.cn-oak__tab-btn:active {
+  transform: scale(0.98);
+}
+
+.cn-oak__tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-5);
+}
+
+@media (max-width: 380px) {
+  .cn-oak__tab-btn {
+    padding: 6px 4px;
+    font-size: var(--cn-text-xs);
+  }
+}
+
 /* ---- Shared Section Header ---- */
 .cn-oak__section {
   display: flex;
@@ -290,6 +353,102 @@
   font-weight: 700;
   color: var(--cn-text-accent);
   line-height: 1.35;
+}
+
+.cn-oak__jar-card.is-claimable {
+  border-color: var(--cn-acorn-500);
+  box-shadow: var(--cn-shadow-card), 0 0 22px rgba(232, 184, 90, 0.24);
+}
+
+.cn-oak__jar-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cn-oak__jar-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cn-oak__jar-progress-label {
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  color: var(--cn-text-secondary);
+}
+
+.cn-oak__jar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(18, 14, 11, 0.45);
+  overflow: hidden;
+}
+
+[data-theme='light'] .cn-oak__jar-track {
+  background: var(--cn-parchment-200);
+}
+
+.cn-oak__jar-fill {
+  height: 100%;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(90deg, var(--cn-forest-400), var(--cn-acorn-400));
+  transition: width 360ms var(--cn-ease-standard);
+}
+
+.cn-oak__jar-fill.is-full {
+  background: linear-gradient(90deg, var(--cn-acorn-500), var(--cn-acorn-300));
+}
+
+.cn-oak__jar-crack-btn {
+  width: 100%;
+  min-height: var(--cn-touch-comfort);
+  padding: 10px var(--cn-space-4);
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: linear-gradient(135deg, var(--cn-acorn-400) 0%, var(--cn-acorn-500) 100%);
+  color: var(--cn-wood-950);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  box-shadow: var(--cn-shadow-tactile-primary);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-oak__jar-crack-btn:hover {
+  filter: brightness(1.06);
+}
+
+.cn-oak__jar-crack-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-acorn-700);
+}
+
+.cn-oak__jar-done-wrap {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cn-oak__jar-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+}
+
+[data-theme='light'] .cn-oak__jar-done-pill {
+  color: var(--cn-forest-800);
 }
 
 .cn-oak__jar-coach {
@@ -550,7 +709,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cn-oak__shop-btn:active:not(:disabled) {
+  .cn-oak__shop-btn:active:not(:disabled),
+  .cn-oak__tab-btn:active,
+  .cn-oak__jar-crack-btn:active {
     transform: none;
+  }
+
+  .cn-oak__tab-btn,
+  .cn-oak__jar-fill {
+    transition: none;
   }
 }

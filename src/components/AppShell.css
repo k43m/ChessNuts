@@ -229,6 +229,39 @@ body {
   outline-offset: 2px;
 }
 
+/* ---- Mobile Zero-Scroll Play Viewport (360×640 safe) ---- */
+@media (max-width: 480px) {
+  .cn-drill-screen {
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cn-drill-screen__stack {
+    gap: 6px;
+  }
+
+  .cn-drill-actions {
+    min-height: var(--cn-touch-min);
+    gap: 6px;
+  }
+
+  .cn-drill-btn {
+    min-height: var(--cn-touch-min);
+    padding: 6px 10px;
+    font-size: var(--cn-text-xs);
+  }
+
+  .cn-reflex-banner {
+    padding: 6px 10px;
+    font-size: var(--cn-text-xs);
+  }
+
+  .cn-reflex-start-btn {
+    min-height: var(--cn-touch-min);
+    padding: 8px var(--cn-space-3);
+    font-size: var(--cn-text-sm);
+  }
+}
+
 /* ---- Centered Desktop Presentation ---- */
 @media (min-width: 768px) {
   #cn-main-view {

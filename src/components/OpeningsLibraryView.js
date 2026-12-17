@@ -165,7 +165,6 @@ export function createOpeningsLibraryView(options = {}) {
 
   function buildCard(opening, t) {
     const side = opening.side === 'black' ? 'black' : 'white';
-    const lines = Array.isArray(opening.lines) ? opening.lines : [];
     const mastery = resolveMastery(opening, state.masteryMap[opening.id]);
     const fullyMastered = mastery.total > 0 && mastery.done >= mastery.total;
 
@@ -217,58 +216,19 @@ export function createOpeningsLibraryView(options = {}) {
       createEl('span', { className: 'cn-openings__progress-label', text: progressLabel }),
     ]);
 
-    const linePills = lines.map((line) => {
-      const mastered = mastery.masteredIds.includes(line.id);
-      const children = [];
-      if (mastered) {
-        children.push(
-          createEl('span', {
-            className: 'cn-openings__line-check',
-            attrs: { 'aria-hidden': 'true' },
-            text: '✓',
-          })
-        );
-      }
-      children.push(createEl('span', { className: 'cn-openings__line-name', text: t(line.nameKey) }));
-
-      return createEl(
-        'li',
-        { className: 'cn-openings__line-item' },
-        [
-          createEl(
-            'button',
-            {
-              type: 'button',
-              className: `cn-openings__line-pill${mastered ? ' is-mastered' : ''}`,
-              dataset: { openingId: opening.id, lineId: line.id },
-              on: { click: () => state.onPracticeLine(opening.id, line.id) },
-            },
-            children
-          ),
-        ]
-      );
-    });
-
     const cardChildren = [
       createEl('div', { className: 'cn-openings__card-meta' }, metaChildren),
       createEl('h2', { className: 'cn-openings__card-title', text: t(opening.titleKey) }),
       createEl('p', { className: 'cn-openings__card-tagline', text: t(opening.taglineKey) }),
       progress,
-    ];
-
-    if (linePills.length > 0) {
-      cardChildren.push(createEl('ul', { className: 'cn-openings__lines' }, linePills));
-    }
-
-    cardChildren.push(
       createEl('button', {
         type: 'button',
         className: `cn-openings__cta${fullyMastered ? ' is-replay' : ''}`,
         dataset: { openingId: opening.id, action: fullyMastered ? 'replay' : 'practice' },
         text: t(fullyMastered ? 'openings.replay_cta' : 'openings.practice_cta'),
         on: { click: () => state.onPracticeOpening(opening.id) },
-      })
-    );
+      }),
+    ];
 
     return createEl(
       'article',

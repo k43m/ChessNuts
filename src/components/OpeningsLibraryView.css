@@ -246,74 +246,6 @@
   color: var(--cn-text-secondary);
 }
 
-/* ---- Line pills ---- */
-.cn-openings__lines {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.cn-openings__line-item {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.cn-openings__line-pill {
-  max-width: 100%;
-  min-height: var(--cn-touch-min);
-  padding: 6px 12px;
-  border-radius: var(--cn-radius-pill);
-  border: 1.5px solid var(--cn-border-strong);
-  background: var(--cn-bg-surface-elevated);
-  color: var(--cn-text-primary);
-  font-family: var(--cn-font-body);
-  font-size: var(--cn-text-xs);
-  font-weight: 800;
-  line-height: 1.15;
-  text-align: left;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
-    transform var(--cn-dur-instant) var(--cn-ease-snap);
-}
-
-.cn-openings__line-pill:hover {
-  border-color: var(--cn-border-teal);
-}
-
-.cn-openings__line-pill:active {
-  transform: scale(0.97);
-}
-
-.cn-openings__line-pill.is-mastered {
-  border-color: var(--cn-border-forest);
-  background: var(--cn-bg-surface-forest);
-}
-
-.cn-openings__line-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.cn-openings__line-check {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  border-radius: var(--cn-radius-pill);
-  background: var(--cn-success);
-  color: var(--cn-wood-950);
-  font-size: 0.7rem;
-  font-weight: 900;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-}
-
 /* ---- Practice CTA ---- */
 .cn-openings__cta {
   width: 100%;
@@ -378,14 +310,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cn-openings__pill,
-  .cn-openings__line-pill,
   .cn-openings__cta,
   .cn-openings__progress-fill {
     transition: none;
   }
 
   .cn-openings__pill:active,
-  .cn-openings__line-pill:active,
   .cn-openings__cta:active {
     transform: none;
   }

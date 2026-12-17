@@ -72,6 +72,8 @@ const DEFAULT_QUESTS = Object.freeze([
  * @param {(info: { isBonus: boolean, minutes: number }) => void} [options.onStartSession]
  * @param {(questId: string) => void} [options.onClaimQuest]
  * @param {(modeId: 'opening' | 'blunder_reflex') => void} [options.onQuickLaunch]
+ * @param {{ id: string, titleKey: string, progressPct?: number } | null} [options.lastCourse=null]
+ * @param {(courseId: string) => void} [options.onResumeCourse]
  */
 export function createHomeHeroCard(options = {}) {
   const initialGreetingSeed =
@@ -102,6 +104,11 @@ export function createHomeHeroCard(options = {}) {
     onStartSession: typeof options.onStartSession === 'function' ? options.onStartSession : () => {},
     onClaimQuest: typeof options.onClaimQuest === 'function' ? options.onClaimQuest : () => {},
     onQuickLaunch: typeof options.onQuickLaunch === 'function' ? options.onQuickLaunch : () => {},
+    lastCourse:
+      options.lastCourse && typeof options.lastCourse === 'object' && options.lastCourse.id
+        ? { ...options.lastCourse }
+        : null,
+    onResumeCourse: typeof options.onResumeCourse === 'function' ? options.onResumeCourse : () => {},
   };
 
   const root = createEl('section', {
@@ -342,6 +349,64 @@ export function createHomeHeroCard(options = {}) {
     return createEl('div', { className: 'cn-daily-cta' }, ctaChildren);
   }
 
+  function buildResumeCoursePill() {
+    if (!state.lastCourse || !state.lastCourse.id) return null;
+    const t = state.t;
+    const courseId = String(state.lastCourse.id);
+    const titleText = state.lastCourse.titleKey ? t(state.lastCourse.titleKey) : courseId;
+    const pct = Math.min(100, Math.max(0, Math.round(Number(state.lastCourse.progressPct ?? 0) || 0)));
+
+    return createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-home__resume-course',
+        dataset: { courseId },
+        on: { click: () => state.onResumeCourse(courseId) },
+      },
+      [
+        createEl('span', {
+          className: 'cn-home__resume-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '📖',
+        }),
+        createEl('span', { className: 'cn-home__resume-body' }, [
+          createEl('span', { className: 'cn-home__resume-meta' }, [
+            createEl('span', {
+              className: 'cn-home__resume-label',
+              text: t('home.resume_course_label'),
+            }),
+            createEl('span', {
+              className: 'cn-home__resume-pct',
+              text: `${pct}%`,
+            }),
+          ]),
+          createEl('span', {
+            className: 'cn-home__resume-title',
+            text: titleText,
+          }),
+          createEl(
+            'span',
+            {
+              className: 'cn-home__resume-bar',
+              attrs: { 'aria-hidden': 'true' },
+            },
+            [
+              createEl('span', {
+                className: 'cn-home__resume-bar-fill',
+                style: { width: `${pct}%` },
+              }),
+            ]
+          ),
+        ]),
+        createEl('span', { className: 'cn-home__resume-cta' }, [
+          createEl('span', { text: t('home.resume_course_cta') }),
+          createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '→' }),
+        ]),
+      ]
+    );
+  }
+
   function buildQuestsStrip() {
     const t = state.t;
     const quests = state.quests.slice(0, 3);
@@ -479,13 +544,20 @@ export function createHomeHeroCard(options = {}) {
     root.dataset.stage = state.stageId;
     root.replaceChildren();
 
-    const shell = createEl('div', { className: 'cn-home__shell' }, [
+    const shellChildren = [
       buildTopBar(),
       buildHeroMascotCard(),
       buildDailyWorkoutCta(),
-      buildQuestsStrip(),
-      buildQuickLaunchShelf(),
-    ]);
+    ];
+
+    const resumePill = buildResumeCoursePill();
+    if (resumePill) {
+      shellChildren.push(resumePill);
+    }
+
+    shellChildren.push(buildQuestsStrip(), buildQuickLaunchShelf());
+
+    const shell = createEl('div', { className: 'cn-home__shell' }, shellChildren);
 
     root.appendChild(shell);
   }
@@ -523,6 +595,15 @@ export function createHomeHeroCard(options = {}) {
     if (typeof nextProps.onStartSession === 'function') state.onStartSession = nextProps.onStartSession;
     if (typeof nextProps.onClaimQuest === 'function') state.onClaimQuest = nextProps.onClaimQuest;
     if (typeof nextProps.onQuickLaunch === 'function') state.onQuickLaunch = nextProps.onQuickLaunch;
+    if (nextProps.lastCourse !== undefined) {
+      state.lastCourse =
+        nextProps.lastCourse && typeof nextProps.lastCourse === 'object' && nextProps.lastCourse.id
+          ? { ...nextProps.lastCourse }
+          : null;
+    }
+    if (typeof nextProps.onResumeCourse === 'function') {
+      state.onResumeCourse = nextProps.onResumeCourse;
+    }
     render();
   }
 

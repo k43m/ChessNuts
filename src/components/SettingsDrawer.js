@@ -35,9 +35,15 @@ function normalizeOpeningTier(value) {
  * @param {(enabled: boolean) => void} [options.onVoiceToggle]
  * @param {() => void} [options.onConfigureVoice]
  * @param {() => void} [options.onOpenSync]
+ * @param {{ profile?: string, token?: string, gistId?: string, lastSync?: string, autoSync?: boolean }} [options.syncConfig]
+ * @param {{ syncing?: boolean, ok?: boolean | null, lastSync?: string, errorCode?: string | null, gistId?: string }} [options.syncStatus]
+ * @param {(partial: { profile?: string, token?: string, autoSync?: boolean }) => void} [options.onSyncConfigChange]
+ * @param {() => void} [options.onSyncNow]
  * @param {(enabled: boolean) => void} [options.onUnlockAllToggle]
  * @param {'under_1000' | '1000_to_1400'} [options.openingTier='under_1000']
  * @param {(tierId: 'under_1000' | '1000_to_1400') => void} [options.onOpeningTierChange]
+ * @param {() => (boolean | { ok?: boolean } | void | Promise<boolean | { ok?: boolean } | void>)} [options.onExportBackup]
+ * @param {(jsonText: string) => (boolean | { ok?: boolean } | Promise<boolean | { ok?: boolean }>)} [options.onImportBackup]
  */
 export function createSettingsDrawer(options = {}) {
   const titleId = `cn-settings-title-${Math.random().toString(36).slice(2, 8)}`;
@@ -55,6 +61,21 @@ export function createSettingsDrawer(options = {}) {
     voiceEnabled: Boolean(options.voiceEnabled),
     unlockAll: Boolean(options.unlockAll),
     advancedExpanded: Boolean(options.advancedExpanded),
+    syncExpanded: Boolean(options.syncExpanded),
+    syncConfig: {
+      profile: options.syncConfig?.profile || 'HK43M',
+      token: options.syncConfig?.token || '',
+      gistId: options.syncConfig?.gistId || '',
+      lastSync: options.syncConfig?.lastSync || '',
+      autoSync: options.syncConfig?.autoSync !== undefined ? Boolean(options.syncConfig.autoSync) : true,
+    },
+    syncStatus: {
+      syncing: Boolean(options.syncStatus?.syncing),
+      ok: options.syncStatus?.ok ?? null,
+      lastSync: options.syncStatus?.lastSync || options.syncConfig?.lastSync || '',
+      errorCode: options.syncStatus?.errorCode || null,
+      gistId: options.syncStatus?.gistId || options.syncConfig?.gistId || '',
+    },
     onClose: typeof options.onClose === 'function' ? options.onClose : () => {},
     onLocaleChange: typeof options.onLocaleChange === 'function' ? options.onLocaleChange : () => {},
     onColorModeChange:
@@ -66,11 +87,17 @@ export function createSettingsDrawer(options = {}) {
     onConfigureVoice:
       typeof options.onConfigureVoice === 'function' ? options.onConfigureVoice : () => {},
     onOpenSync: typeof options.onOpenSync === 'function' ? options.onOpenSync : () => {},
+    onSyncConfigChange:
+      typeof options.onSyncConfigChange === 'function' ? options.onSyncConfigChange : () => {},
+    onSyncNow: typeof options.onSyncNow === 'function' ? options.onSyncNow : () => {},
     onUnlockAllToggle:
       typeof options.onUnlockAllToggle === 'function' ? options.onUnlockAllToggle : () => {},
     openingTier: normalizeOpeningTier(options.openingTier),
     onOpeningTierChange:
       typeof options.onOpeningTierChange === 'function' ? options.onOpeningTierChange : () => {},
+    onExportBackup: typeof options.onExportBackup === 'function' ? options.onExportBackup : null,
+    onImportBackup: typeof options.onImportBackup === 'function' ? options.onImportBackup : null,
+    backupStatus: null,
   };
 
   const root = createEl('div', {
@@ -95,6 +122,322 @@ export function createSettingsDrawer(options = {}) {
   function isBoardUnlocked(themeId) {
     if (themeId === 'woodland' || state.unlockAll) return true;
     return state.unlockedBoards.includes(themeId);
+  }
+
+  function tWithFallback(key, fallbackEn, fallbackFr) {
+    const resolved = state.t(key);
+    if (resolved && resolved !== key && !resolved.startsWith('[missing:')) {
+      return resolved;
+    }
+    return state.locale === 'fr' ? fallbackFr : fallbackEn;
+  }
+
+  function formatSyncStatusText() {
+    if (state.syncStatus.syncing) {
+      return tWithFallback('settings.sync.status_syncing', 'Syncing with GitHub Gist…', 'Synchronisation GitHub Gist…');
+    }
+    if (state.syncStatus.errorCode === 'missing_token') {
+      return tWithFallback(
+        'settings.sync.error_missing_token',
+        'Add a GitHub token with "gist" scope to sync.',
+        'Ajoutez un token GitHub (droit « gist ») pour synchroniser.'
+      );
+    }
+    if (state.syncStatus.errorCode === 'auth_error') {
+      return tWithFallback(
+        'settings.sync.error_auth',
+        'Invalid GitHub token or missing "gist" permission (401/403).',
+        'Token GitHub invalide ou sans droit « gist » (401/403).'
+      );
+    }
+    if (state.syncStatus.errorCode) {
+      return tWithFallback(
+        'settings.sync.error_network',
+        'Could not reach GitHub Gist (offline?).',
+        'Impossible de joindre GitHub Gist (hors ligne ?).'
+      );
+    }
+    const last = state.syncStatus.lastSync || state.syncConfig.lastSync;
+    if (last) {
+      const formatted = last.replace('T', ' ').slice(0, 16) + ' UTC';
+      const prefix = tWithFallback('settings.sync.status_synced', 'Last synced:', 'Dernière synchro :');
+      return `${prefix} ${formatted}`;
+    }
+    return tWithFallback(
+      'settings.sync.status_idle',
+      'Private Gist sync keeps PC & mobile progress merged.',
+      'Un Gist privé fusionne votre progression entre PC et mobile.'
+    );
+  }
+
+  function buildSyncPanel() {
+    const profileInput = createEl('input', {
+      className: 'cn-settings__input',
+      attrs: {
+        type: 'text',
+        value: state.syncConfig.profile || 'HK43M',
+        placeholder: 'HK43M',
+        autocomplete: 'username',
+        'aria-label': tWithFallback(
+          'settings.sync.profile_label',
+          'Profile / Chess.com username',
+          'Pseudo / compte Chess.com'
+        ),
+      },
+      on: {
+        change: (e) => {
+          const val = e.target.value;
+          state.syncConfig.profile = val;
+          state.onSyncConfigChange({ profile: val });
+        },
+      },
+    });
+
+    const tokenInput = createEl('input', {
+      className: 'cn-settings__input',
+      attrs: {
+        type: 'password',
+        value: state.syncConfig.token || '',
+        placeholder: 'ghp_…',
+        autocomplete: 'off',
+        'aria-label': tWithFallback(
+          'settings.sync.token_label',
+          'GitHub Token (gist scope)',
+          'Token GitHub (scope gist)'
+        ),
+      },
+      on: {
+        change: (e) => {
+          const val = e.target.value;
+          state.syncConfig.token = val;
+          state.onSyncConfigChange({ token: val });
+        },
+      },
+    });
+
+    const statusClass = state.syncStatus.errorCode
+      ? 'cn-settings__sync-status is-error'
+      : state.syncStatus.ok === true
+        ? 'cn-settings__sync-status is-ok'
+        : 'cn-settings__sync-status';
+
+    return createEl('div', { className: 'cn-settings__sync-panel', dataset: { panel: 'gist-sync' } }, [
+      createEl('label', { className: 'cn-settings__field' }, [
+        createEl('span', {
+          className: 'cn-settings__field-label',
+          text: tWithFallback(
+            'settings.sync.profile_label',
+            'Profile / Chess.com username',
+            'Pseudo / compte Chess.com'
+          ),
+        }),
+        profileInput,
+      ]),
+      createEl('label', { className: 'cn-settings__field' }, [
+        createEl('span', {
+          className: 'cn-settings__field-label',
+          text: tWithFallback(
+            'settings.sync.token_label',
+            'GitHub Token (gist scope)',
+            'Token GitHub (droit gist)'
+          ),
+        }),
+        tokenInput,
+      ]),
+      buildToggleSwitch(
+        tWithFallback('settings.sync.auto_label', 'Auto-sync progress', 'Synchro auto'),
+        state.syncConfig.autoSync,
+        'autoSync',
+        (next) => {
+          state.syncConfig.autoSync = next;
+          state.onSyncConfigChange({ autoSync: next });
+          render();
+        }
+      ),
+      createEl('button', {
+        type: 'button',
+        className: 'cn-settings__sync-btn',
+        dataset: { action: 'sync-now' },
+        attrs: { disabled: state.syncStatus.syncing },
+        text: state.syncStatus.syncing
+          ? tWithFallback('settings.sync.btn_syncing', 'Syncing…', 'Synchronisation…')
+          : tWithFallback('settings.sync.btn_sync_now', 'Sync now', 'Synchroniser maintenant'),
+        on: {
+          click: () => {
+            state.syncConfig.profile = profileInput.value;
+            state.syncConfig.token = tokenInput.value;
+            state.onSyncConfigChange({
+              profile: profileInput.value,
+              token: tokenInput.value,
+            });
+            state.onSyncNow();
+          },
+        },
+      }),
+      createEl('p', {
+        className: statusClass,
+        attrs: { role: 'status', 'aria-live': 'polite' },
+        text: formatSyncStatusText(),
+      }),
+    ]);
+  }
+
+  function readFileAsText(file) {
+    if (file && typeof file.text === 'function') {
+      return file.text();
+    }
+    return new Promise((resolve, reject) => {
+      if (typeof FileReader === 'undefined') {
+        reject(new Error('FileReader unavailable'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(reader.error || new Error('File read error'));
+      reader.readAsText(file);
+    });
+  }
+
+  function isBackupResultOk(result) {
+    if (result === true) return true;
+    if (result && typeof result === 'object' && 'ok' in result) return Boolean(result.ok);
+    return false;
+  }
+
+  function buildBackupSection() {
+    const fileInput = createEl('input', {
+      className: 'cn-settings__file-input',
+      attrs: {
+        type: 'file',
+        accept: '.json,application/json',
+        hidden: true,
+        tabindex: '-1',
+        'aria-hidden': 'true',
+      },
+      on: {
+        change: async (event) => {
+          const inputEl = event.target;
+          const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+          if (!file) return;
+          try {
+            const text = await readFileAsText(file);
+            if (!state.onImportBackup) {
+              state.backupStatus = { type: 'error', key: 'import_error' };
+            } else {
+              const res = await state.onImportBackup(text);
+              state.backupStatus = isBackupResultOk(res)
+                ? { type: 'ok', key: 'imported_ok' }
+                : { type: 'error', key: 'import_error' };
+            }
+          } catch {
+            state.backupStatus = { type: 'error', key: 'import_error' };
+          } finally {
+            if (inputEl) inputEl.value = '';
+            render();
+          }
+        },
+      },
+    });
+
+    const exportBtn = createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-settings__backup-btn is-export',
+        dataset: { action: 'export-backup' },
+        on: {
+          click: async () => {
+            try {
+              const res = state.onExportBackup ? await state.onExportBackup() : true;
+              const failed =
+                res === false || (res && typeof res === 'object' && 'ok' in res && !res.ok);
+              state.backupStatus = failed
+                ? { type: 'error', key: 'import_error' }
+                : { type: 'ok', key: 'exported_ok' };
+            } catch {
+              state.backupStatus = { type: 'error', key: 'import_error' };
+            }
+            render();
+          },
+        },
+      },
+      [
+        createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '⬇' }),
+        createEl('span', {
+          text: tWithFallback('settings.backup.export_cta', 'Export JSON', 'Exporter JSON'),
+        }),
+      ]
+    );
+
+    const importBtn = createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-settings__backup-btn is-import',
+        dataset: { action: 'import-backup' },
+        on: {
+          click: () => {
+            fileInput.click();
+          },
+        },
+      },
+      [
+        createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '⬆' }),
+        createEl('span', {
+          text: tWithFallback('settings.backup.import_cta', 'Import JSON', 'Importer JSON'),
+        }),
+      ]
+    );
+
+    const sectionChildren = [
+      createEl('h3', {
+        className: 'cn-settings__section-title',
+        text: tWithFallback('settings.backup.title', 'Backup & Restore', 'Sauvegarde & Restauration'),
+      }),
+      createEl('p', {
+        className: 'cn-settings__backup-desc',
+        text: tWithFallback(
+          'settings.backup.desc',
+          'Download a JSON backup of your progress or restore it on any device.',
+          'Téléchargez une sauvegarde JSON de votre progression ou restaurez-la sur un autre appareil.'
+        ),
+      }),
+      createEl('div', { className: 'cn-settings__backup-actions' }, [exportBtn, importBtn]),
+      fileInput,
+    ];
+
+    if (state.backupStatus) {
+      const statusTextMap = {
+        exported_ok: tWithFallback(
+          'settings.backup.exported_ok',
+          'Backup exported!',
+          'Sauvegarde exportée !'
+        ),
+        imported_ok: tWithFallback(
+          'settings.backup.imported_ok',
+          'Progress restored!',
+          'Progression restaurée !'
+        ),
+        import_error: tWithFallback(
+          'settings.backup.import_error',
+          'Invalid backup file.',
+          'Fichier de sauvegarde invalide.'
+        ),
+      };
+      sectionChildren.push(
+        createEl('p', {
+          className: `cn-settings__backup-status is-${state.backupStatus.type}`,
+          attrs: { role: 'status', 'aria-live': 'polite' },
+          text: statusTextMap[state.backupStatus.key] ?? '',
+        })
+      );
+    }
+
+    return createEl(
+      'section',
+      { className: 'cn-settings__section is-backup', dataset: { section: 'backup' } },
+      sectionChildren
+    );
   }
 
   function buildToggleSwitch(labelText, checked, datasetKey, onToggle) {
@@ -380,6 +723,9 @@ export function createSettingsDrawer(options = {}) {
 
     const audioSection = createEl('section', { className: 'cn-settings__section' }, audioChildren);
 
+    // 3b. Backup & Restore Section (1-tap JSON Export / Import)
+    const backupSection = buildBackupSection();
+
     // 4. Collapsible Advanced Accordion
     const accordionTrigger = createEl(
       'button',
@@ -407,32 +753,45 @@ export function createSettingsDrawer(options = {}) {
 
     const advancedChildren = [accordionTrigger];
     if (state.advancedExpanded) {
-      advancedChildren.push(
-        createEl('div', { className: 'cn-settings__accordion-body' }, [
-          createEl(
-            'button',
-            {
-              type: 'button',
-              className: 'cn-settings__action-row',
-              dataset: { action: 'open-sync' },
-              on: { click: () => state.onOpenSync() },
+      const accordionItems = [
+        createEl(
+          'button',
+          {
+            type: 'button',
+            className: `cn-settings__action-row${state.syncExpanded ? ' is-highlighted' : ''}`,
+            dataset: { action: 'open-sync' },
+            attrs: { 'aria-expanded': String(state.syncExpanded) },
+            on: {
+              click: () => {
+                state.syncExpanded = !state.syncExpanded;
+                state.onOpenSync();
+                render();
+              },
             },
-            [
-              createEl('span', { text: t('settings.advanced.sync_label') }),
-              createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '›' }),
-            ]
-          ),
-          buildToggleSwitch(
-            t('settings.advanced.unlock_all_label'),
-            state.unlockAll,
-            'unlockAll',
-            (next) => {
-              state.unlockAll = next;
-              state.onUnlockAllToggle(next);
-              render();
-            }
-          ),
-        ])
+          },
+          [
+            createEl('span', { text: t('settings.advanced.sync_label') }),
+            createEl('span', { attrs: { 'aria-hidden': 'true' }, text: state.syncExpanded ? '▾' : '›' }),
+          ]
+        ),
+      ];
+      if (state.syncExpanded) {
+        accordionItems.push(buildSyncPanel());
+      }
+      accordionItems.push(
+        buildToggleSwitch(
+          t('settings.advanced.unlock_all_label'),
+          state.unlockAll,
+          'unlockAll',
+          (next) => {
+            state.unlockAll = next;
+            state.onUnlockAllToggle(next);
+            render();
+          }
+        )
+      );
+      advancedChildren.push(
+        createEl('div', { className: 'cn-settings__accordion-body' }, accordionItems)
       );
     }
 
@@ -459,6 +818,7 @@ export function createSettingsDrawer(options = {}) {
           openingTierSection,
           appearanceSection,
           audioSection,
+          backupSection,
           advancedSection,
         ]),
       ]
@@ -470,7 +830,10 @@ export function createSettingsDrawer(options = {}) {
 
   function update(nextProps = {}) {
     if (typeof nextProps.t === 'function') state.t = nextProps.t;
-    if (nextProps.open !== undefined) state.open = Boolean(nextProps.open);
+    if (nextProps.open !== undefined) {
+      state.open = Boolean(nextProps.open);
+      if (!state.open) state.backupStatus = null;
+    }
     if (nextProps.locale === 'en' || nextProps.locale === 'fr') state.locale = nextProps.locale;
     if (nextProps.colorMode === 'dark' || nextProps.colorMode === 'light') {
       state.colorMode = nextProps.colorMode;
@@ -487,6 +850,21 @@ export function createSettingsDrawer(options = {}) {
     if (nextProps.advancedExpanded !== undefined) {
       state.advancedExpanded = Boolean(nextProps.advancedExpanded);
     }
+    if (nextProps.syncExpanded !== undefined) {
+      state.syncExpanded = Boolean(nextProps.syncExpanded);
+    }
+    if (nextProps.syncConfig && typeof nextProps.syncConfig === 'object') {
+      state.syncConfig = {
+        ...state.syncConfig,
+        ...nextProps.syncConfig,
+      };
+    }
+    if (nextProps.syncStatus && typeof nextProps.syncStatus === 'object') {
+      state.syncStatus = {
+        ...state.syncStatus,
+        ...nextProps.syncStatus,
+      };
+    }
     if (typeof nextProps.onClose === 'function') state.onClose = nextProps.onClose;
     if (typeof nextProps.onLocaleChange === 'function') state.onLocaleChange = nextProps.onLocaleChange;
     if (typeof nextProps.onColorModeChange === 'function') {
@@ -501,6 +879,10 @@ export function createSettingsDrawer(options = {}) {
       state.onConfigureVoice = nextProps.onConfigureVoice;
     }
     if (typeof nextProps.onOpenSync === 'function') state.onOpenSync = nextProps.onOpenSync;
+    if (typeof nextProps.onSyncConfigChange === 'function') {
+      state.onSyncConfigChange = nextProps.onSyncConfigChange;
+    }
+    if (typeof nextProps.onSyncNow === 'function') state.onSyncNow = nextProps.onSyncNow;
     if (typeof nextProps.onUnlockAllToggle === 'function') {
       state.onUnlockAllToggle = nextProps.onUnlockAllToggle;
     }
@@ -509,6 +891,14 @@ export function createSettingsDrawer(options = {}) {
     }
     if (typeof nextProps.onOpeningTierChange === 'function') {
       state.onOpeningTierChange = nextProps.onOpeningTierChange;
+    }
+    if (nextProps.onExportBackup !== undefined) {
+      state.onExportBackup =
+        typeof nextProps.onExportBackup === 'function' ? nextProps.onExportBackup : null;
+    }
+    if (nextProps.onImportBackup !== undefined) {
+      state.onImportBackup =
+        typeof nextProps.onImportBackup === 'function' ? nextProps.onImportBackup : null;
     }
     render();
   }

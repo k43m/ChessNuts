@@ -6,6 +6,8 @@
  * essential endgames, plus the deterministic 5-second Blunder Reflex state machine.
  */
 
+import { toLocalDateKey } from '../gamification/progressionEngine.js';
+
 export const STEP_TYPE_KEYS = Object.freeze({
   reflex: 'session.step_types.reflex',
   cct: 'session.step_types.cct',
@@ -42,9 +44,11 @@ export const REFLEX_AUTO_START_DELAY_MS = 600;
  */
 function getDueMistakes(mistakeQueue, nowMs) {
   if (!Array.isArray(mistakeQueue)) return [];
+  const todayKey = toLocalDateKey(nowMs);
   return mistakeQueue.filter((item) => {
     if (!item || typeof item !== 'object') return false;
     if (item.mastered === true) return false;
+    if (typeof item.dueDate === 'string' && item.dueDate > todayKey) return false;
     if (typeof item.dueAt === 'number' && item.dueAt > nowMs) return false;
     return true;
   });
@@ -65,11 +69,14 @@ function shuffleWith(list, randomFn) {
   return copy;
 }
 
+const ELO_BAND_WINDOW = 250;
+
 /**
- * Order a drill pool so drills not in `recentSet` are served first, optionally
- * shuffled with `randomFn`. Deterministic when `randomFn` is omitted.
+ * Order a drill pool so drills not in `recentSet` are served first, prioritizing
+ * drills within `±250` Elo of `eloBand` when numeric, optionally shuffled within
+ * each bucket using `randomFn`. Deterministic when `randomFn` is omitted.
  */
-function preparePool(pool, recentSet, randomFn) {
+function preparePool(pool, recentSet, randomFn, eloBand = null) {
   if (!Array.isArray(pool) || pool.length === 0) return [];
   const fresh = [];
   const recent = [];
@@ -80,7 +87,47 @@ function preparePool(pool, recentSet, randomFn) {
       fresh.push(item);
     }
   }
-  return [...shuffleWith(fresh, randomFn), ...shuffleWith(recent, randomFn)];
+
+  const hasElo = typeof eloBand === 'number' && Number.isFinite(eloBand);
+  if (!hasElo) {
+    return [...shuffleWith(fresh, randomFn), ...shuffleWith(recent, randomFn)];
+  }
+
+  const inBand = [];
+  const wider = [];
+  for (const item of fresh) {
+    const itemElo = item && typeof item.eloBand === 'number' && Number.isFinite(item.eloBand)
+      ? item.eloBand
+      : null;
+    if (itemElo !== null && Math.abs(itemElo - eloBand) <= ELO_BAND_WINDOW) {
+      inBand.push(item);
+    } else {
+      wider.push(item);
+    }
+  }
+
+  if (typeof randomFn === 'function') {
+    return [
+      ...shuffleWith(inBand, randomFn),
+      ...shuffleWith(wider, randomFn),
+      ...shuffleWith(recent, randomFn),
+    ];
+  }
+
+  const byClosestElo = (a, b) => {
+    const aElo = a && typeof a.eloBand === 'number' && Number.isFinite(a.eloBand) ? a.eloBand : null;
+    const bElo = b && typeof b.eloBand === 'number' && Number.isFinite(b.eloBand) ? b.eloBand : null;
+    if (aElo === null && bElo === null) return 0;
+    if (aElo === null) return 1;
+    if (bElo === null) return -1;
+    return Math.abs(aElo - eloBand) - Math.abs(bElo - eloBand);
+  };
+
+  return [
+    ...[...inBand].sort(byClosestElo),
+    ...[...wider].sort(byClosestElo),
+    ...recent,
+  ];
 }
 
 /**
@@ -131,11 +178,12 @@ export function createDailySession({
         ? drillPools.opening
         : [];
 
+  const numericElo = typeof eloBand === 'number' && Number.isFinite(eloBand) ? eloBand : null;
   const preparedPools = {
-    cct: preparePool(drillPools.cct, recentSet, random),
-    reflex: preparePool(drillPools.reflex, recentSet, random),
-    endgame: preparePool(drillPools.endgame, recentSet, random),
-    opening: preparePool(rawOpeningPool, recentSet, random),
+    cct: preparePool(drillPools.cct, recentSet, random, numericElo),
+    reflex: preparePool(drillPools.reflex, recentSet, random, numericElo),
+    endgame: preparePool(drillPools.endgame, recentSet, random, numericElo),
+    opening: preparePool(rawOpeningPool, recentSet, random, numericElo),
   };
 
   let mistakeCursor = 0;
@@ -158,7 +206,7 @@ export function createDailySession({
     } else if (requestedType === 'opening') {
       payload = pickFromPool(preparedPools.opening, cursors, 'opening');
     } else {
-      const pool = preparedPools[requestedType] || preparePool(drillPools[requestedType], recentSet, random);
+      const pool = preparedPools[requestedType] || preparePool(drillPools[requestedType], recentSet, random, numericElo);
       payload = pickFromPool(pool, cursors, requestedType);
     }
 

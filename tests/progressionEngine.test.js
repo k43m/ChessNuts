@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 
 import {
   SHOP_ITEMS,
+  DAILY_QUEST_TEMPLATES,
+  STREAK_MILESTONES,
+  BLUNDER_JAR_WEEKLY_TARGET,
+  BLUNDER_JAR_WEEKLY_REWARD,
+  getDailyQuestTemplatesForDate,
   getStageForXp,
   createProgressionEngine,
 } from '../src/gamification/progressionEngine.js';
@@ -131,7 +136,7 @@ test('enforces Visual Cosmetics Shop purchases, insufficient funds, duplicate gu
   const storage = createMemoryStorage();
   const engine = createProgressionEngine({ storage, now: () => makeDate('2026-12-01') });
 
-  assert.equal(Object.keys(SHOP_ITEMS).length, 6);
+  assert.equal(Object.keys(SHOP_ITEMS).length, 10);
 
   // Cannot buy without Nuts
   const brokeRes = engine.buyItem('frame_gold_glasses');
@@ -215,5 +220,76 @@ test('tracks rolling 7-day Blunder Jar window and unlocks all 8 starter achievem
     'mighty_oak',
   ]) {
     assert.equal(unlocked.includes(badgeId), true, `Expected achievement "${badgeId}" to be unlocked`);
+  }
+});
+
+test('CN-054: rotates 12 Daily Nut-Quests deterministically across 4 days, awards streak milestones, supports Crack the Blunder Jar & 4 new prestige shop items', () => {
+  // 1. 12 quest templates rotating 3 per day across 4 buckets
+  assert.equal(DAILY_QUEST_TEMPLATES.length, 12);
+  const day0 = getDailyQuestTemplatesForDate('2026-12-01').map((q) => q.id);
+  const day1 = getDailyQuestTemplatesForDate('2026-12-02').map((q) => q.id);
+  const day2 = getDailyQuestTemplatesForDate('2026-12-03').map((q) => q.id);
+  const day3 = getDailyQuestTemplatesForDate('2026-12-04').map((q) => q.id);
+  const day4 = getDailyQuestTemplatesForDate('2026-12-05').map((q) => q.id);
+  assert.deepEqual(day0, ['pins_puzzles', 'blunder_reflex', 'opening_survival']);
+  assert.deepEqual(day4, day0);
+  const all12 = new Set([...day0, ...day1, ...day2, ...day3]);
+  assert.equal(all12.size, 12);
+
+  // 2. Streak milestones (3d -> +30, 7d -> +75, 14d -> +150, 30d -> +300)
+  assert.deepEqual(
+    STREAK_MILESTONES.map((m) => m.days),
+    [3, 7, 14, 30]
+  );
+  let currentDay = makeDate('2026-12-01');
+  const storage = createMemoryStorage();
+  const engine = createProgressionEngine({ storage, now: () => currentDay });
+
+  let hit3 = null;
+  let hit7 = null;
+  for (let d = 1; d <= 7; d += 1) {
+    currentDay = makeDate(`2026-12-${String(d).padStart(2, '0')}`);
+    const act = engine.recordDailyActivity();
+    if (d === 3) hit3 = act.streakMilestone;
+    if (d === 7) hit7 = act.streakMilestone;
+  }
+  assert.deepEqual(hit3, { days: 3, rewardNuts: 30 });
+  assert.deepEqual(hit7, { days: 7, rewardNuts: 75 });
+  assert.equal(engine.getState().nutsBalance, 105);
+  assert.deepEqual(engine.getState().claimedStreakMilestones, [3, 7]);
+
+  // 3. Crack the Blunder Jar weekly goal (15 pieces -> +75 Nuts once per week)
+  assert.equal(BLUNDER_JAR_WEEKLY_TARGET, 15);
+  assert.equal(BLUNDER_JAR_WEEKLY_REWARD, 75);
+  assert.equal(engine.getState().blunderJarClaimable, false);
+  assert.equal(engine.claimBlunderJarReward().reason, 'target_not_reached');
+
+  for (let i = 0; i < 15; i += 1) {
+    engine.recordReflexHit({ reactionMs: 1800, orientation: 'black' });
+  }
+  assert.equal(engine.getState().blunderJarClaimable, true);
+  assert.equal(engine.getState().blunderJarClaimedThisWeek, false);
+
+  const balanceBeforeJar = engine.getState().nutsBalance;
+  const jarRes = engine.claimBlunderJarReward();
+  assert.equal(jarRes.ok, true);
+  assert.equal(jarRes.rewardNuts, 75);
+  assert.equal(engine.getState().nutsBalance, balanceBeforeJar + 75);
+  assert.equal(engine.getState().blunderJarClaimable, false);
+  assert.equal(engine.getState().blunderJarClaimedThisWeek, true);
+  assert.equal(engine.claimBlunderJarReward().reason, 'already_claimed');
+
+  // 4. 4 new prestige shop items can be purchased & equipped
+  engine.recordSessionComplete({ bonusNuts: 2000 });
+  for (const itemId of [
+    'frame_capablanca_laurel',
+    'frame_forest_emerald',
+    'coach_gold_vest',
+    'prestige_oak_crown',
+  ]) {
+    assert.ok(SHOP_ITEMS[itemId], `Missing shop item ${itemId}`);
+    assert.equal(engine.buyItem(itemId).ok, true, `Should buy ${itemId}`);
+    assert.equal(engine.equipItem(itemId).ok, true, `Should equip ${itemId}`);
+    assert.equal(engine.getState().equippedFrame, itemId);
   }
 });

@@ -295,6 +295,93 @@
   transform: translateX(20px);
 }
 
+/* ---- Backup & Restore (1-Tap JSON) ---- */
+.cn-settings__backup-desc {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  line-height: 1.45;
+  color: var(--cn-text-secondary);
+}
+
+.cn-settings__backup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cn-settings__backup-btn {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 8px 10px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-default);
+  background: var(--cn-bg-surface);
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-settings__backup-btn.is-export {
+  border-color: var(--cn-border-forest);
+  background: var(--cn-bg-surface-forest);
+  color: var(--cn-forest-200);
+}
+
+[data-theme='light'] .cn-settings__backup-btn.is-export {
+  color: var(--cn-forest-800);
+}
+
+.cn-settings__backup-btn.is-import {
+  border-color: var(--cn-border-teal);
+  background: var(--cn-bg-surface-teal);
+  color: var(--cn-text-teal);
+}
+
+.cn-settings__backup-btn:hover {
+  filter: brightness(1.06);
+}
+
+.cn-settings__backup-btn:active {
+  transform: scale(0.97);
+}
+
+.cn-settings__file-input {
+  display: none;
+}
+
+.cn-settings__backup-status {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cn-settings__backup-status.is-ok {
+  color: var(--cn-forest-300);
+}
+
+[data-theme='light'] .cn-settings__backup-status.is-ok {
+  color: var(--cn-forest-700);
+}
+
+.cn-settings__backup-status.is-error {
+  color: var(--cn-danger-light, #f87171);
+}
+
+[data-theme='light'] .cn-settings__backup-status.is-error {
+  color: var(--cn-danger-strong, #b91c1c);
+}
+
 /* ---- Action Rows & Accordion ---- */
 .cn-settings__action-row {
   width: 100%;
@@ -357,6 +444,79 @@
   gap: var(--cn-space-2);
 }
 
+.cn-settings__sync-panel {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.cn-settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-settings__field-label {
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+}
+
+.cn-settings__input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--cn-space-3);
+  border-radius: var(--cn-radius-md);
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-text-sm);
+}
+
+.cn-settings__input:focus {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 1px;
+}
+
+.cn-settings__sync-btn {
+  width: 100%;
+  min-height: var(--cn-touch-min);
+  padding: 0 var(--cn-space-3);
+  border-radius: var(--cn-radius-md);
+  border: none;
+  background: var(--cn-accent-primary, #4fa353);
+  color: #ffffff;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cn-settings__sync-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cn-settings__sync-status {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-secondary);
+  line-height: 1.4;
+}
+
+.cn-settings__sync-status.is-ok {
+  color: var(--cn-text-teal, #34d399);
+}
+
+.cn-settings__sync-status.is-error {
+  color: var(--cn-danger, #f87171);
+}
+
 .cn-settings button:focus-visible {
   outline: 2px solid var(--cn-border-focus);
   outline-offset: 2px;
@@ -377,7 +537,12 @@
   }
 
   .cn-settings__switch-thumb,
-  .cn-settings__chevron {
+  .cn-settings__chevron,
+  .cn-settings__backup-btn {
     transition: none;
+  }
+
+  .cn-settings__backup-btn:active {
+    transform: none;
   }
 }

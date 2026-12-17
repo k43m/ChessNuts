@@ -557,21 +557,119 @@
   box-shadow: none;
 }
 
-/* ---- Chapter Philosophy Lesson Card (Optional) ---- */
+/* ---- Continue Next Step Primary CTA ---- */
+.cn-course__continue-cta {
+  width: 100%;
+  min-height: var(--cn-touch-large);
+  padding: 12px var(--cn-space-4);
+  border: none;
+  border-radius: var(--cn-radius-lg);
+  background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-action-primary-bg) 100%);
+  color: var(--cn-action-primary-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--cn-shadow-tactile-primary), 0 8px 20px rgba(232, 184, 90, 0.22);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    box-shadow var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-course__continue-cta:hover {
+  filter: brightness(1.06);
+}
+
+.cn-course__continue-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-acorn-700);
+}
+
+.cn-course__continue-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/* ---- Chapter Philosophy Lesson Card (Optional, Collapsible) ---- */
 .cn-course__chapter-lesson {
   display: flex;
   flex-direction: column;
-  gap: var(--cn-space-3);
-  padding: var(--cn-space-4);
   border-radius: var(--cn-radius-xl);
   background: linear-gradient(180deg, rgba(232, 184, 90, 0.09) 0%, var(--cn-bg-surface) 42%);
   border: 1.5px solid var(--cn-border-default);
   box-shadow: var(--cn-shadow-card);
+  overflow: hidden;
 }
 
 [data-theme='light'] .cn-course__chapter-lesson {
   background: linear-gradient(180deg, var(--cn-wood-50) 0%, #ffffff 42%);
   border-color: var(--cn-parchment-300);
+}
+
+.cn-course__lesson-toggle {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px var(--cn-space-4);
+  border: none;
+  background: transparent;
+  color: var(--cn-text-accent);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-course__lesson-toggle:hover {
+  background: rgba(232, 184, 90, 0.1);
+}
+
+.cn-course__lesson-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cn-course__lesson-toggle-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-course__lesson-toggle-label {
+  overflow-wrap: anywhere;
+}
+
+.cn-course__lesson-chevron {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--cn-text-muted);
+  flex-shrink: 0;
+  transition: transform var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-course__lesson-chevron.is-open {
+  transform: rotate(180deg);
+  color: var(--cn-text-accent);
+}
+
+.cn-course__lesson-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+  padding: var(--cn-space-3) var(--cn-space-4) var(--cn-space-4);
+  border-top: 1px solid var(--cn-border-subtle);
 }
 
 .cn-course__lesson-quote {
@@ -1139,8 +1237,15 @@
   }
 
   .cn-course__topbar,
-  .cn-course__philosophy-card,
-  .cn-course__chapter-lesson {
+  .cn-course__philosophy-card {
+    padding: var(--cn-space-3);
+  }
+
+  .cn-course__lesson-toggle {
+    padding: 10px var(--cn-space-3);
+  }
+
+  .cn-course__lesson-body {
     padding: var(--cn-space-3);
   }
 
@@ -1162,6 +1267,9 @@
   }
 
   .cn-course__back-btn,
+  .cn-course__continue-cta,
+  .cn-course__lesson-toggle,
+  .cn-course__lesson-chevron,
   .cn-course__philosophy-toggle,
   .cn-course__philosophy-chevron,
   .cn-course__chapter-nav,
@@ -1173,6 +1281,7 @@
     transition: none;
   }
 
+  .cn-course__continue-cta:active,
   .cn-course__philosophy-toggle:active,
   .cn-course__chapter-pip:active .cn-course__chapter-pip-pill {
     transform: none;

@@ -35,6 +35,46 @@ test('generates balanced 4 (casual), 6 (regular), and 9 (serious) item playlists
   assert.equal(serious.getState().totalCount, 9);
 });
 
+test('filters out future dueDate strings and future dueAt timestamps from daily revenge steps', () => {
+  const todayMs = new Date(2026, 11, 1, 12, 0, 0).getTime(); // 2026-12-01
+  const futureDateMistake = {
+    id: 'err_future_date',
+    fen: '4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1',
+    mastered: false,
+    dueDate: '2026-12-05',
+  };
+  const futureTimestampMistake = {
+    id: 'err_future_ts',
+    fen: '4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1',
+    mastered: false,
+    dueAt: todayMs + 86_400_000,
+  };
+  const dueTodayMistake = {
+    id: 'err_due_today',
+    fen: '4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1',
+    mastered: false,
+    dueDate: '2026-12-01',
+  };
+
+  // Only future items -> no revenge step should be scheduled
+  const noneDue = createDailySession({
+    dailyGoalId: 'casual',
+    mistakeQueue: [futureDateMistake, futureTimestampMistake],
+    now: () => todayMs,
+  });
+  assert.equal(noneDue.getState().items.some((i) => i.type === 'revenge'), false);
+
+  // Mixed list -> only dueTodayMistake is pulled into the revenge slot
+  const oneDue = createDailySession({
+    dailyGoalId: 'casual',
+    mistakeQueue: [futureDateMistake, futureTimestampMistake, dueTodayMistake],
+    now: () => todayMs,
+  });
+  const revenge = oneDue.getState().items.find((i) => i.type === 'revenge');
+  assert.ok(revenge);
+  assert.equal(revenge.id, 'err_due_today');
+});
+
 test('tracks combo counter, progressPercent, quit guard, and final SessionCompleteModal summary', () => {
   const session = createDailySession({ dailyGoalId: 'casual' });
 
@@ -138,4 +178,37 @@ test('5-second Blunder Reflex handles preRound -> playing -> urgent -> hit / mis
   assert.equal(done.hits, 1);
   assert.equal(done.misses, 1);
   assert.equal(done.timeouts, 1);
+});
+
+test('CN-054: adaptive Elo weighting prioritizes drills closest to player eloBand (±250 window)', () => {
+  const mixedCctPool = [
+    { id: 'sharp_1300', type: 'cct', eloBand: 1300 },
+    { id: 'club_1150', type: 'cct', eloBand: 1150 },
+    { id: 'starter_700', type: 'cct', eloBand: 700 },
+    { id: 'rookie_800', type: 'cct', eloBand: 800 },
+  ];
+
+  // 700 Elo player gets approachable drills first (starter_700, rookie_800)
+  const rookieSession = createDailySession({
+    dailyGoalId: 'casual',
+    eloBand: 700,
+    drillPools: { cct: mixedCctPool },
+  });
+  const rookieCctIds = rookieSession
+    .getState()
+    .items.filter((i) => i.type === 'cct')
+    .map((i) => i.id);
+  assert.deepEqual(rookieCctIds, ['starter_700', 'rookie_800']);
+
+  // 1300 Elo player gets sharp club tactics first (sharp_1300, club_1150)
+  const clubSession = createDailySession({
+    dailyGoalId: 'casual',
+    eloBand: 1300,
+    drillPools: { cct: mixedCctPool },
+  });
+  const clubCctIds = clubSession
+    .getState()
+    .items.filter((i) => i.type === 'cct')
+    .map((i) => i.id);
+  assert.deepEqual(clubCctIds, ['sharp_1300', 'club_1150']);
 });

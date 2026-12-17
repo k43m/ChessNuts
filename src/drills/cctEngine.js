@@ -540,6 +540,9 @@ export function createCctDrill({
       scanBonusNuts: 0,
       allScanned: areAllScanned(),
       arrows,
+      refutationArrow: punishmentArrow
+        ? { from: punishmentArrow.from, to: punishmentArrow.to }
+        : null,
       move: legalMove,
       loggedMistake: true,
       mistake: mistakePayload,

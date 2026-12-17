@@ -36,6 +36,8 @@ const CONFETTI_PIECES = Object.freeze([
  * @param {string | number} [options.stageBefore='acorn']
  * @param {string | number} [options.stageAfter='acorn']
  * @param {{ id: string, titleKey: string, reward: number, claimed?: boolean } | null} [options.claimableQuest=null]
+ * @param {string[]} [options.unlockedBadges=[]]
+ * @param {{ days: number, rewardNuts: number } | null} [options.streakMilestone=null]
  * @param {string} [options.assetBasePath='./']
  * @param {Record<string, string>} [options.assets]
  * @param {() => void} [options.onHome]
@@ -60,6 +62,11 @@ export function createSessionCompleteModal(options = {}) {
     stageBefore: normalizeStageId(options.stageBefore ?? 'acorn'),
     stageAfter: normalizeStageId(options.stageAfter ?? options.stageBefore ?? 'acorn'),
     claimableQuest: options.claimableQuest ? { ...options.claimableQuest } : null,
+    unlockedBadges: Array.isArray(options.unlockedBadges) ? [...options.unlockedBadges] : [],
+    streakMilestone:
+      options.streakMilestone && typeof options.streakMilestone === 'object'
+        ? { ...options.streakMilestone }
+        : null,
     assetBasePath: options.assetBasePath ?? './',
     assets: options.assets ?? {},
     onHome: typeof options.onHome === 'function' ? options.onHome : () => {},
@@ -276,6 +283,54 @@ export function createSessionCompleteModal(options = {}) {
       );
     }
 
+    if (state.streakMilestone && Number(state.streakMilestone.days) > 0) {
+      const days = Math.max(1, Math.trunc(Number(state.streakMilestone.days) || 0));
+      const rewardNuts = Math.max(0, Math.trunc(Number(state.streakMilestone.rewardNuts) || 0));
+      cardChildren.push(
+        createEl('div', { className: 'cn-victory-modal__streak-milestone' }, [
+          createEl('span', {
+            className: 'cn-victory-modal__streak-flame',
+            attrs: { 'aria-hidden': 'true' },
+            text: '🔥',
+          }),
+          createEl('p', {
+            className: 'cn-victory-modal__streak-text',
+            text: t('victory.streak_milestone_banner', { days, reward: rewardNuts }),
+          }),
+        ])
+      );
+    }
+
+    if (Array.isArray(state.unlockedBadges) && state.unlockedBadges.length > 0) {
+      const badgePills = state.unlockedBadges
+        .filter((entry) => typeof entry === 'string' && entry.length > 0)
+        .map((id) =>
+          createEl(
+            'span',
+            {
+              className: 'cn-victory-modal__badge-pill',
+              dataset: { badgeId: id },
+            },
+            [
+              createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '🏆' }),
+              createEl('span', { text: t(`badges.${id}.name`) }),
+            ]
+          )
+        );
+
+      if (badgePills.length > 0) {
+        cardChildren.push(
+          createEl('div', { className: 'cn-victory-modal__badges' }, [
+            createEl('h3', {
+              className: 'cn-victory-modal__badges-title',
+              text: t('victory.badges_unlocked_title'),
+            }),
+            createEl('div', { className: 'cn-victory-modal__badges-list' }, badgePills),
+          ])
+        );
+      }
+    }
+
     if (state.claimableQuest && !state.claimableQuest.claimed) {
       const quest = state.claimableQuest;
       cardChildren.push(
@@ -378,6 +433,17 @@ export function createSessionCompleteModal(options = {}) {
     if (nextProps.stageAfter !== undefined) state.stageAfter = normalizeStageId(nextProps.stageAfter);
     if (nextProps.claimableQuest !== undefined) {
       state.claimableQuest = nextProps.claimableQuest ? { ...nextProps.claimableQuest } : null;
+    }
+    if (nextProps.unlockedBadges !== undefined) {
+      state.unlockedBadges = Array.isArray(nextProps.unlockedBadges)
+        ? [...nextProps.unlockedBadges]
+        : [];
+    }
+    if (nextProps.streakMilestone !== undefined) {
+      state.streakMilestone =
+        nextProps.streakMilestone && typeof nextProps.streakMilestone === 'object'
+          ? { ...nextProps.streakMilestone }
+          : null;
     }
     if (typeof nextProps.assetBasePath === 'string') state.assetBasePath = nextProps.assetBasePath;
     if (nextProps.assets && typeof nextProps.assets === 'object') state.assets = nextProps.assets;

@@ -9,6 +9,11 @@ import {
 } from './domUtils.js';
 
 const STAGE_ORDER = Object.freeze(['acorn', 'sprout', 'sapling', 'mightyOak']);
+const OAK_SUBTABS = Object.freeze(['growth', 'shop', 'badges']);
+
+function normalizeOakTab(value) {
+  return OAK_SUBTABS.includes(value) ? value : 'growth';
+}
 
 const DEFAULT_SHOP_ITEMS = Object.freeze([
   Object.freeze({
@@ -163,18 +168,42 @@ function normalizeAchievements(explicitAchievements, progState) {
  * @param {string} [options.assetBasePath='../mobile/']
  * @param {Record<string, string>} [options.assets]
  * @param {string | null} [options.toastMessage=null]
+ * @param {'growth' | 'shop' | 'badges'} [options.activeTab='growth']
+ * @param {number} [options.blunderJarTarget=15]
+ * @param {number} [options.blunderJarReward=75]
+ * @param {boolean} [options.blunderJarClaimable=false]
+ * @param {boolean} [options.blunderJarClaimedThisWeek=false]
+ * @param {() => void} [options.onClaimBlunderJar]
  * @param {(itemId: string) => void} [options.onBuyItem]
  * @param {(itemId: string) => void} [options.onEquipItem]
  */
 export function createOakProfileView(options = {}) {
+  const initialProg = options.state && typeof options.state === 'object' ? { ...options.state } : {};
   const viewState = {
     t: typeof options.t === 'function' ? options.t : defaultT,
-    progState: options.state && typeof options.state === 'object' ? { ...options.state } : {},
+    progState: initialProg,
     shopItems: normalizeShopItems(options.shopItems),
     achievements: options.achievements ?? null,
     assetBasePath: options.assetBasePath ?? '../mobile/',
     assets: options.assets ?? {},
     toastMessage: typeof options.toastMessage === 'string' ? options.toastMessage : null,
+    activeTab: normalizeOakTab(options.activeTab),
+    blunderJarTarget: Math.max(
+      1,
+      Math.trunc(Number(options.blunderJarTarget ?? initialProg.blunderJarTarget ?? 15) || 15)
+    ),
+    blunderJarReward: Math.max(
+      0,
+      Math.trunc(Number(options.blunderJarReward ?? initialProg.blunderJarReward ?? 75) || 75)
+    ),
+    blunderJarClaimable: Boolean(
+      options.blunderJarClaimable ?? initialProg.blunderJarClaimable ?? false
+    ),
+    blunderJarClaimedThisWeek: Boolean(
+      options.blunderJarClaimedThisWeek ?? initialProg.blunderJarClaimedThisWeek ?? false
+    ),
+    onClaimBlunderJar:
+      typeof options.onClaimBlunderJar === 'function' ? options.onClaimBlunderJar : () => {},
     onBuyItem: typeof options.onBuyItem === 'function' ? options.onBuyItem : () => {},
     onEquipItem: typeof options.onEquipItem === 'function' ? options.onEquipItem : () => {},
   };
@@ -287,6 +316,67 @@ export function createOakProfileView(options = {}) {
     ]);
   }
 
+  function selectSubTab(tabId, focusAfter = false) {
+    const nextTab = normalizeOakTab(tabId);
+    if (viewState.activeTab !== nextTab) {
+      viewState.activeTab = nextTab;
+      render();
+    }
+    if (focusAfter) {
+      const btn = root.querySelector(`.cn-oak__tab-btn[data-oak-tab="${nextTab}"]`);
+      if (btn && typeof btn.focus === 'function') btn.focus();
+    }
+  }
+
+  function buildSubTabBar() {
+    const t = viewState.t;
+    const buttons = OAK_SUBTABS.map((tabId, index) => {
+      const active = viewState.activeTab === tabId;
+      return createEl('button', {
+        type: 'button',
+        id: `cn-oak-tab-${tabId}`,
+        className: `cn-oak__tab-btn${active ? ' is-active' : ''}`,
+        dataset: { oakTab: tabId },
+        attrs: {
+          role: 'tab',
+          'aria-selected': String(active),
+          'aria-controls': `cn-oak-panel-${tabId}`,
+          tabindex: active ? '0' : '-1',
+        },
+        text: t(`oak.tabs.${tabId}`),
+        on: {
+          click: () => selectSubTab(tabId, false),
+          keydown: (event) => {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+              event.preventDefault();
+              const step = event.key === 'ArrowLeft' ? -1 : 1;
+              const nextIdx = (index + step + OAK_SUBTABS.length) % OAK_SUBTABS.length;
+              selectSubTab(OAK_SUBTABS[nextIdx], true);
+            } else if (event.key === 'Home') {
+              event.preventDefault();
+              selectSubTab(OAK_SUBTABS[0], true);
+            } else if (event.key === 'End') {
+              event.preventDefault();
+              selectSubTab(OAK_SUBTABS[OAK_SUBTABS.length - 1], true);
+            }
+          },
+        },
+      });
+    });
+
+    return createEl(
+      'div',
+      {
+        className: 'cn-oak__tabs',
+        attrs: {
+          role: 'tablist',
+          'aria-label': t('oak.title'),
+        },
+      },
+      buttons
+    );
+  }
+
   function buildBlunderJarCard() {
     const t = viewState.t;
     const ps = viewState.progState;
@@ -294,31 +384,90 @@ export function createOakProfileView(options = {}) {
       0,
       Math.trunc(Number(ps.blunderJarWeekly ?? ps.piecesSavedThisWeek ?? 0) || 0)
     );
+    const target = Math.max(1, viewState.blunderJarTarget);
+    const reward = Math.max(0, viewState.blunderJarReward);
+    const pct = Math.min(100, Math.max(0, Math.round((savedCount / target) * 100)));
+    const isClaimed = Boolean(viewState.blunderJarClaimedThisWeek);
+    const isClaimable = Boolean(viewState.blunderJarClaimable) && !isClaimed;
 
-    return createEl('section', { className: 'cn-oak__jar-card' }, [
-      createEl('div', { className: 'cn-oak__jar-top' }, [
-        createEl('div', { className: 'cn-oak__jar-vessel', attrs: { 'aria-hidden': 'true' } }, [
-          createEl('span', { className: 'cn-oak__jar-icon', text: '🏺' }),
-          createEl('span', { className: 'cn-oak__jar-count', text: String(savedCount) }),
-        ]),
-        createEl('div', { className: 'cn-oak__jar-copy' }, [
-          createEl('h2', { className: 'cn-oak__jar-title', text: t('blunder_jar.title') }),
-          createEl('p', {
-            className: 'cn-oak__jar-sub',
-            text: t('blunder_jar.subtitle', { count: savedCount }),
-          }),
-        ]),
-      ]),
-      createEl('div', { className: 'cn-oak__jar-coach' }, [
-        createEl('img', {
-          className: 'cn-oak__jar-avatar',
-          src: assetUrl('coach_nutty.png'),
-          alt: t('mascot.names.coach_squirrel'),
-          attrs: { width: '40', height: '40', decoding: 'async' },
+    const progressSection = createEl('div', { className: 'cn-oak__jar-progress' }, [
+      createEl('div', { className: 'cn-oak__jar-progress-head' }, [
+        createEl('span', {
+          className: 'cn-oak__jar-progress-label',
+          text: t('oak.blunder_jar.goal_progress', { count: savedCount, target }),
         }),
-        createEl('p', { className: 'cn-oak__jar-quote', text: t('blunder_jar.coach_quote') }),
       ]),
+      createEl(
+        'div',
+        {
+          className: 'cn-oak__jar-track',
+          attrs: {
+            role: 'progressbar',
+            'aria-valuemin': '0',
+            'aria-valuemax': String(target),
+            'aria-valuenow': String(Math.min(savedCount, target)),
+            'aria-label': t('oak.blunder_jar.goal_progress', { count: savedCount, target }),
+          },
+        },
+        [
+          createEl('div', {
+            className: `cn-oak__jar-fill${isClaimable || isClaimed ? ' is-full' : ''}`,
+            style: { width: `${pct}%` },
+          }),
+        ]
+      ),
     ]);
+
+    let actionNode = null;
+    if (isClaimed) {
+      actionNode = createEl('div', { className: 'cn-oak__jar-done-wrap' }, [
+        createEl('span', {
+          className: 'cn-oak__jar-done-pill',
+          text: `✓ ${t('oak.blunder_jar.cracked_done')}`,
+        }),
+      ]);
+    } else if (isClaimable) {
+      actionNode = createEl('button', {
+        type: 'button',
+        className: 'cn-oak__jar-crack-btn',
+        dataset: { claimBlunderJar: 'true' },
+        text: t('oak.blunder_jar.crack_cta', { reward }),
+        on: {
+          click: () => viewState.onClaimBlunderJar(),
+        },
+      });
+    }
+
+    return createEl(
+      'section',
+      { className: `cn-oak__jar-card${isClaimable ? ' is-claimable' : ''}` },
+      [
+        createEl('div', { className: 'cn-oak__jar-top' }, [
+          createEl('div', { className: 'cn-oak__jar-vessel', attrs: { 'aria-hidden': 'true' } }, [
+            createEl('span', { className: 'cn-oak__jar-icon', text: '🏺' }),
+            createEl('span', { className: 'cn-oak__jar-count', text: String(savedCount) }),
+          ]),
+          createEl('div', { className: 'cn-oak__jar-copy' }, [
+            createEl('h2', { className: 'cn-oak__jar-title', text: t('blunder_jar.title') }),
+            createEl('p', {
+              className: 'cn-oak__jar-sub',
+              text: t('blunder_jar.subtitle', { count: savedCount }),
+            }),
+          ]),
+        ]),
+        progressSection,
+        actionNode,
+        createEl('div', { className: 'cn-oak__jar-coach' }, [
+          createEl('img', {
+            className: 'cn-oak__jar-avatar',
+            src: assetUrl('coach_nutty.png'),
+            alt: t('mascot.names.coach_squirrel'),
+            attrs: { width: '40', height: '40', decoding: 'async' },
+          }),
+          createEl('p', { className: 'cn-oak__jar-quote', text: t('blunder_jar.coach_quote') }),
+        ]),
+      ]
+    );
   }
 
   function buildShopPreview(item) {
@@ -342,7 +491,7 @@ export function createOakProfileView(options = {}) {
         className: `cn-oak__shop-icon is-${item.id}`,
         attrs: { 'aria-hidden': 'true' },
       },
-      [SHOP_ITEM_ICONS[item.id] ?? '🌰']
+      [item.icon ?? SHOP_ITEM_ICONS[item.id] ?? '🌰']
     );
   }
 
@@ -495,7 +644,7 @@ export function createOakProfileView(options = {}) {
   function render() {
     root.replaceChildren();
 
-    const shellChildren = [buildHeader()];
+    const shellChildren = [buildHeader(), buildSubTabBar()];
 
     if (viewState.toastMessage) {
       shellChildren.push(
@@ -507,11 +656,30 @@ export function createOakProfileView(options = {}) {
       );
     }
 
+    const activeTab = viewState.activeTab;
+    let panelChildren = [];
+    if (activeTab === 'growth') {
+      panelChildren = [buildStagesGallery(), buildBlunderJarCard()];
+    } else if (activeTab === 'shop') {
+      panelChildren = [buildShopSection()];
+    } else {
+      panelChildren = [buildAchievementsSection()];
+    }
+
     shellChildren.push(
-      buildStagesGallery(),
-      buildBlunderJarCard(),
-      buildShopSection(),
-      buildAchievementsSection()
+      createEl(
+        'div',
+        {
+          id: `cn-oak-panel-${activeTab}`,
+          className: 'cn-oak__tabpanel',
+          dataset: { oakPanel: activeTab },
+          attrs: {
+            role: 'tabpanel',
+            'aria-labelledby': `cn-oak-tab-${activeTab}`,
+          },
+        },
+        panelChildren
+      )
     );
 
     root.appendChild(createEl('div', { className: 'cn-oak__shell' }, shellChildren));
@@ -539,6 +707,24 @@ export function createOakProfileView(options = {}) {
         typeof nextProps.toastMessage === 'string' && nextProps.toastMessage.length > 0
           ? nextProps.toastMessage
           : null;
+    }
+    if (nextProps.activeTab !== undefined && OAK_SUBTABS.includes(nextProps.activeTab)) {
+      viewState.activeTab = nextProps.activeTab;
+    }
+    if (nextProps.blunderJarTarget !== undefined) {
+      viewState.blunderJarTarget = Math.max(1, Math.trunc(Number(nextProps.blunderJarTarget) || 15));
+    }
+    if (nextProps.blunderJarReward !== undefined) {
+      viewState.blunderJarReward = Math.max(0, Math.trunc(Number(nextProps.blunderJarReward) || 0));
+    }
+    if (nextProps.blunderJarClaimable !== undefined) {
+      viewState.blunderJarClaimable = Boolean(nextProps.blunderJarClaimable);
+    }
+    if (nextProps.blunderJarClaimedThisWeek !== undefined) {
+      viewState.blunderJarClaimedThisWeek = Boolean(nextProps.blunderJarClaimedThisWeek);
+    }
+    if (typeof nextProps.onClaimBlunderJar === 'function') {
+      viewState.onClaimBlunderJar = nextProps.onClaimBlunderJar;
     }
     if (typeof nextProps.onBuyItem === 'function') viewState.onBuyItem = nextProps.onBuyItem;
     if (typeof nextProps.onEquipItem === 'function') viewState.onEquipItem = nextProps.onEquipItem;

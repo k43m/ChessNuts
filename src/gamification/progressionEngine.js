@@ -52,6 +52,18 @@ export const GROWTH_STAGES = Object.freeze([
   }),
 ]);
 
+export const STREAK_MILESTONES = Object.freeze([
+  Object.freeze({ days: 3, rewardNuts: 30 }),
+  Object.freeze({ days: 7, rewardNuts: 75 }),
+  Object.freeze({ days: 14, rewardNuts: 150 }),
+  Object.freeze({ days: 30, rewardNuts: 300 }),
+]);
+
+export const BLUNDER_JAR_WEEKLY_TARGET = 15;
+export const BLUNDER_JAR_WEEKLY_REWARD = 75;
+const DAILY_QUEST_SLOTS = 3;
+const QUEST_ROTATION_EPOCH = '2026-12-01';
+
 export const DAILY_QUEST_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'pins_puzzles',
@@ -70,6 +82,60 @@ export const DAILY_QUEST_TEMPLATES = Object.freeze([
     titleKey: 'quests.opening_survival.title',
     target: 1,
     rewardNuts: 25,
+  }),
+  Object.freeze({
+    id: 'endgame_finish',
+    titleKey: 'quests.endgame_finish.title',
+    target: 2,
+    rewardNuts: 25,
+  }),
+  Object.freeze({
+    id: 'review_revenge',
+    titleKey: 'quests.review_revenge.title',
+    target: 2,
+    rewardNuts: 30,
+  }),
+  Object.freeze({
+    id: 'cct_master',
+    titleKey: 'quests.cct_master.title',
+    target: 3,
+    rewardNuts: 30,
+  }),
+  Object.freeze({
+    id: 'clean_streak_3',
+    titleKey: 'quests.clean_streak_3.title',
+    target: 3,
+    rewardNuts: 35,
+  }),
+  Object.freeze({
+    id: 'opening_chapter',
+    titleKey: 'quests.opening_chapter.title',
+    target: 2,
+    rewardNuts: 30,
+  }),
+  Object.freeze({
+    id: 'capablanca_clinic',
+    titleKey: 'quests.capablanca_clinic.title',
+    target: 1,
+    rewardNuts: 35,
+  }),
+  Object.freeze({
+    id: 'black_side_warrior',
+    titleKey: 'quests.black_side_warrior.title',
+    target: 2,
+    rewardNuts: 30,
+  }),
+  Object.freeze({
+    id: 'calculation_spark',
+    titleKey: 'quests.calculation_spark.title',
+    target: 1,
+    rewardNuts: 35,
+  }),
+  Object.freeze({
+    id: 'daily_complete',
+    titleKey: 'quests.daily_complete.title',
+    target: 1,
+    rewardNuts: 30,
   }),
 ]);
 
@@ -124,6 +190,38 @@ export const SHOP_ITEMS = Object.freeze({
     ownedByDefault: false,
     nameKey: 'shop.items.acorn_shield.name',
     descKey: 'shop.items.acorn_shield.desc',
+  }),
+  frame_capablanca_laurel: Object.freeze({
+    id: 'frame_capablanca_laurel',
+    category: 'avatar_frame',
+    cost: 250,
+    ownedByDefault: false,
+    nameKey: 'shop.items.frame_capablanca_laurel.name',
+    descKey: 'shop.items.frame_capablanca_laurel.desc',
+  }),
+  frame_forest_emerald: Object.freeze({
+    id: 'frame_forest_emerald',
+    category: 'avatar_frame',
+    cost: 320,
+    ownedByDefault: false,
+    nameKey: 'shop.items.frame_forest_emerald.name',
+    descKey: 'shop.items.frame_forest_emerald.desc',
+  }),
+  coach_gold_vest: Object.freeze({
+    id: 'coach_gold_vest',
+    category: 'avatar_frame',
+    cost: 420,
+    ownedByDefault: false,
+    nameKey: 'shop.items.coach_gold_vest.name',
+    descKey: 'shop.items.coach_gold_vest.desc',
+  }),
+  prestige_oak_crown: Object.freeze({
+    id: 'prestige_oak_crown',
+    category: 'avatar_frame',
+    cost: 550,
+    ownedByDefault: false,
+    nameKey: 'shop.items.prestige_oak_crown.name',
+    descKey: 'shop.items.prestige_oak_crown.desc',
   }),
 });
 
@@ -209,6 +307,40 @@ export function addCalendarDays(isoDate, deltaDays) {
 }
 
 /**
+ * Compute a deterministic Monday-anchored week key (`YYYY-MM-DD`) for a local date.
+ *
+ * @param {Date | number | string} dateInput
+ * @returns {string}
+ */
+export function toWeekKey(dateInput) {
+  const iso = toLocalDateKey(dateInput);
+  const [y, m, d] = iso.split('-').map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  const dayOfWeek = utc.getUTCDay(); // 0=Sun, 1=Mon, ...
+  const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  return addCalendarDays(iso, offsetToMonday);
+}
+
+/**
+ * Deterministically select 3 Daily Nut-Quest templates for a given calendar `dateKey`.
+ * Rotates cleanly across all 12 templates in 4 daily buckets, anchored so
+ * `2026-12-01` selects the original 3 starter quests (`pins_puzzles`, `blunder_reflex`,
+ * `opening_survival`).
+ *
+ * @param {string} dateKey
+ */
+export function getDailyQuestTemplatesForDate(dateKey) {
+  const bucketCount = Math.max(1, Math.floor(DAILY_QUEST_TEMPLATES.length / DAILY_QUEST_SLOTS));
+  const dayOffset =
+    typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+      ? diffCalendarDays(QUEST_ROTATION_EPOCH, dateKey)
+      : 0;
+  const bucketIndex = ((dayOffset % bucketCount) + bucketCount) % bucketCount;
+  const start = bucketIndex * DAILY_QUEST_SLOTS;
+  return DAILY_QUEST_TEMPLATES.slice(start, start + DAILY_QUEST_SLOTS);
+}
+
+/**
  * Resolve the Acorn-to-Oak growth stage and progress metrics for a given XP total.
  *
  * @param {number} xp
@@ -240,8 +372,8 @@ export function getStageForXp(xp) {
   });
 }
 
-function createFreshQuests() {
-  return DAILY_QUEST_TEMPLATES.map((tpl) => ({
+function createFreshQuests(dateKey) {
+  return getDailyQuestTemplatesForDate(dateKey).map((tpl) => ({
     id: tpl.id,
     titleKey: tpl.titleKey,
     target: tpl.target,
@@ -261,8 +393,10 @@ function createDefaultProgressionState(todayKey) {
     lastActiveDate: null,
     streakFreezeCount: 0,
     shieldSavedBanner: null,
+    claimedStreakMilestones: [],
+    lastJarClaimWeek: null,
     questsDate: todayKey,
-    quests: createFreshQuests(),
+    quests: createFreshQuests(todayKey),
     blunderJarLog: [],
     ownedItems: ['frame_classic'],
     equippedFrame: 'frame_classic',
@@ -315,11 +449,21 @@ function hydrateState(storage, todayKey) {
     if (parsed.shieldSavedBanner && typeof parsed.shieldSavedBanner === 'object') {
       base.shieldSavedBanner = { ...parsed.shieldSavedBanner };
     }
+    if (Array.isArray(parsed.claimedStreakMilestones)) {
+      const validDays = new Set(STREAK_MILESTONES.map((m) => m.days));
+      base.claimedStreakMilestones = Array.from(
+        new Set(parsed.claimedStreakMilestones.filter((d) => validDays.has(d)))
+      );
+    }
+    if (typeof parsed.lastJarClaimWeek === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastJarClaimWeek)) {
+      base.lastJarClaimWeek = parsed.lastJarClaimWeek;
+    }
     if (typeof parsed.questsDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.questsDate)) {
       base.questsDate = parsed.questsDate;
     }
-    if (Array.isArray(parsed.quests) && parsed.quests.length === DAILY_QUEST_TEMPLATES.length) {
-      base.quests = DAILY_QUEST_TEMPLATES.map((tpl) => {
+    const dayTemplates = getDailyQuestTemplatesForDate(base.questsDate);
+    if (Array.isArray(parsed.quests) && parsed.quests.length === dayTemplates.length) {
+      base.quests = dayTemplates.map((tpl) => {
         const saved = parsed.quests.find((q) => q && q.id === tpl.id);
         return {
           id: tpl.id,
@@ -330,6 +474,8 @@ function hydrateState(storage, todayKey) {
           claimed: Boolean(saved && saved.claimed),
         };
       });
+    } else {
+      base.quests = createFreshQuests(base.questsDate);
     }
     if (Array.isArray(parsed.blunderJarLog)) {
       base.blunderJarLog = parsed.blunderJarLog
@@ -445,7 +591,7 @@ export function createProgressionEngine({
     // 1. Reset Daily Nut-Quests at local midnight
     if (state.questsDate !== todayKey) {
       state.questsDate = todayKey;
-      state.quests = createFreshQuests();
+      state.quests = createFreshQuests(todayKey);
       mutated = true;
     }
 
@@ -489,7 +635,7 @@ export function createProgressionEngine({
 
   function markActivityToday(todayKey) {
     if (state.lastActiveDate === todayKey) {
-      return;
+      return null;
     }
     if (state.lastActiveDate && diffCalendarDays(state.lastActiveDate, todayKey) === 1) {
       state.streakCurrent += 1;
@@ -500,6 +646,17 @@ export function createProgressionEngine({
       state.streakBest = state.streakCurrent;
     }
     state.lastActiveDate = todayKey;
+
+    const hitMilestone = STREAK_MILESTONES.find(
+      (m) => m.days === state.streakCurrent && !state.claimedStreakMilestones.includes(m.days)
+    );
+    if (hitMilestone) {
+      state.claimedStreakMilestones.push(hitMilestone.days);
+      state.nutsBalance += hitMilestone.rewardNuts;
+      state.lifetimeNutsEarned += hitMilestone.rewardNuts;
+      return Object.freeze({ days: hitMilestone.days, rewardNuts: hitMilestone.rewardNuts });
+    }
+    return null;
   }
 
   function incrementQuest(questId, amount = 1) {
@@ -540,6 +697,12 @@ export function createProgressionEngine({
       })
     );
 
+    const piecesSavedThisWeek = getPiecesSavedThisWeek(todayKey);
+    const currentWeekKey = toWeekKey(todayKey);
+    const blunderJarClaimedThisWeek = state.lastJarClaimWeek === currentWeekKey;
+    const blunderJarClaimable =
+      piecesSavedThisWeek >= BLUNDER_JAR_WEEKLY_TARGET && !blunderJarClaimedThisWeek;
+
     return Object.freeze({
       xp: state.xp,
       stage,
@@ -549,10 +712,16 @@ export function createProgressionEngine({
       streakBest: state.streakBest,
       lastActiveDate: state.lastActiveDate,
       streakFreezeCount: state.streakFreezeCount,
+      claimedStreakMilestones: Object.freeze([...state.claimedStreakMilestones]),
       shieldSavedBanner: state.shieldSavedBanner
         ? Object.freeze({ ...state.shieldSavedBanner })
         : null,
-      piecesSavedThisWeek: getPiecesSavedThisWeek(todayKey),
+      piecesSavedThisWeek,
+      blunderJarTarget: BLUNDER_JAR_WEEKLY_TARGET,
+      blunderJarReward: BLUNDER_JAR_WEEKLY_REWARD,
+      blunderJarClaimable,
+      blunderJarClaimedThisWeek,
+      lastJarClaimWeek: state.lastJarClaimWeek,
       questsDate: state.questsDate,
       quests: Object.freeze(quests),
       ownedItems: Object.freeze([...state.ownedItems]),
@@ -592,7 +761,7 @@ export function createProgressionEngine({
       addBlunderJarPieces(piecesSaved, todayKey);
     }
 
-    markActivityToday(todayKey);
+    const streakMilestone = markActivityToday(todayKey);
     const newlyUnlockedAchievements = evaluateAchievements();
 
     const xpAfter = state.xp;
@@ -610,6 +779,7 @@ export function createProgressionEngine({
       stageBefore,
       stageAfter,
       leveledUp,
+      streakMilestone,
       newlyUnlockedAchievements,
       state: snapshot,
     };
@@ -631,6 +801,21 @@ export function createProgressionEngine({
     };
   }
 
+  function recordDailyActivity() {
+    const todayKey = syncCalendarState();
+    const streakMilestone = markActivityToday(todayKey);
+    const newlyUnlockedAchievements = evaluateAchievements();
+    persist();
+    const snapshot = notify();
+    return {
+      streakCurrent: state.streakCurrent,
+      streakBest: state.streakBest,
+      streakMilestone,
+      newlyUnlockedAchievements,
+      state: snapshot,
+    };
+  }
+
   /**
    * Credit a completed C.C.T. / puzzle / opening drill per Spec 07 earn rules.
    */
@@ -640,6 +825,8 @@ export function createProgressionEngine({
     mode = 'cct',
     flawless = false,
     piecesSaved = 0,
+    orientation = 'white',
+    courseId = null,
   } = {}) {
     const xpDelta = firstTry ? 15 : 10;
     const scanBonus = firstTry && allCctScanned ? 5 : 0;
@@ -654,12 +841,27 @@ export function createProgressionEngine({
         state.stats.drillsCompleted += 1;
         if (allCctScanned) {
           state.stats.cctFullScans += 1;
+          incrementQuest('cct_master', 1);
+        }
+        if (firstTry) {
+          incrementQuest('clean_streak_3', 1);
+        }
+        if (orientation === 'black') {
+          incrementQuest('black_side_warrior', 1);
         }
         if (mode === 'cct') {
           incrementQuest('pins_puzzles', 1);
+        } else if (mode === 'endgame') {
+          incrementQuest('endgame_finish', 1);
         } else if (mode === 'opening') {
           state.stats.openingChaptersCompleted += 1;
           incrementQuest('opening_survival', 1);
+          incrementQuest('opening_chapter', 1);
+        }
+        if (courseId === 'capablanca_classics') {
+          incrementQuest('capablanca_clinic', 1);
+        } else if (courseId === 'tactics_calc') {
+          incrementQuest('calculation_spark', 1);
         }
       },
     });
@@ -668,7 +870,7 @@ export function createProgressionEngine({
   /**
    * Credit a 5-Second Blunder Reflex hit (`+12 XP`, `+8 Nuts`, `+1 Blunder Jar`).
    */
-  function recordReflexHit({ reactionMs = 2500 } = {}) {
+  function recordReflexHit({ reactionMs = 2500, orientation = 'white' } = {}) {
     return applyReward({
       xpDelta: 12,
       nutsDelta: 8,
@@ -682,6 +884,10 @@ export function createProgressionEngine({
           }
         }
         incrementQuest('blunder_reflex', 1);
+        incrementQuest('clean_streak_3', 1);
+        if (orientation === 'black') {
+          incrementQuest('black_side_warrior', 1);
+        }
       },
     });
   }
@@ -697,6 +903,7 @@ export function createProgressionEngine({
       mutateStats() {
         state.stats.drillsCompleted += 1;
         state.stats.mistakesMastered += 1;
+        incrementQuest('review_revenge', 1);
       },
     });
   }
@@ -710,6 +917,7 @@ export function createProgressionEngine({
     piecesSaved = 0,
     bonusXp = 0,
     bonusNuts = 0,
+    courseId = null,
   } = {}) {
     const xpDelta = 50 + Math.max(0, Number(bonusXp) || 0);
     const nutsDelta = 30 + (flawless ? 20 : 0) + Math.max(0, Number(bonusNuts) || 0);
@@ -720,15 +928,60 @@ export function createProgressionEngine({
       piecesSaved,
       mutateStats() {
         state.stats.sessionsCompleted += 1;
+        incrementQuest('daily_complete', 1);
         if (flawless) {
           state.stats.flawlessSessions += 1;
         }
         if (openingChapterCompleted) {
           state.stats.openingChaptersCompleted += 1;
           incrementQuest('opening_survival', 1);
+          incrementQuest('opening_chapter', 1);
+        }
+        if (courseId === 'capablanca_classics') {
+          incrementQuest('capablanca_clinic', 1);
+        } else if (courseId === 'tactics_calc') {
+          incrementQuest('calculation_spark', 1);
         }
       },
     });
+  }
+
+  /**
+   * Claim the weekly "Crack the Blunder Jar" chest reward (`+75` Nuts once per week
+   * once 15+ pieces have been saved in the rolling 7-day window).
+   */
+  function claimBlunderJarReward() {
+    const todayKey = syncCalendarState();
+    const currentWeekKey = toWeekKey(todayKey);
+    if (state.lastJarClaimWeek === currentWeekKey) {
+      return { ok: false, reason: 'already_claimed', weekKey: currentWeekKey };
+    }
+    const piecesSavedThisWeek = getPiecesSavedThisWeek(todayKey);
+    if (piecesSavedThisWeek < BLUNDER_JAR_WEEKLY_TARGET) {
+      return {
+        ok: false,
+        reason: 'target_not_reached',
+        current: piecesSavedThisWeek,
+        target: BLUNDER_JAR_WEEKLY_TARGET,
+      };
+    }
+
+    state.lastJarClaimWeek = currentWeekKey;
+    state.nutsBalance += BLUNDER_JAR_WEEKLY_REWARD;
+    state.lifetimeNutsEarned += BLUNDER_JAR_WEEKLY_REWARD;
+    const newlyUnlockedAchievements = evaluateAchievements();
+
+    persist();
+    const snapshot = notify();
+
+    return {
+      ok: true,
+      rewardNuts: BLUNDER_JAR_WEEKLY_REWARD,
+      nutsBalance: state.nutsBalance,
+      weekKey: currentWeekKey,
+      newlyUnlockedAchievements,
+      state: snapshot,
+    };
   }
 
   /**
@@ -876,18 +1129,30 @@ export function createProgressionEngine({
     return buildSnapshot();
   }
 
+  /**
+   * Reload progression state from storage (used after cloud sync merge).
+   */
+  function reload() {
+    state = hydrateState(resolvedStorage, getTodayKey());
+    syncCalendarState();
+    return notify();
+  }
+
   return Object.freeze({
     getState,
     subscribe,
     checkDailyRollover,
+    recordDailyActivity,
     recordDrillReward,
     recordReflexHit,
     recordMistakeMastered,
     recordSessionComplete,
     claimQuest,
+    claimBlunderJarReward,
     buyItem,
     equipItem,
     dismissShieldBanner,
+    reload,
   });
 }
 

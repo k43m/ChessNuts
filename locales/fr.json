@@ -174,6 +174,15 @@
     },
     "opening_tier": {
       "label": "Niveau d'ouvertures"
+    },
+    "backup": {
+      "title": "Sauvegarde & Restauration",
+      "desc": "Enregistrez votre progression ChessNuts en fichier JSON ou restaurez-la à tout moment.",
+      "export_cta": "Exporter JSON",
+      "import_cta": "Importer JSON",
+      "exported_ok": "Sauvegarde téléchargée !",
+      "imported_ok": "Progression restaurée !",
+      "import_error": "Fichier de sauvegarde invalide."
     }
   },
   "theme": {
@@ -202,6 +211,14 @@
     "quick_launch": {
       "resume_opening": "Reprendre mon ouverture",
       "blunder_reflex": "Réflexe Anti-Gaffe 5s"
+    },
+    "resume_course_label": "Reprendre le dernier cours",
+    "resume_course_cta": "Reprendre",
+    "contextual": {
+      "review_due": "Tu as {count} gaffe(s) qui t'attendent dans ta File de Révision — allons les écraser !",
+      "streak_hot": "Série de {days} jours en feu ! Fais encore grandir ton Grand Chêne aujourd'hui !",
+      "milestone_soon": "Plus qu'un seul jour avant ton palier de série {target} jours (+{reward} 🌰) !",
+      "course_progress": "Prêt à continuer de maîtriser {course} ? Une petite étude te rapproche du sommet !"
     },
     "coach_daily_greetings": [
       "De retour, la Recrue ! Prêt à craquer quelques tactiques avant que ton café refroidisse ?",
@@ -277,6 +294,10 @@
       "title": "Classiques de Capablanca",
       "desc": "Joue des finales et leçons positionnelles de Champion du Monde en 5 coups."
     },
+    "tactics_calc": {
+      "title": "Calcul 2 Coups & Mats",
+      "desc": "Entraînez les mats en 2 coups, déviations et combinaisons"
+    },
     "opening_tier": {
       "label": "Parcours ouvertures",
       "under_1000": "<1000 Anti-Chaos",
@@ -322,6 +343,33 @@
     "opening_survival": {
       "title": "Survis à un chapitre d'ouverture"
     },
+    "endgame_finish": {
+      "title": "Termine 2 exercices de Finales Essentielles"
+    },
+    "review_revenge": {
+      "title": "Écrase 2 erreurs dans ta File de Révision"
+    },
+    "cct_master": {
+      "title": "Complète 3 scans tactiques E.P.M. complets"
+    },
+    "clean_streak_3": {
+      "title": "Enchaîne 3 exercices d'affilée sans aucune gaffe"
+    },
+    "opening_chapter": {
+      "title": "Maîtrise une ligne dans ta Bibliothèque d'ouvertures"
+    },
+    "capablanca_clinic": {
+      "title": "Termine une étude des Classiques de Capablanca"
+    },
+    "black_side_warrior": {
+      "title": "Réussis 2 exercices tactiques avec les Noirs"
+    },
+    "calculation_spark": {
+      "title": "Termine une étude de Calcul en 2 coups"
+    },
+    "daily_complete": {
+      "title": "Termine toute ta Séance du jour"
+    },
     "claim_cta": "Récupérer +{reward} 🌰",
     "claimed_badge": "Récupéré !"
   },
@@ -332,6 +380,8 @@
     "stat_nuts": "ChessNuts",
     "stat_streak": "Série",
     "stage_up_banner": "Nouveau palier ! Tu deviens {stage} !",
+    "badges_unlocked_title": "Nouveau Badge Débloqué !",
+    "streak_milestone_banner": "🔥 Palier de série {days} jours ! +{reward} 🌰 bonus !",
     "cta_home": "Retour à l'accueil",
     "cta_bonus": "Faire un exercice bonus",
     "cta_next_lesson": "Leçon suivante"
@@ -371,6 +421,22 @@
       "acorn_shield": {
         "name": "Bouclier Noisette (Gel de série)",
         "desc": "Protège automatiquement ta série si tu manques une journée (jusqu'à 2 en stock)."
+      },
+      "frame_capablanca_laurel": {
+        "name": "Lauriers de Capablanca",
+        "desc": "Une couronne or et ivoire de Champion du Monde pour un jeu limpide."
+      },
+      "frame_forest_emerald": {
+        "name": "Cadre Émeraude de la Forêt",
+        "desc": "Une bordure vert émeraude profond qui rayonne d'énergie tactique."
+      },
+      "coach_gold_vest": {
+        "name": "Gilet Tweed Doré de Maître Noisette",
+        "desc": "Le gilet de luxe brodé d'or de Coach Écureuil — prestige maximal au presse-papiers."
+      },
+      "prestige_oak_crown": {
+        "name": "Couronne Souveraine du Chêne",
+        "desc": "L'emblème royal le plus rare de la forêt, forgé pour les vrais maîtres anti-gaffes."
       }
     }
   },
@@ -419,7 +485,17 @@
     "locked_stage_badge": "Verrouillé",
     "shields_count": "{count} Boucliers Noisette prêts",
     "shop_section_subtitle": "Dépense tes ChessNuts pour des cadres, échiquiers et boucliers de série.",
-    "frame_equipped_toast": "Nouveau style équipé ! La Recrue rayonne !"
+    "frame_equipped_toast": "Nouveau style équipé ! La Recrue rayonne !",
+    "blunder_jar": {
+      "goal_progress": "{count}/{target} pièces sauvées cette semaine",
+      "crack_cta": "Casser la Tirelire (+{reward} 🌰)",
+      "cracked_done": "Tirelire cassée cette semaine ! Revenez la semaine prochaine."
+    },
+    "tabs": {
+      "growth": "Croissance",
+      "shop": "Boutique",
+      "badges": "Badges"
+    }
   },
   "review": {
     "title": "File de Révision",
@@ -712,6 +788,76 @@
       "hint": "Avance ton Roi en d5 — pile face au Roi noir (l'opposition !) en prenant les cases clés !",
       "explain_best": "Maîtrise de finale ! Rd5 s'empare de la case clé et oblige le Roi noir à céder le passage — ton pion est assuré de faire Dame !",
       "explain_blunder": "Ne pousse jamais le pion en premier ici ! Passe devant avec ton Roi en d5 pour prendre l'opposition et escorter le pion à Dame !"
+    },
+    "black_cct_knight_fork": {
+      "title": "Triple fourchette royale des Noirs !",
+      "prompt": "Bascule ton radar côté Noirs ! Les Blancs ont laissé leur Roi, leur Dame et leur Tour alignés pour un saut de Cavalier sournois !",
+      "hint": "Scanne tes Échecs ! Saute avec ton Cavalier b4 en c2 pour attaquer le Roi, la Dame ET la Tour d'un seul coup !",
+      "explain_best": "KABOUM ! Cc2+ est une triple fourchette royale — le Roi blanc doit fuir pendant que tu croques la Dame en e3 gratuitement !",
+      "explain_blunder": "Vérifie toujours les sauts de Cavalier côté Noirs aussi ! Cc2+ fait une fourchette sur le Roi, la Dame et la Tour a1 en un coup !"
+    },
+    "black_cct_pin_win": {
+      "title": "Cloue la Dame sur le Roi !",
+      "prompt": "La Dame et le Roi blancs sont alignés sur la même diagonale ! Glisse ton Fou de cases noires pour un clouage absolu imparable !",
+      "hint": "Pose ton Fou f8 en c5 (protégé par ton pion b6 !) — la Dame blanche en f2 ne peut littéralement plus bouger !",
+      "explain_best": "SANG-FROID GLACIAL ! Fc5 cloue la Dame blanche droit sur le Roi en g1, et ton pion b6 garde le Fou — Dame gratuite !",
+      "explain_blunder": "Regarde la diagonale a7–g1 ! Fc5 cloue la Dame blanche sur son Roi et la gagne sur-le-champ !"
+    },
+    "black_cct_back_rank": {
+      "title": "Mat du couloir (avec les Noirs !)",
+      "prompt": "Les Blancs ont été trop gourmands sur les pions et ont oublié leur dernière rangée ! Inflige un échec et mat instantané en 1 coup !",
+      "hint": "Propulse ta Tour d8 tout droit en d1 — le Roi blanc est piégé derrière ses propres pions !",
+      "explain_best": "RIDEAU ! Td1# est un mat du couloir instantané — la Dame et la Tour blanches sont coincées à des kilomètres !",
+      "explain_blunder": "Les Échecs d'abord, à chaque tour ! La dernière rangée blanche est grande ouverte — fracasse d1 avec Td1# pour le mat immédiat !"
+    },
+    "black_cct_skewer_rook": {
+      "title": "Enfile le Roi, gagne la Tour !",
+      "prompt": "Le Roi blanc se tient juste devant sa Tour b1 sur une diagonale ! Envoie un échec de Fou protégé pour les enfiler tous les deux !",
+      "hint": "Joue Ff5+ ! Ton pion g6 protège le Fou, forçant le Roi blanc à s'écarter et à abandonner la Tour b1 !",
+      "explain_best": "VISION RAYONS X ! Ff5+ enfile le Roi blanc droit sur la Tour b1 — Tour gratuite au prochain coup !",
+      "explain_blunder": "Repère la diagonale Roi-Tour ! Ff5+ (protégé par g6) chasse le Roi blanc pour te livrer la Tour b1 !"
+    },
+    "black_reflex_free_queen": {
+      "title": "Alerte Dame gratuite ! (Réflexe 5s)",
+      "prompt": "5 SECONDES ! Les Blancs ont tenté le coup du berger trop tard — touche la pièce en prise que les Blancs viennent de donner !",
+      "hint": "Regarde en h5 ! La Dame blanche s'est jetée droit dans les pattes de ton Cavalier f6 !",
+      "explain_best": "CROQUÉE ! Les Blancs ont oublié que ton Cavalier f6 contrôle h5 — Cxh5 gagne une Dame 100 % gratuite !",
+      "explain_blunder": "Vérifie toujours où le dernier coup adverse vient d'atterrir ! La Dame blanche en h5 est totalement en prise par Cxh5 !"
+    },
+    "black_reflex_free_knight": {
+      "title": "Réflexe Cavalier gratuit ! (5s)",
+      "prompt": "5 SECONDES ! Les Blancs ont sauté avec leur Cavalier sur une case d'attaque — en oubliant que ton pion la garde déjà ! Touche la pièce en prise !",
+      "hint": "Regarde en g5 ! Ton pion h6 fixe droit le Cavalier blanc sans défense !",
+      "explain_best": "AFFÛTÉ COMME UN RASOIR ! Les Blancs ont joué Cg5 en pilote automatique sans voir h6 — hxg5 gagne une pièce nette !",
+      "explain_blunder": "Ne cligne pas des yeux ! Le Cavalier blanc en g5 est totalement sans défense et ton pion h6 peut le croquer tout de suite !"
+    },
+    "black_reflex_mate_threat": {
+      "title": "Alerte Rouge : Batterie Mat en 1 !",
+      "prompt": "5 SECONDES ! Les Blancs viennent d'aligner une batterie mortelle Dame + Tour menaçant Dxg7# mat ! Touche la pièce attaquante !",
+      "hint": "Repère la Dame blanche en g4 — elle fait équipe avec la Tour g1 pour menacer Dxg7# au prochain coup !",
+      "explain_best": "DANGER REPÉRÉ ! La batterie Dg4 + Tg1 menaçait Dxg7# — tu peux maintenant claquer la porte avec g6 !",
+      "explain_blunder": "Alarme Radar à Gaffes ! La Dame blanche en g4 vient de s'aligner avec la Tour g1 pour menacer un mat instantané Dxg7# !"
+    },
+    "black_endgame_promote_race": {
+      "title": "Promous d'abord & gagne la course !",
+      "prompt": "Le pion h blanc tente de sprinter vers la promotion — n'hésite pas ! Encaisse ton pion passé b2 et couronne une toute nouvelle Dame !",
+      "hint": "Pousse ton pion b2 en b1 pour le promouvoir en Dame — ton Roi c2 protège parfaitement le couronnement !",
+      "explain_best": "COURONNÉE ! b1=D remporte la course haut la main pendant que le pion h blanc est encore coincé sur la 5e rangée !",
+      "explain_blunder": "Ne traîne jamais à un pas de la Dame ! Pousse b2–b1=D tout de suite et domine l'échiquier !"
+    },
+    "black_endgame_king_active": {
+      "title": "Mène la charge avec ton Roi noir !",
+      "prompt": "La règle n° 1 des finales marche aussi avec les Noirs ! Avance ton Roi pour prendre l'opposition directe et ouvrir la voie à ton pion d !",
+      "hint": "Avance ton Roi tout droit en d4 — nez à nez avec le Roi blanc pour t'emparer des cases clés !",
+      "explain_best": "DE L'OR EN FINALE ! Rd4 prend l'opposition directe — le Roi blanc doit s'écarter et ton pion d6 file tout droit à Dame !",
+      "explain_blunder": "Garde ton Roi DEVANT ton pion ! Avance avec Rd4 pour prendre l'opposition et escorter ton pion !"
+    },
+    "black_endgame_rook_cut": {
+      "title": "La Tour derrière ton pion passé !",
+      "prompt": "Ton pion passé a4 est prêt à foncer vers a1 ! Avant de le pousser, place ta Tour sur la case n° 1 de finale juste derrière lui !",
+      "hint": "Glisse ta Tour d8 tout droit en a8 — juste derrière ton pion passé a4 pour le propulser à chaque pas !",
+      "explain_best": "D'ÉCOLE ! Ta8 place ta Tour derrière ton pion passé — chaque avance vers a1 rend ta Tour plus forte tandis que celle des Blancs reste passive !",
+      "explain_blunder": "Souviens-toi de la règle d'or de Tarrasch : place d'abord ta Tour DERRIÈRE le pion passé avec Ta8 !"
     }
   },
   "openings": {
@@ -748,6 +894,9 @@
       "philosophy_toggle_show": "Lire la leçon de philosophie",
       "philosophy_toggle_hide": "Masquer la leçon",
       "golden_rules_label": "3 Règles d'Or",
+      "continue_next_cta": "Continuer l'étape suivante",
+      "chapter_lesson_show": "Lire la leçon du chapitre",
+      "chapter_lesson_hide": "Masquer la leçon",
       "chapters": {
         "scotch_ch1": "Ch. 1 : La bataille classique 4...Fc5",
         "scotch_ch2": "Ch. 2 : La contre-attaque 4...Cf6",
@@ -2431,6 +2580,85 @@
           "hint": "Pousse ton pion f de deux cases en f4 !",
           "best": "DIPLÔMÉ DE L'ACADÉMIE CAPABLANCA ! f4 protège e5 et ouvre l'ascenseur de Tour Tf3–h3 — chaque pièce travaille dans une harmonie totale !",
           "blunder": "Protège e5 ET prépare Tf3–h3 d'un seul coup net avec f4 !"
+        }
+      }
+    }
+  },
+  "tactics_pack": {
+    "course": {
+      "title": "Calcul 2 Coups & Mats",
+      "tagline": "Vois 2 à 3 coups à l'avance avec des filets de mat, déviations et combinaisons — zéro hasard.",
+      "chapter_1": "Ch. 1 : Mats en 2 coups & combinaisons tactiques"
+    },
+    "studies": {
+      "mate_in_2_back_rank": {
+        "name": "Sacrifice de Dame du couloir (Mat en 2)",
+        "summary": "La Tour noire croit garder la dernière rangée — sacrifie ta Dame pour la dévier, puis achève le mat avec ta Tour !",
+        "step1": {
+          "prompt": "Mat en 2 ! La Tour noire en d8 est l'UNIQUE défenseur de la case e8. Calcule un coup plus loin et sacrifie ta Dame pour l'attirer hors de son poste !",
+          "hint": "Envoie ta Dame droit sur e8 avec échec (De8+!!) — les Noirs sont FORCÉS de la capturer !",
+          "best": "SACRIFICE DE DAME LÉGENDAIRE ! De8+ oblige la Tour noire à abandonner son poste !",
+          "blunder": "Regarde la batterie sur la colonne e ! Sacrifie ta Dame en e8 (De8+!) pour attirer la Tour noire droit dans le mat !"
+        },
+        "step2": {
+          "prompt": "Termine le Mat en 2 ! Reprends en e8 avec ta Tour pour un mat du couloir instantané !",
+          "hint": "Fracasse la Tour en e8 avec Txe8# !",
+          "best": "ÉCHEC ET MAT ! Tu viens de calculer une déviation par sacrifice de Dame en 2 coups — du pur panache tactique !",
+          "blunder": "Finis le travail ! Capture en e8 avec Txe8# pour le mat instantané !"
+        }
+      },
+      "mate_in_2_smothered": {
+        "name": "Mat à l'étouffée de Philidor (Mat en 2)",
+        "summary": "Le motif de rêve de tout joueur d'échecs : sacrifie ta Dame en g8 pour que la propre Tour noire enferme son Roi, puis pose le Cavalier pour le mat !",
+        "step1": {
+          "prompt": "Le Mat en 2 le plus célèbre des échecs ! Ton Cavalier h6 protège g8 — sacrifie ta Dame en g8 pour forcer la Tour noire à murer son propre Roi !",
+          "hint": "Joue Dg8+!! Le Roi noir NE PEUT PAS prendre car ton Cavalier h6 défend g8 !",
+          "best": "LÉGENDAIRE ! Dg8+!! force Txg8, asphyxiant totalement le Roi noir dans le coin !",
+          "blunder": "Ne saute pas avec le Cavalier en premier — ça laisse les Noirs s'enfuir ! Sacrifie ta Dame en g8 (Dg8+!) pour étouffer le Roi !"
+        },
+        "step2": {
+          "prompt": "Inflige le mythique Mat à l'étouffée ! Saute avec ton Cavalier en f7 — le Roi noir est coincé par sa propre armée !",
+          "hint": "Saute avec ton Cavalier h6 en f7 pour Cf7# !",
+          "best": "MAT À L'ÉTOUFFÉE ! Cf7# — la propre Tour et les pions noirs ont fermé la porte à clé ! Calcul digne du Hall of Fame !",
+          "blunder": "L'heure du coup de grâce ! Saute avec ton Cavalier h6 en f7 pour Cf7# mat !"
+        }
+      },
+      "black_deflect_fork": {
+        "name": "Dévie la Dame, lâche la fourchette (avec les Noirs)",
+        "summary": "La Dame blanche garde la case de fourchette c2 — attire-la ailleurs avec un échec de Tour forçant, puis déchaîne une triple fourchette royale !",
+        "step1": {
+          "prompt": "Tu joues les Noirs ! Tu veux sauter Cc2+, mais la Dame blanche en d2 garde c2. Utilise un échec forçant pour arracher la Dame blanche de d2 !",
+          "hint": "Fracasse le Fou blanc e3 avec Txe3+ ! Quand la Dame blanche reprend, c2 reste grande ouverte !",
+          "best": "DÉVIATION DE GÉNIE ! Txe3+ attire la Dame blanche pile sur la case que ton Cavalier veut fourchetter !",
+          "blunder": "Si tu joues Cc2+ maintenant, la Dame blanche le mange ! Dévie d'abord la Dame blanche avec Txe3+ !"
+        },
+        "step2": {
+          "prompt": "Les Blancs ont mordu à l'hameçon ! Abats le marteau avec ton Cavalier b4 et fais une fourchette sur le Roi, la Dame ET la Tour !",
+          "hint": "Saute avec ton Cavalier b4 sur c2 (Cc2+!) pour une triple fourchette royale dévastatrice !",
+          "best": "BOUM ! Cc2+ fourchette le Roi, la Dame et la Tour a1 — tu as vu 2 coups à l'avance et gagné la Dame blanche proprement !",
+          "blunder": "Encaisse ta préparation ! Saute avec ton Cavalier b4 en c2 (Cc2+!) pour fourchetter le Roi, la Dame et la Tour !"
+        }
+      },
+      "black_ladder_mate": {
+        "name": "Mat de l'escalier en 3 coups (avec les Noirs)",
+        "summary": "Maîtrise le grand classique du mat de l'escalier aux deux Tours côté Noirs : alterne les échecs rangée par rangée jusqu'à ce que le Roi blanc n'ait plus de cases !",
+        "step1": {
+          "prompt": "L'heure du Mat de l'escalier (avec les Noirs) ! Ta Tour a4 coupe déjà la 4e rangée — descends ta Tour b5 pour repousser le Roi blanc sur la 2e rangée !",
+          "hint": "Glisse ta Tour b5 en b3 avec échec (Tb3+) !",
+          "best": "Premier barreau impeccable ! Tb3+ repousse le Roi blanc vers le bord de l'échiquier !",
+          "blunder": "Fais tourner l'escalier des deux Tours ! Fais échec sur la 3e rangée avec Tb3+ !"
+        },
+        "step2": {
+          "prompt": "Deuxième marche de l'escalier ! Maintenant ta Tour b3 garde la 3e rangée — descends ta Tour a4 pour acculer le Roi blanc sur la dernière rangée !",
+          "hint": "Glisse ta Tour a4 en a2 avec échec (Ta2+) !",
+          "best": "Escalier d'école ! Ta2+ enferme le Roi blanc sur la 1re rangée sans aucune issue !",
+          "blunder": "Alterne tes Tours ! Ta Tour b3 tient la 3e rangée, alors fais échec sur la 2e avec Ta2+ !"
+        },
+        "step3": {
+          "prompt": "Coup final ! Ta Tour a2 bloque la 2e rangée — pose ta Tour b3 sur la 1re rangée pour le Mat de l'escalier !",
+          "hint": "Glisse ta Tour b3 tout droit en b1 pour Tb1# !",
+          "best": "ÉCHEC ET MAT ! Tb1# — tu viens d'exécuter un Mat de l'escalier en 3 coups impeccable côté Noirs !",
+          "blunder": "Termine l'escalier ! Descends ta Tour b3 en b1 (Tb1#) pour le mat instantané !"
         }
       }
     }

@@ -286,6 +286,89 @@
   color: var(--cn-text-primary);
 }
 
+/* ---- Streak Milestone Flame Banner ---- */
+.cn-victory-modal__streak-milestone {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-2);
+  padding: 10px 12px;
+  border-radius: var(--cn-radius-lg);
+  background: linear-gradient(135deg, rgba(217, 117, 56, 0.24) 0%, rgba(232, 184, 90, 0.14) 100%);
+  border: 1.5px solid var(--cn-squirrel-400);
+  box-shadow: 0 0 18px rgba(234, 147, 84, 0.22);
+}
+
+[data-theme='light'] .cn-victory-modal__streak-milestone {
+  background: linear-gradient(135deg, rgba(244, 182, 132, 0.34) 0%, rgba(251, 236, 198, 0.45) 100%);
+  border-color: var(--cn-squirrel-500);
+}
+
+.cn-victory-modal__streak-flame {
+  font-size: 1.35rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-victory-modal__streak-text {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cn-text-primary);
+}
+
+/* ---- Newly Unlocked Badges Reveal ---- */
+.cn-victory-modal__badges {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--cn-radius-lg);
+  background: linear-gradient(145deg, rgba(232, 184, 90, 0.14), var(--cn-bg-surface-elevated));
+  border: 1px solid rgba(232, 184, 90, 0.48);
+}
+
+.cn-victory-modal__badges-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cn-text-accent);
+  text-align: center;
+}
+
+.cn-victory-modal__badges-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.cn-victory-modal__badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(135deg, rgba(232, 184, 90, 0.24), rgba(242, 202, 116, 0.14));
+  border: 1.5px solid var(--cn-acorn-400);
+  color: var(--cn-parchment-50);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(232, 184, 90, 0.22);
+  animation: cn-victory-stat-pop 320ms var(--cn-ease-bounce) both;
+}
+
+[data-theme='light'] .cn-victory-modal__badge-pill {
+  background: linear-gradient(135deg, var(--cn-acorn-200), var(--cn-parchment-50));
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-wood-900);
+}
+
 /* ---- Claimable Daily Quest Teaser ---- */
 .cn-victory-modal__quest {
   display: flex;
@@ -413,7 +496,8 @@
 
   .cn-victory-modal__card,
   .cn-victory-modal__stat,
-  .cn-victory-modal__avatar-ring {
+  .cn-victory-modal__avatar-ring,
+  .cn-victory-modal__badge-pill {
     animation: none;
   }
 

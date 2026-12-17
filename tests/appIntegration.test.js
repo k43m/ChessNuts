@@ -78,7 +78,7 @@ test('createDailySession integrates seamlessly with getStarterDrillPools()', () 
   }
 });
 
-test('end-to-end headless player loop: onboarding -> blunder -> mistake queue -> 2x clean review mastery -> stage-up & shop unlock', async () => {
+test('end-to-end headless player loop: onboarding -> blunder -> mistake queue -> 3x clean review mastery -> stage-up & shop unlock', async () => {
   let day = new Date(2026, 11, 1, 12, 0, 0);
   const storage = createMemoryStorage();
   const dictionaries = loadDictionaries();
@@ -121,16 +121,26 @@ test('end-to-end headless player loop: onboarding -> blunder -> mistake queue ->
   assert.equal(retryRes.solved, true);
   app.progressionEngine.recordDrillReward({ firstTry: false, mode: 'cct' });
 
-  // 3. Review queued mistake cleanly twice across days -> graduates to Mastered + earns mastery reward
+  // 3. Review queued mistake cleanly 3 times across expanding SRS intervals (1d -> 3d -> mastered)
   const review1 = app.mistakeQueue.recordReviewOutcome(backRankDrill.id, { cleanFirstTry: true });
   assert.equal(review1.mastered, false);
   assert.equal(review1.cleanStreak, 1);
+  assert.equal(review1.dueDate, '2026-12-02');
 
   day = new Date(2026, 11, 2, 12, 0, 0);
   assert.equal(app.mistakeQueue.getDueItems().length, 1);
 
   const review2 = app.mistakeQueue.recordReviewOutcome(backRankDrill.id, { cleanFirstTry: true });
-  assert.equal(review2.mastered, true);
+  assert.equal(review2.mastered, false);
+  assert.equal(review2.cleanStreak, 2);
+  assert.equal(review2.dueDate, '2026-12-05');
+
+  day = new Date(2026, 11, 5, 12, 0, 0);
+  assert.equal(app.mistakeQueue.getDueItems().length, 1);
+
+  const review3 = app.mistakeQueue.recordReviewOutcome(backRankDrill.id, { cleanFirstTry: true });
+  assert.equal(review3.mastered, true);
+  assert.equal(review3.dueDate, null);
   assert.equal(app.mistakeQueue.getUnmasteredCount(), 0);
   app.progressionEngine.recordMistakeMastered();
 
@@ -191,6 +201,23 @@ test('end-to-end headless player loop: onboarding -> blunder -> mistake queue ->
   // 9. Opening Capablanca Classics via startTrackSession('capablanca_classics') switches to train course view cleanly
   app.startTrackSession('capablanca_classics');
   assert.equal(app.profileStore.getState().activeTab, 'train');
+  assert.equal(app.getActiveSession(), null);
+  assert.equal(app.getActiveOpeningSession(), null);
+
+  // 10. Launch 2-Move Calculation Pack via startOpeningLine('tactics_calc', ...) & startTrackSession('tactics_calc')
+  const tacticsSession = app.startOpeningLine('tactics_calc', 'calc_black_deflect_fork', {
+    mode: 'drill',
+    nodeId: 'tactics_calc:calc_black_deflect_fork:drill',
+  });
+  assert.ok(tacticsSession);
+  assert.equal(tacticsSession.opening.id, 'tactics_calc');
+  assert.equal(tacticsSession.line.id, 'calc_black_deflect_fork');
+  assert.equal(tacticsSession.runner.getState().orientation, 'black');
+  assert.equal(tacticsSession.runner.getState().totalPlayerSteps, 2);
+
+  app.startTrackSession('tactics_calc');
+  assert.equal(app.profileStore.getState().activeTab, 'train');
+  assert.equal(app.profileStore.getState().lastCourseId, 'tactics_calc');
   assert.equal(app.getActiveSession(), null);
   assert.equal(app.getActiveOpeningSession(), null);
 
@@ -316,7 +343,8 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
   assert.match(appJs, /const\s+delay\s*=\s*340\s*\+\s*idx\s*\*\s*320/, 'opponent replies must use 340ms + idx * 320ms pacing');
 
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v9'/, 'src/sw.js must bump CACHE_NAME to chessnuts-pwa-v9');
+  const cacheMatch = swSource.match(/const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v(\d+)'/);
+  assert.ok(cacheMatch && Number(cacheMatch[1]) >= 9, 'src/sw.js must bump CACHE_NAME to chessnuts-pwa-v9 or higher');
 
   // Verify headless Node with fake timers runs leading opponent glide and openingPreAnimating cleanly
   const queuedTimers = [];
@@ -368,4 +396,139 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
   assert.equal(active.stepRuntime.openingPreAnimating, false);
 
   app.destroy();
+});
+
+test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
+  // 1. Verify sw.js v11 uses Stale-While-Revalidate with event.waitUntil
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v11'/);
+  assert.match(swSource, /event\.waitUntil\(/);
+
+  // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
+  const map = new Map();
+  const storage = {
+    get length() {
+      return map.size;
+    },
+    key(i) {
+      return Array.from(map.keys())[i] ?? null;
+    },
+    getItem(k) {
+      return map.has(k) ? map.get(k) : null;
+    },
+    setItem(k, v) {
+      map.set(k, String(v));
+    },
+  };
+
+  const vibrated = [];
+  let persistCalled = false;
+  let reloadCount = 0;
+  const fakeNav = {
+    vibrate(pattern) {
+      vibrated.push(pattern);
+      return true;
+    },
+    storage: {
+      persist() {
+        persistCalled = true;
+        return Promise.resolve(true);
+      },
+    },
+  };
+  const fakeWin = {
+    location: {
+      reload() {
+        reloadCount += 1;
+      },
+    },
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: fakeWin,
+    navigator: fakeNav,
+    storage,
+    dictionaries: loadDictionaries(),
+  });
+  await app.start();
+
+  assert.equal(persistCalled, true, 'start() should request best-effort navigator.storage.persist()');
+
+  // Haptics respect sfxEnabled
+  assert.equal(app.triggerHaptic(18), true);
+  assert.deepEqual(vibrated, [18]);
+  app.profileStore.setSfxEnabled(false);
+  assert.equal(app.triggerHaptic([24, 40, 32]), false);
+  assert.deepEqual(vibrated, [18]);
+  app.profileStore.setSfxEnabled(true);
+
+  // Start daily workout -> persists recentDrillIds under chessnuts_recent_drills (capped <= 20)
+  app.startDailyWorkout();
+  const savedRecent = JSON.parse(storage.getItem('chessnuts_recent_drills'));
+  assert.ok(Array.isArray(savedRecent) && savedRecent.length > 0 && savedRecent.length <= 20);
+
+  // SW update during active session must defer reload (never interrupt active drill!)
+  const swRes = app.handleSwUpdateReady();
+  assert.equal(swRes.deferred, true);
+  assert.equal(app.isPendingSwReload(), true);
+  assert.equal(reloadCount, 0);
+
+  // Opening a course updates lastCourseId in profileStore
+  app.startTrackSession('capablanca_classics');
+  assert.equal(app.profileStore.getState().lastCourseId, 'capablanca_classics');
+  // Returning to idle tab flushes pending SW reload safely
+  assert.equal(reloadCount, 1);
+  assert.equal(app.isPendingSwReload(), false);
+
+  // Export JSON backup and restore into a fresh app/storage
+  app.progressionEngine.recordDrillReward({ firstTry: true, mode: 'cct' });
+  const backupJson = app.exportBackupJson();
+  const parsedBackup = JSON.parse(backupJson);
+  assert.equal(parsedBackup.app, 'ChessNuts');
+  assert.equal(parsedBackup.version, 1);
+  assert.ok(parsedBackup.exportedAt);
+  assert.ok(parsedBackup.data.chessnuts_profile);
+  assert.ok(parsedBackup.data.chessnuts_progression);
+
+  const freshMap = new Map();
+  const freshStorage = {
+    get length() {
+      return freshMap.size;
+    },
+    key(i) {
+      return Array.from(freshMap.keys())[i] ?? null;
+    },
+    getItem(k) {
+      return freshMap.has(k) ? freshMap.get(k) : null;
+    },
+    setItem(k, v) {
+      freshMap.set(k, String(v));
+    },
+  };
+  const freshApp = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage: freshStorage,
+    dictionaries: loadDictionaries(),
+  });
+  await freshApp.start();
+
+  // Rejects invalid JSON and invalid schema cleanly
+  assert.equal(freshApp.importBackupJson('{bad json').ok, false);
+  assert.equal(freshApp.importBackupJson(JSON.stringify({ app: 'Other', data: {} })).ok, false);
+
+  // Restores valid backup and re-hydrates state
+  const restoreRes = freshApp.importBackupJson(backupJson);
+  assert.equal(restoreRes.ok, true);
+  assert.ok(restoreRes.restoredKeys.includes('chessnuts_profile'));
+  assert.equal(freshApp.profileStore.getState().lastCourseId, 'capablanca_classics');
+  assert.equal(
+    freshApp.progressionEngine.getState().xp,
+    app.progressionEngine.getState().xp
+  );
+
+  app.destroy();
+  freshApp.destroy();
 });

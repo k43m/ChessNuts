@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 import {
   MISTAKE_QUEUE_STORAGE_KEY,
+  SRS_INTERVAL_DAYS,
+  MASTERY_CLEAN_STREAK_TARGET,
   createMistakeQueue,
   mistakeQueue,
 } from '../src/drills/mistakeQueue.js';
@@ -62,7 +64,10 @@ test('records mistakes, bumps duplicates cleanly, and persists under chessnuts_m
   assert.equal(reloaded.getAll()[0].mistakeCount, 2);
 });
 
-test('enforces 2-clean-solve spaced-repetition mastery progression (0 -> 1 (+1d) -> 2 (mastered)) and reset on fail', () => {
+test('enforces 3-step expanding spaced-repetition mastery progression (0 -> 1 (+1d) -> 2 (+3d) -> 3 (mastered)) and reset on fail', () => {
+  assert.deepEqual(SRS_INTERVAL_DAYS, [1, 3, 7]);
+  assert.equal(MASTERY_CLEAN_STREAK_TARGET, 3);
+
   let today = makeDate('2026-12-01');
   const storage = createMemoryStorage();
   const queue = createMistakeQueue({ storage, now: () => today });
@@ -73,7 +78,7 @@ test('enforces 2-clean-solve spaced-repetition mastery progression (0 -> 1 (+1d)
     bestMoves: ['d5c7'],
   });
 
-  // First clean solve -> cleanStreak 1, due tomorrow (2026-12-02), not yet mastered
+  // First clean solve -> cleanStreak 1, due tomorrow (+1d: 2026-12-02), not yet mastered
   const solve1 = queue.recordReviewOutcome('cct_royal_fork', { cleanFirstTry: true });
   assert.equal(solve1.ok, true);
   assert.equal(solve1.cleanStreak, 1);
@@ -96,16 +101,32 @@ test('enforces 2-clean-solve spaced-repetition mastery progression (0 -> 1 (+1d)
   assert.equal(failed.entry.mistakeCount, 2);
   assert.equal(failed.dueDate, '2026-12-02');
 
-  // Solve #1 cleanly -> scheduled for 2026-12-03
+  // Solve #1 cleanly -> cleanStreak 1, scheduled +1d (2026-12-03)
   const retry1 = queue.recordReviewOutcome('cct_royal_fork', { cleanFirstTry: true });
   assert.equal(retry1.cleanStreak, 1);
+  assert.equal(retry1.mastered, false);
   assert.equal(retry1.dueDate, '2026-12-03');
 
-  // Solve #2 cleanly -> mastered! Unmastered count drops to 0
+  // Solve #2 cleanly on 2026-12-03 -> cleanStreak 2, scheduled +3d (2026-12-06)
   today = makeDate('2026-12-03');
   const retry2 = queue.recordReviewOutcome('cct_royal_fork', { cleanFirstTry: true });
   assert.equal(retry2.cleanStreak, 2);
-  assert.equal(retry2.mastered, true);
+  assert.equal(retry2.mastered, false);
+  assert.equal(retry2.dueDate, '2026-12-06');
+  assert.equal(queue.getDueItems().length, 0);
+  assert.equal(queue.getUnmasteredCount(), 1);
+
+  // Not due on 2026-12-05, becomes due on 2026-12-06
+  today = makeDate('2026-12-05');
+  assert.equal(queue.getDueItems().length, 0);
+  today = makeDate('2026-12-06');
+  assert.equal(queue.getDueItems().length, 1);
+
+  // Solve #3 cleanly -> mastered with dueDate: null! Unmastered count drops to 0
+  const retry3 = queue.recordReviewOutcome('cct_royal_fork', { cleanFirstTry: true });
+  assert.equal(retry3.cleanStreak, 3);
+  assert.equal(retry3.mastered, true);
+  assert.equal(retry3.dueDate, null);
   assert.equal(queue.getUnmasteredCount(), 0);
   assert.equal(queue.getDueItems({ includeUpcoming: true }).length, 0);
 });

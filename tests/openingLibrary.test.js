@@ -16,6 +16,10 @@ import {
   getCapablancaStudyById,
 } from '../src/data/capablancaStudies.js';
 import {
+  TACTICS_CALCULATION_COURSE,
+  getTacticsStudyById,
+} from '../src/data/tacticsPack.js';
+import {
   OPENING_PROGRESS_STORAGE_KEY,
   createOpeningLineRunner,
   createOpeningProgressStore,
@@ -652,6 +656,78 @@ test('CAPABLANCA_COURSE_OPENING exposes 5 Chapters, 10 verified 5-move Classic S
   assert.equal(totalPlayerMoves, 50);
 });
 
+test('TACTICS_CALCULATION_COURSE exposes 4 verified multi-move calculation & Mate-in-2 studies with per-line orientation and checkmate verification', () => {
+  assert.equal(TACTICS_CALCULATION_COURSE.id, 'tactics_calc');
+  assert.equal(TACTICS_CALCULATION_COURSE.eco, '2M');
+  assert.equal(TACTICS_CALCULATION_COURSE.lines.length, 4);
+
+  const expectedMeta = [
+    { id: 'calc_mate_in_2_back_rank', orientation: 'white', playerMoves: 2, endsInMate: true },
+    { id: 'calc_mate_in_2_smothered', orientation: 'white', playerMoves: 2, endsInMate: true },
+    { id: 'calc_black_deflect_fork', orientation: 'black', playerMoves: 2, endsInMate: false },
+    { id: 'calc_black_ladder_mate', orientation: 'black', playerMoves: 3, endsInMate: true },
+  ];
+
+  const course = getOpeningCourse(TACTICS_CALCULATION_COURSE);
+  assert.ok(course);
+  assert.equal(course.openingId, 'tactics_calc');
+  assert.equal(course.chapters.length, 1);
+  assert.equal(course.chapters[0].titleKey, 'tactics_pack.course.chapter_1');
+  assert.equal(course.chapters[0].studies.length, 4);
+
+  for (const meta of expectedMeta) {
+    const line = getTacticsStudyById(meta.id);
+    assert.ok(line, `Missing tactics study "${meta.id}"`);
+    assert.equal(line.orientation, meta.orientation);
+
+    // Move-by-move legality + Anti-Mate-in-1 guard
+    let pos = parseFen(line.startFen);
+    assert.ok(pos);
+    let playerMoves = 0;
+    for (let i = 0; i < line.steps.length; i += 1) {
+      const step = line.steps[i];
+      const legalMoves = generateLegalMoves(pos);
+      const legalMap = new Map(legalMoves.map((m) => [m.uci, m]));
+      if (step.actor === 'opponent') {
+        const oppMove = legalMap.get(step.move);
+        assert.ok(oppMove, `Illegal opponent move "${step.move}" in ${line.id} at step ${i}`);
+        pos = applyMoveToPosition(pos, oppMove);
+      } else {
+        playerMoves += 1;
+        for (const bestUci of step.bestMoves) {
+          assert.ok(legalMap.has(bestUci), `Illegal bestMove "${bestUci}" in ${line.id} at step ${i}`);
+        }
+        pos = applyMoveToPosition(pos, legalMap.get(step.bestMoves[0]));
+      }
+    }
+    assert.equal(playerMoves, meta.playerMoves);
+    if (meta.endsInMate) {
+      assert.equal(isCheckmate(pos), true, `${line.id} must end in checkmate`);
+    }
+
+    // End-to-end runner check verifying line.orientation overrides course.side
+    const runner = createOpeningLineRunner({
+      opening: TACTICS_CALCULATION_COURSE,
+      line,
+      mode: 'drill',
+    });
+    assert.equal(runner.getState().orientation, meta.orientation);
+    assert.equal(runner.getState().totalPlayerSteps, meta.playerMoves);
+    let lastRes = null;
+    for (const step of line.steps) {
+      if (step.actor === 'player') {
+        const uci = step.bestMoves[0];
+        lastRes = runner.submitPlayerMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+        assert.equal(lastRes.outcome, 'best');
+      }
+    }
+    assert.equal(runner.getState().completed, true);
+    if (meta.endsInMate) {
+      assert.equal(lastRes.isCheckmate, true, `${line.id} final move must report isCheckmate === true`);
+    }
+  }
+});
+
 test('createOpeningLineRunner exposes guidedArrow in learn mode and null in drill/quiz modes', () => {
   const { opening, line } = getLineById('scotch_game', 'scotch_kick_with_e5');
 
@@ -739,12 +815,12 @@ test('createOpeningProgressStore persists node completions and auto-masters line
   assert.equal(reloaded.isLineMastered('scotch_game', 'scotch_open_center'), true);
 });
 
-test('all OPENING_LIBRARY and CAPABLANCA_COURSE_OPENING i18n keys exist in both locales/en.json and locales/fr.json', () => {
+test('all OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING, and TACTICS_CALCULATION_COURSE i18n keys exist in both locales/en.json and locales/fr.json', () => {
   const en = loadLocale('en');
   const fr = loadLocale('fr');
 
   const keysToCheck = [];
-  for (const opening of [...OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING]) {
+  for (const opening of [...OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING, TACTICS_CALCULATION_COURSE]) {
     keysToCheck.push(opening.titleKey, opening.taglineKey);
     if (opening.philosophy) {
       keysToCheck.push(

@@ -174,6 +174,15 @@
     },
     "opening_tier": {
       "label": "Opening Level"
+    },
+    "backup": {
+      "title": "Backup & Restore",
+      "desc": "Save your ChessNuts progress as a JSON file or restore it anytime.",
+      "export_cta": "Export JSON",
+      "import_cta": "Import JSON",
+      "exported_ok": "Backup downloaded!",
+      "imported_ok": "Progress restored!",
+      "import_error": "Invalid backup file."
     }
   },
   "theme": {
@@ -202,6 +211,14 @@
     "quick_launch": {
       "resume_opening": "Resume Opening Path",
       "blunder_reflex": "5-Sec Blunder Reflex"
+    },
+    "resume_course_label": "Resume Last Course",
+    "resume_course_cta": "Resume",
+    "contextual": {
+      "review_due": "You have {count} blunder(s) waiting in your Review Queue — let's crush them!",
+      "streak_hot": "{days}-day streak on fire! Keep your Mighty Oak growing today!",
+      "milestone_soon": "Just 1 more day to hit your {target}-day Streak Milestone (+{reward} 🌰)!",
+      "course_progress": "Ready to keep mastering {course}? One quick study moves you closer!"
     },
     "coach_daily_greetings": [
       "Welcome back, Rookie! Ready to crack a few tactics before your coffee cools?",
@@ -277,6 +294,10 @@
       "title": "Capablanca Classics",
       "desc": "Play 5-move World Champion endgames & positional clinics"
     },
+    "tactics_calc": {
+      "title": "2-Move Calculation & Mates",
+      "desc": "Train real 2–3 move mating nets, deflections & combos"
+    },
     "opening_tier": {
       "label": "Opening track",
       "under_1000": "<1000 Anti-Chaos",
@@ -322,6 +343,33 @@
     "opening_survival": {
       "title": "Survive an Opening chapter"
     },
+    "endgame_finish": {
+      "title": "Finish 2 Essential Endgame drills"
+    },
+    "review_revenge": {
+      "title": "Crush 2 mistakes in your Review Queue"
+    },
+    "cct_master": {
+      "title": "Complete 3 full C.C.T. tactical scans"
+    },
+    "clean_streak_3": {
+      "title": "Nail 3 drills in a row with zero blunders"
+    },
+    "opening_chapter": {
+      "title": "Master a line in your Opening Library"
+    },
+    "capablanca_clinic": {
+      "title": "Complete a Capablanca Classics study"
+    },
+    "black_side_warrior": {
+      "title": "Win 2 tactical drills playing as Black"
+    },
+    "calculation_spark": {
+      "title": "Complete a 2-Move Calculation study"
+    },
+    "daily_complete": {
+      "title": "Finish Today's full Daily Workout"
+    },
     "claim_cta": "Claim +{reward} 🌰",
     "claimed_badge": "Claimed!"
   },
@@ -332,6 +380,8 @@
     "stat_nuts": "ChessNuts",
     "stat_streak": "Streak",
     "stage_up_banner": "Stage Up! You evolved into {stage}!",
+    "badges_unlocked_title": "New Badge Unlocked!",
+    "streak_milestone_banner": "🔥 {days}-Day Streak Milestone! +{reward} 🌰 bonus!",
     "cta_home": "Back to Home",
     "cta_bonus": "Play Bonus Drill",
     "cta_next_lesson": "Next Lesson"
@@ -371,6 +421,22 @@
       "acorn_shield": {
         "name": "Acorn Shield (Streak Freeze)",
         "desc": "Auto-protects your daily streak if life gets nutty for a day (holds up to 2)."
+      },
+      "frame_capablanca_laurel": {
+        "name": "Capablanca Champion Laurel",
+        "desc": "A timeless World Champion gold-and-ivory wreath for crystal-clear chess."
+      },
+      "frame_forest_emerald": {
+        "name": "Forest Emerald Frame",
+        "desc": "A deep woodland-emerald border glowing with crisp tactical energy."
+      },
+      "coach_gold_vest": {
+        "name": "Master Nutty's Gold Tweed Vest",
+        "desc": "Coach Squirrel's deluxe golden-stitched vest—maximum clipboard prestige."
+      },
+      "prestige_oak_crown": {
+        "name": "Prestige Sovereign Oak Crown",
+        "desc": "The rarest royal oak crest in the forest, forged for true blunder-proof masters."
       }
     }
   },
@@ -419,7 +485,17 @@
     "locked_stage_badge": "Locked",
     "shields_count": "{count} Acorn Shields ready",
     "shop_section_subtitle": "Spend your hard-earned ChessNuts on frames, custom boards, and streak shields.",
-    "frame_equipped_toast": "Fresh look equipped! The Rookie is glowing!"
+    "frame_equipped_toast": "Fresh look equipped! The Rookie is glowing!",
+    "blunder_jar": {
+      "goal_progress": "{count}/{target} pieces saved this week",
+      "crack_cta": "Crack the Jar (+{reward} 🌰)",
+      "cracked_done": "Jar cracked this week! Come back next week."
+    },
+    "tabs": {
+      "growth": "Growth",
+      "shop": "Shop",
+      "badges": "Badges"
+    }
   },
   "review": {
     "title": "Mistake Review Queue",
@@ -712,6 +788,76 @@
       "hint": "March your King forward to d5—directly facing Black's King (Opposition!) and claiming the key squares!",
       "explain_best": "Endgame mastery! Kd5 seizes the key square and forces Black's King aside—your pawn is now guaranteed to Queen!",
       "explain_blunder": "Never push the pawn first here! Lead with your King to d5 to claim opposition and escort the pawn home!"
+    },
+    "black_cct_knight_fork": {
+      "title": "Black's Royal Triple Fork!",
+      "prompt": "Flip your radar to Black! White left their King, Queen, and Rook all begging to get forked by one sneaky Knight jump!",
+      "hint": "Scan your Checks! Jump your b4 Knight to c2 to attack the King, Queen, AND Rook all at once!",
+      "explain_best": "KABOOM! Nc2+ is a royal triple fork—White's King has to run while you gobble the Queen on e3 for free!",
+      "explain_blunder": "Always check Knight jumps from Black's side too! Nc2+ forks White's King, Queen, and a1 Rook in one move!"
+    },
+    "black_cct_pin_win": {
+      "title": "Pin the Queen to the King!",
+      "prompt": "White's Queen and King are lined up on the same diagonal! Slide your dark-squared Bishop into an unstoppable absolute pin!",
+      "hint": "Drop your f8 Bishop onto c5 (protected by your b6 pawn!)—White's f2 Queen literally cannot move!",
+      "explain_best": "ICE COLD! Bc5 pins White's Queen straight to the g1 King, and your b6 pawn guards the Bishop—free Queen!",
+      "explain_blunder": "Look at the a7–g1 diagonal! Bc5 pins White's Queen to their King, winning the Queen on the spot!"
+    },
+    "black_cct_back_rank": {
+      "title": "Back-Rank Knockout (As Black!)",
+      "prompt": "White got greedy grabbing pawns and forgot their own back rank! Deliver instant checkmate in 1!",
+      "hint": "Zoom your d8 Rook all the way down to d1—White's King is trapped behind its own pawns!",
+      "explain_best": "LIGHTS OUT! Rd1# is instant back-rank checkmate—White's Queen and Rook are stranded miles away!",
+      "explain_blunder": "Checks first, every single turn! White's back rank is wide open—smash d1 with Rd1# for instant checkmate!"
+    },
+    "black_cct_skewer_rook": {
+      "title": "Skewer the King, Win the Rook!",
+      "prompt": "White's King is standing right in front of their b1 Rook on a diagonal! Unleash a protected Bishop check to skewer both!",
+      "hint": "Play Bf5+! Your g6 pawn guards the Bishop, forcing White's King to step aside and abandon the b1 Rook!",
+      "explain_best": "PURE X-RAY VISION! Bf5+ skewers White's King straight through to the b1 Rook—free Rook next move!",
+      "explain_blunder": "Spot the King-and-Rook diagonal! Bf5+ (guarded by g6) forces White's King away so you win the b1 Rook!"
+    },
+    "black_reflex_free_queen": {
+      "title": "Free Queen Alert! (5s Reflex)",
+      "prompt": "5 SECONDS! White tried the Scholar's Mate trick too late—tap the hanging piece White just blundered!",
+      "hint": "Look at h5! White's Queen walked straight into your f6 Knight!",
+      "explain_best": "SNATCHED! White forgot your f6 Knight controls h5—Nxh5 wins a completely free Queen!",
+      "explain_blunder": "Always check what your opponent's last move landed on! White's Queen on h5 is completely hanging to Nxh5!"
+    },
+    "black_reflex_free_knight": {
+      "title": "Free Knight Reflex! (5s)",
+      "prompt": "5 SECONDS! White jumped their Knight onto an attacking square—forgetting your pawn already guards it! Tap the hanging piece!",
+      "hint": "Check g5! Your h6 pawn is staring right at White's undefended Knight!",
+      "explain_best": "RAZOR SHARP! White played Ng5 on autopilot without checking h6—hxg5 wins a clean piece!",
+      "explain_blunder": "Don't blink! White's Knight on g5 is completely undefended and your h6 pawn can gobble it right now!"
+    },
+    "black_reflex_mate_threat": {
+      "title": "Red Alert: Mate-in-1 Battery!",
+      "prompt": "5 SECONDS! White just lined up a deadly Queen + Rook battery threatening Qxg7# checkmate! Tap the attacking piece!",
+      "hint": "Spot White's Queen on g4—it teams up with the g1 Rook to threaten Qxg7# next move!",
+      "explain_best": "DANGER SPOTTED! White's Qg4 + Rg1 battery threatened Qxg7#—now you can slam the door with g6!",
+      "explain_blunder": "Blunder Radar alarm! White's Queen on g4 just lined up with the g1 Rook to threaten instant Qxg7# checkmate!"
+    },
+    "black_endgame_promote_race": {
+      "title": "Promote First & Win the Race!",
+      "prompt": "White's h-pawn is trying to sprint down the board—don't hesitate! Cash in your b2 passed pawn and crown a brand-new Queen!",
+      "hint": "Push your b2 pawn onto b1 and promote to a Queen—your c2 King safely guards the coronation!",
+      "explain_best": "CROWNED! b1=Q wins the race cleanly while White's h-pawn is still stuck on the 5th rank!",
+      "explain_blunder": "Never stall when you're one step from a Queen! Push b2–b1=Q right now and dominate the board!"
+    },
+    "black_endgame_king_active": {
+      "title": "Lead With Your Black King!",
+      "prompt": "Endgame rule #1 works from Black's side too! Step your King forward to seize direct opposition and clear the road for your d-pawn!",
+      "hint": "March your King straight onto d4—facing White's King nose-to-nose and claiming the key squares!",
+      "explain_best": "ENDGAME GOLD! Kd4 takes direct opposition—White's King is forced aside and your d6 pawn marches home to Queen!",
+      "explain_blunder": "Keep your King IN FRONT of your pawn! Step forward with Kd4 to seize opposition and escort your pawn!"
+    },
+    "black_endgame_rook_cut": {
+      "title": "Rook Behind Your Passed Pawn!",
+      "prompt": "Your a4 passed pawn is ready to roll toward a1! Before pushing it, place your Rook on the #1 endgame square behind it!",
+      "hint": "Slide your d8 Rook all the way to a8—right behind your passed a4 pawn so it powers every step down the board!",
+      "explain_best": "TEXTBOOK! Ra8 puts your Rook behind your passed pawn—now every step toward a1 makes your Rook stronger while White's Rook stays passive!",
+      "explain_blunder": "Remember Tarrasch's golden Rook rule: put your Rook BEHIND the passed pawn first with Ra8!"
     }
   },
   "openings": {
@@ -748,6 +894,9 @@
       "philosophy_toggle_show": "Read Philosophy Lesson",
       "philosophy_toggle_hide": "Hide Philosophy Lesson",
       "golden_rules_label": "3 Golden Rules",
+      "continue_next_cta": "Continue Next Step",
+      "chapter_lesson_show": "Read Chapter Lesson",
+      "chapter_lesson_hide": "Hide Chapter Lesson",
       "chapters": {
         "scotch_ch1": "Ch. 1: The Classical 4...Bc5 Battle",
         "scotch_ch2": "Ch. 2: The 4...Nf6 Counterattack",
@@ -2431,6 +2580,85 @@
           "hint": "Push your f-pawn two squares to f4!",
           "best": "CAPABLANCA ACADEMY GRADUATE! f4 defends e5 and opens the f3–h3 Rook lift—every piece works in total harmony!",
           "blunder": "Protect e5 AND prepare Rf3–h3 in one clean stroke with f4!"
+        }
+      }
+    }
+  },
+  "tactics_pack": {
+    "course": {
+      "title": "2-Move Calculation & Mates",
+      "tagline": "See 2–3 moves ahead with crisp mating nets, deflections & combos — zero guesswork.",
+      "chapter_1": "Ch. 1: Mate-in-2 & Tactical Combinations"
+    },
+    "studies": {
+      "mate_in_2_back_rank": {
+        "name": "Back-Rank Queen Sacrifice (Mate in 2)",
+        "summary": "Black's Rook thinks it guards the back rank—sacrifice your Queen to drag it away, then deliver checkmate with your Rook!",
+        "step1": {
+          "prompt": "Mate in 2! Black's d8 Rook is the ONLY defender of the e8 square. Calculate one move deeper and sacrifice your Queen to force it away!",
+          "hint": "Drop your Queen straight onto e8 with check (Qe8+!!)—Black is FORCED to capture it!",
+          "best": "GOTHAM STYLE—THE QUEEEEN! Qe8+ forces Black's Rook to leave its post!",
+          "blunder": "Look at the e-file battery! Sacrifice your Queen on e8 (Qe8+!) to drag Black's Rook into checkmate!"
+        },
+        "step2": {
+          "prompt": "Finish the Mate in 2! Recapture on e8 with your Rook for instant back-rank checkmate!",
+          "hint": "Smash the Rook on e8 with Rxe8#!",
+          "best": "CHECKMATE! You just calculated a clean 2-move Queen sacrifice decoy—pure tactical swagger!",
+          "blunder": "Finish what you started! Capture on e8 with Rxe8# for instant checkmate!"
+        }
+      },
+      "mate_in_2_smothered": {
+        "name": "Philidor's Smothered Mate (Mate in 2)",
+        "summary": "Every chess player's dream pattern: sacrifice your Queen on g8 so Black's own Rook traps their King, then land the Knight for checkmate!",
+        "step1": {
+          "prompt": "The most famous Mate in 2 in chess! Your h6 Knight guards g8—sacrifice your Queen on g8 to force Black's Rook to box in their own King!",
+          "hint": "Play Qg8+!! Black's King CANNOT capture because your h6 Knight defends g8!",
+          "best": "LEGENDARY! Qg8+!! forces Rxg8, completely suffocating Black's King in the corner!",
+          "blunder": "Don't jump the Knight first—that lets Black escape! Sacrifice your Queen on g8 (Qg8+!) to smother the King!"
+        },
+        "step2": {
+          "prompt": "Deliver the iconic Smothered Checkmate! Jump your Knight to f7—Black's King is trapped by its own army!",
+          "hint": "Jump your h6 Knight to f7 for Nf7#!",
+          "best": "SMOTHERED CHECKMATE! Nf7#—Black's own Rook and pawns locked the door! Hall-of-Fame calculation!",
+          "blunder": "Time for the knockout blow! Jump your h6 Knight to f7 for Nf7# checkmate!"
+        }
+      },
+      "black_deflect_fork": {
+        "name": "Deflect the Queen, Drop the Fork (As Black)",
+        "summary": "White's Queen is guarding the c2 fork square—lure it away with a forcing Rook check, then unleash a royal triple fork!",
+        "step1": {
+          "prompt": "You're Black! You want to jump Nc2+, but White's d2 Queen guards c2. Use a forcing check to drag White's Queen off d2!",
+          "hint": "Smash White's e3 Bishop with Rxe3+! When White's Queen recaptures, c2 is left wide open!",
+          "best": "GENIUS DEFLECTION! Rxe3+ pulls White's Queen straight onto the exact square your Knight wants to fork!",
+          "blunder": "If you play Nc2+ now, White's Queen just takes it! Deflect White's Queen first with Rxe3+!"
+        },
+        "step2": {
+          "prompt": "White took the bait! Drop the hammer with your b4 Knight and fork White's King, Queen, AND Rook!",
+          "hint": "Jump your b4 Knight onto c2 (Nc2+!) for a devastating royal triple fork!",
+          "best": "BOOM! Nc2+ forks the King, Queen, and a1 Rook—you saw 2 moves ahead and won White's Queen cleanly!",
+          "blunder": "Cash in your setup! Jump your b4 Knight to c2 (Nc2+!) to fork White's King, Queen, and Rook!"
+        }
+      },
+      "black_ladder_mate": {
+        "name": "Black's 3-Move Ladder Checkmate",
+        "summary": "Master the classic two-Rook lawn-mower mate from Black's side: alternate checks rank by rank until White's King runs out of board!",
+        "step1": {
+          "prompt": "Ladder Mate time (as Black)! Your a4 Rook already cuts off the 4th rank—bring your b5 Rook down to push White's King to the 2nd rank!",
+          "hint": "Slide your b5 Rook down to b3 with check (Rb3+)!",
+          "best": "Clean first rung! Rb3+ forces White's King backwards toward the edge of the board!",
+          "blunder": "Keep the two-Rook ladder rolling! Check on the 3rd rank with Rb3+!"
+        },
+        "step2": {
+          "prompt": "Step two of the ladder! Now your b3 Rook guards the 3rd rank—swing your a4 Rook down to push White's King onto the back rank!",
+          "hint": "Slide your a4 Rook down to a2 with check (Ra2+)!",
+          "best": "Textbook lawn-mower! Ra2+ traps White's King on the 1st rank with nowhere left to hide!",
+          "blunder": "Alternate your Rooks! Your b3 Rook holds rank 3, so check on rank 2 with Ra2+!"
+        },
+        "step3": {
+          "prompt": "Final blow! Your a2 Rook blocks the 2nd rank—drop your b3 Rook onto the 1st rank for Ladder Checkmate!",
+          "hint": "Slide your b3 Rook all the way to b1 for Rb1#!",
+          "best": "CHECKMATE! Rb1#—you just executed a flawless 3-move Ladder Mate from Black's side!",
+          "blunder": "Finish the ladder! Drop your b3 Rook to b1 (Rb1#) for instant checkmate!"
         }
       }
     }

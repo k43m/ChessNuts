@@ -13,6 +13,7 @@ export const STORAGE_KEYS = Object.freeze({
   OPENING_HISTORY: 'chessnuts_opening_history',
   SYNC_CONFIG: 'chessnuts_sync_config',
   VOICE_SETTINGS: 'chessnuts_voice_settings',
+  RECENT_DRILLS: 'chessnuts_recent_drills',
 });
 
 export const LEGACY_STORAGE_MAP = Object.freeze({
@@ -79,6 +80,7 @@ export function createDefaultProfileState() {
     dailyTargetMinutes: defaultGoal.minutes,
     dailyTargetExercises: defaultGoal.exercises,
     activeTab: 'today',
+    lastCourseId: null,
     settings: {
       themeMode: 'dark',
       boardTheme: 'woodland',
@@ -192,6 +194,11 @@ function loadInitialState(storage) {
         }
         if (typeof parsed.activeTab === 'string' && NAV_TABS.includes(parsed.activeTab)) {
           state.activeTab = parsed.activeTab;
+        }
+        if (typeof parsed.lastCourseId === 'string' && parsed.lastCourseId.trim()) {
+          state.lastCourseId = parsed.lastCourseId.trim();
+        } else if (parsed.lastCourseId === null) {
+          state.lastCourseId = null;
         }
         if (parsed.settings && typeof parsed.settings === 'object') {
           if (THEME_MODES.includes(parsed.settings.themeMode)) {
@@ -463,6 +470,24 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
   }
 
   /**
+   * Persist the last opened opening or academy course ID (or `null` to clear).
+   *
+   * @param {string | null} courseId
+   */
+  function setLastCourseId(courseId) {
+    const normalized =
+      typeof courseId === 'string' && courseId.trim().length > 0 ? courseId.trim() : null;
+    if (state.lastCourseId === normalized) {
+      return getState();
+    }
+    state = {
+      ...state,
+      lastCourseId: normalized,
+    };
+    return commit();
+  }
+
+  /**
    * Update one or more user settings with strict enum/type validation.
    *
    * @param {Partial<{
@@ -531,6 +556,18 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
   }
 
   /**
+   * Reload profile state from storage (used after cloud sync merge).
+   */
+  function reload() {
+    state = loadInitialState(resolvedStorage);
+    const snapshot = getState();
+    for (const listener of Array.from(listeners)) {
+      listener(snapshot);
+    }
+    return snapshot;
+  }
+
+  /**
    * Reset the profile store back to clean default state.
    */
   function reset() {
@@ -548,11 +585,13 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
     skipOnboarding,
     resetOnboarding,
     setActiveTab,
+    setLastCourseId,
     updateSettings,
     setThemeMode,
     setBoardTheme,
     setSfxEnabled,
     setVoiceEnabled,
+    reload,
     reset,
   });
 }

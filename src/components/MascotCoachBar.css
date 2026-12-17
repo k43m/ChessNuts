@@ -209,9 +209,101 @@
   scrollbar-color: rgba(232, 184, 90, 0.32) transparent;
 }
 
-@media (max-width: 390px) {
+@media (max-width: 480px) {
+  .cn-coach-bar {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cn-coach-bar.is-expanded {
+    align-items: flex-start;
+  }
+
+  .cn-coach-bar__avatar-slot {
+    padding-top: 0;
+  }
+
+  .cn-coach-bar__avatar-ring {
+    width: 42px;
+    height: 42px;
+    padding: 2px;
+    border-width: 2px;
+  }
+
+  .cn-coach-bar__emotion-badge {
+    top: -5px;
+    right: -5px;
+    width: 18px;
+    height: 18px;
+    font-size: 0.64rem;
+  }
+
   .cn-coach-bar__bubble {
-    height: 132px;
+    height: auto;
+    min-height: 72px;
+    max-height: 78px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .cn-coach-bar__bubble.is-expanded {
+    max-height: none;
+    height: auto;
+  }
+
+  .cn-coach-bar__bubble::before {
+    top: 14px;
+    left: -6px;
+    width: 10px;
+    height: 10px;
+  }
+
+  .cn-coach-bar__bubble-head {
+    margin-bottom: 2px;
+    gap: 4px;
+  }
+
+  .cn-coach-bar__identity {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .cn-coach-bar__name {
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .cn-coach-bar__state-pill {
+    padding: 1px 6px;
+    font-size: 0.62rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .cn-coach-bar__speak-btn {
+    min-width: 32px;
+    min-height: 32px;
+    margin: -4px -4px -4px 0;
+    font-size: 0.85rem;
+  }
+
+  .cn-coach-bar__message {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 0.78rem;
+    line-height: 1.32;
+  }
+
+  .cn-coach-bar__bubble.is-expanded .cn-coach-bar__message {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
   }
 }
 

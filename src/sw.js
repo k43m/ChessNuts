@@ -6,12 +6,14 @@
  * - install: pre-caches the app shell (HTML, manifest, JS/CSS modules,
  *   locale dictionaries, and mascot/stage/piece/icon PNGs).
  * - activate: deletes outdated `chessnuts-pwa-*` caches.
- * - fetch: same-origin GET requests are served cache-first with network
- *   fallback; cross-origin requests (e.g. Google Fonts) go to the network.
+ * - fetch: same-origin GET requests use instant-boot Stale-While-Revalidate
+ *   (return cached response immediately and refresh cache in background via
+ *   `event.waitUntil`, with clean offline navigation fallback); cross-origin
+ *   requests (e.g. Google Fonts) go to the network.
  */
 
 const CACHE_PREFIX = 'chessnuts-pwa-';
-const CACHE_NAME = 'chessnuts-pwa-v9';
+const CACHE_NAME = 'chessnuts-pwa-v11';
 
 const PRECACHE_URLS = [
   // App shell
@@ -35,9 +37,11 @@ const PRECACHE_URLS = [
   './drills/mistakeQueue.js',
   './drills/openingLineRunner.js',
   './gamification/progressionEngine.js',
+  './sync/gistSync.js',
   './data/mvpDrills.js',
   './data/openingLibrary.js',
   './data/capablancaStudies.js',
+  './data/tacticsPack.js',
 
   // Components (JS)
   './components/index.js',
@@ -144,47 +148,37 @@ self.addEventListener('fetch', (event) => {
   // Cross-origin requests (e.g. Google Fonts) are left to the network.
   if (url.origin !== self.location.origin) return;
 
-  const isAppShellCode =
-    request.mode === 'navigate' ||
-    url.pathname.endsWith('/') ||
-    /\.(html|js|css|json|webmanifest)$/i.test(url.pathname);
+  const isNavigate = request.mode === 'navigate';
+  const matchOptions = isNavigate ? { ignoreSearch: true } : undefined;
 
-  if (isAppShellCode) {
-    // Network-first for HTML/JS/CSS/JSON so local dev & updates appear immediately, falling back to cache offline.
-    event.respondWith(
-      fetch(request, { cache: 'no-cache' })
-        .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch((err) =>
-          caches.match(request, { ignoreSearch: request.mode === 'navigate' }).then((cached) => {
-            if (cached) return cached;
-            if (request.mode === 'navigate') {
-              return caches.match('./index.html').then((shell) => {
-                if (shell) return shell;
-                throw err;
-              });
-            }
-            throw err;
-          })
-        )
-    );
-    return;
-  }
+  const updatePromise = fetch(request).then((response) => {
+    if (response && response.ok && response.type === 'basic') {
+      const copy = response.clone();
+      return caches
+        .open(CACHE_NAME)
+        .then((cache) => cache.put(request, copy))
+        .then(() => response)
+        .catch(() => response);
+    }
+    return response;
+  });
+
+  // Stale-While-Revalidate: keep the worker alive for background cache refresh without failing offline.
+  event.waitUntil(updatePromise.catch(() => {}));
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response && response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+    caches.match(request, matchOptions).then((cached) => {
+      if (cached) {
+        return cached;
+      }
+      return updatePromise.catch((err) => {
+        if (isNavigate) {
+          return caches.match('./index.html').then((shell) => {
+            if (shell) return shell;
+            throw err;
+          });
         }
-        return response;
+        throw err;
       });
     })
   );

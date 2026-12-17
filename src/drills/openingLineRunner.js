@@ -74,7 +74,7 @@ export function createOpeningLineRunner({ opening, line, mode = 'drill' }) {
   const normalizedMode = normalizeLineMode(mode);
   const board = createBoardController({ fen: line.startFen });
   const initialPreFen = line.startFen;
-  const orientation = opening.side === 'black' ? 'black' : 'white';
+  const orientation = (line.orientation || opening.side) === 'black' ? 'black' : 'white';
   const steps = line.steps;
   const totalPlayerSteps = steps.filter((step) => step.actor === 'player').length;
 
@@ -489,6 +489,14 @@ export function createOpeningProgressStore({ storage = undefined } = {}) {
     };
   }
 
+  function reload() {
+    masteredByOpening = {};
+    completedNodesByOpening = {};
+    load();
+    notify();
+    return getSnapshot();
+  }
+
   function reset() {
     masteredByOpening = {};
     completedNodesByOpening = {};
@@ -506,6 +514,7 @@ export function createOpeningProgressStore({ storage = undefined } = {}) {
     getMasteryMap,
     getSnapshot,
     subscribe,
+    reload,
     reset,
   });
 }

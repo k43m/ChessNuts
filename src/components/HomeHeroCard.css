@@ -403,6 +403,135 @@
   line-height: 1;
 }
 
+/* ---- Resume Last Course 1-Thumb Pill ---- */
+.cn-home__resume-course {
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 12px;
+  border-radius: var(--cn-radius-lg);
+  border: 1.5px solid var(--cn-border-teal);
+  background: linear-gradient(135deg, var(--cn-bg-surface-teal) 0%, var(--cn-bg-surface) 78%);
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-body);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  box-shadow: var(--cn-shadow-card);
+  cursor: pointer;
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-home__resume-course {
+  background: linear-gradient(135deg, var(--cn-teal-50, #edf9f9) 0%, #ffffff 78%);
+}
+
+.cn-home__resume-course:hover {
+  border-color: var(--cn-teal-400);
+  filter: brightness(1.04);
+}
+
+.cn-home__resume-course:active {
+  transform: scale(0.985);
+}
+
+.cn-home__resume-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--cn-radius-md);
+  background: rgba(15, 52, 54, 0.45);
+  border: 1px solid var(--cn-border-teal);
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .cn-home__resume-icon {
+  background: var(--cn-teal-100);
+}
+
+.cn-home__resume-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cn-home__resume-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cn-home__resume-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cn-text-teal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-home__resume-pct {
+  font-family: var(--cn-font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--cn-text-accent);
+  flex-shrink: 0;
+}
+
+.cn-home__resume-title {
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cn-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-home__resume-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.cn-home__resume-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cn-teal-400), var(--cn-acorn-400));
+  transition: width var(--cn-dur-normal) var(--cn-ease-standard);
+}
+
+.cn-home__resume-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-action-teal-bg);
+  color: var(--cn-action-teal-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* ---- Daily Nut-Quests Strip ---- */
 .cn-home__quests {
   display: flex;
@@ -611,6 +740,7 @@
   }
 
   .cn-daily-cta__btn:active,
+  .cn-home__resume-course:active,
   .cn-home__quest-claim-btn:active,
   .cn-home__quick-card:hover,
   .cn-home__quick-card:active,

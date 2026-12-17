@@ -24,6 +24,7 @@ import {
 import { createMistakeQueue } from './drills/mistakeQueue.js';
 import {
   SHOP_ITEMS,
+  STREAK_MILESTONES,
   createProgressionEngine,
   getStageForXp,
   toLocalDateKey,
@@ -43,10 +44,12 @@ import {
   getOpeningCourse,
 } from './data/openingLibrary.js';
 import { CAPABLANCA_COURSE_OPENING } from './data/capablancaStudies.js';
+import { TACTICS_CALCULATION_COURSE } from './data/tacticsPack.js';
 import {
   createOpeningLineRunner,
   createOpeningProgressStore,
 } from './drills/openingLineRunner.js';
+import { createGistSyncClient } from './sync/gistSync.js';
 import { applyThemeToDocument } from './theme/theme.js';
 import * as Components from './components/index.js';
 
@@ -54,12 +57,54 @@ const QUEST_ICONS = Object.freeze({
   pins_puzzles: '🎯',
   blunder_reflex: '⚡',
   opening_survival: '📖',
+  endgame_finish: '♟️',
+  review_revenge: '🔁',
+  cct_master: '🔍',
+  clean_streak_3: '🔥',
+  opening_chapter: '📚',
+  capablanca_clinic: '👑',
+  black_side_warrior: '♚',
+  calculation_spark: '💡',
+  daily_complete: '🏆',
 });
+
+function isTrainCourseId(courseId) {
+  return courseId === CAPABLANCA_COURSE_OPENING.id || courseId === TACTICS_CALCULATION_COURSE.id;
+}
 
 const BOARD_THEME_SHOP_MAP = Object.freeze({
   board_oak_wood: 'oakWood',
   board_teal_club: 'tealClub',
 });
+
+const RECENT_DRILLS_STORAGE_KEY = 'chessnuts_recent_drills';
+const RECENT_DRILLS_MAX = 20;
+const BACKUP_KNOWN_KEYS = Object.freeze([
+  'chessnuts_profile',
+  'chessnuts_theme_mode',
+  'chessnuts_board_theme',
+  'chessnuts_migration_v1',
+  'chessnuts_opening_history',
+  'chessnuts_sync_config',
+  'chessnuts_voice_settings',
+  'chessnuts_locale',
+  'chessnuts_progression',
+  'chessnuts_mistake_queue',
+  'chessnuts_opening_progress',
+  'chessnuts_recent_drills',
+]);
+
+function resolveAppStorage(storageOption) {
+  if (storageOption !== undefined) return storageOption;
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis.localStorage) {
+      return globalThis.localStorage;
+    }
+  } catch {
+    // Ignore storage access errors in restricted privacy contexts.
+  }
+  return null;
+}
 
 function mapArrowsForBoard(arrows = []) {
   return arrows.map((arrow) => ({
@@ -152,9 +197,205 @@ export function createChessNutsApp({
   const progressionEngine = createProgressionEngine({ storage, now });
   const mistakeQueue = createMistakeQueue({ storage, now });
   const openingProgressStore = createOpeningProgressStore({ storage });
+  let applyingRemoteSync = false;
+  const gistSync = createGistSyncClient({
+    storage,
+    fetchFn: resolvedFetch,
+    now,
+    onMerged: () => {
+      applyingRemoteSync = true;
+      try {
+        profileStore.reload();
+        progressionEngine.reload();
+        mistakeQueue.reload();
+        openingProgressStore.reload();
+        syncTheme();
+      } finally {
+        applyingRemoteSync = false;
+      }
+      if (mounted) {
+        render();
+      }
+    },
+  });
 
   const resolvedAssetBase = normalizeUrlBase(assetBasePath);
   const resolvedLocaleBase = normalizeUrlBase(localeBasePath);
+
+  const resolvedStorage = resolveAppStorage(storage);
+
+  function loadRecentDrillIds() {
+    if (!resolvedStorage || typeof resolvedStorage.getItem !== 'function') {
+      return [];
+    }
+    try {
+      const raw = resolvedStorage.getItem(RECENT_DRILLS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((id) => typeof id === 'string' && id.trim().length > 0)
+        .slice(-RECENT_DRILLS_MAX);
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecentDrillIds(ids) {
+    const capped = Array.isArray(ids)
+      ? ids.filter((id) => typeof id === 'string' && id.trim().length > 0).slice(-RECENT_DRILLS_MAX)
+      : [];
+    if (!resolvedStorage || typeof resolvedStorage.setItem !== 'function') {
+      return capped;
+    }
+    try {
+      resolvedStorage.setItem(RECENT_DRILLS_STORAGE_KEY, JSON.stringify(capped));
+    } catch {
+      // Ignore storage write quota errors.
+    }
+    return capped;
+  }
+
+  function triggerHaptic(pattern) {
+    try {
+      if (!profileStore.getState().settings.sfxEnabled) return false;
+      if (nav && typeof nav.vibrate === 'function') {
+        return Boolean(nav.vibrate(pattern));
+      }
+    } catch {
+      // Ignore unsupported or restricted vibration APIs.
+    }
+    return false;
+  }
+
+  function collectChessNutsStorageData() {
+    const data = {};
+    if (!resolvedStorage || typeof resolvedStorage.getItem !== 'function') {
+      return data;
+    }
+    const keys = new Set();
+    try {
+      if (typeof resolvedStorage.length === 'number' && typeof resolvedStorage.key === 'function') {
+        for (let i = 0; i < resolvedStorage.length; i += 1) {
+          const k = resolvedStorage.key(i);
+          if (typeof k === 'string' && k.startsWith('chessnuts_')) {
+            keys.add(k);
+          }
+        }
+      }
+    } catch {
+      // Fall back to known keys below.
+    }
+    for (const knownKey of BACKUP_KNOWN_KEYS) {
+      keys.add(knownKey);
+    }
+    for (const k of keys) {
+      try {
+        const val = resolvedStorage.getItem(k);
+        if (val !== null && val !== undefined) {
+          data[k] = String(val);
+        }
+      } catch {
+        // Ignore individual key read errors.
+      }
+    }
+    return data;
+  }
+
+  function exportBackupJson() {
+    const nowRaw = now();
+    const exportedAt = (nowRaw instanceof Date ? nowRaw : new Date(nowRaw)).toISOString();
+    const payload = {
+      app: 'ChessNuts',
+      version: 1,
+      exportedAt,
+      data: collectChessNutsStorageData(),
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  function downloadBackupFile(jsonText) {
+    if (!doc || !win || typeof Blob === 'undefined' || !win.URL || typeof win.URL.createObjectURL !== 'function') {
+      return false;
+    }
+    try {
+      const dateStr = toLocalDateKey(now());
+      const blob = new Blob([jsonText], { type: 'application/json' });
+      const url = win.URL.createObjectURL(blob);
+      const a = doc.createElement('a');
+      a.href = url;
+      a.download = `chessnuts-backup-${dateStr}.json`;
+      if (doc.body) {
+        doc.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        a.click();
+      }
+      if (typeof win.URL.revokeObjectURL === 'function') {
+        win.URL.revokeObjectURL(url);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function importBackupJson(rawText) {
+    if (!resolvedStorage || typeof resolvedStorage.setItem !== 'function') {
+      return { ok: false, error: 'no_storage', restoredKeys: [] };
+    }
+    let parsed;
+    try {
+      parsed = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
+    } catch {
+      return { ok: false, error: 'invalid_json', restoredKeys: [] };
+    }
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      parsed.app !== 'ChessNuts' ||
+      !parsed.data ||
+      typeof parsed.data !== 'object' ||
+      Array.isArray(parsed.data)
+    ) {
+      return { ok: false, error: 'invalid_backup_format', restoredKeys: [] };
+    }
+
+    const restoredKeys = [];
+    for (const [key, value] of Object.entries(parsed.data)) {
+      if (typeof key !== 'string' || !key.startsWith('chessnuts_')) continue;
+      if (value === null || value === undefined) continue;
+      try {
+        resolvedStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+        restoredKeys.push(key);
+      } catch {
+        // Ignore individual storage write failures.
+      }
+    }
+
+    applyingRemoteSync = true;
+    try {
+      profileStore.reload();
+      progressionEngine.reload();
+      mistakeQueue.reload();
+      openingProgressStore.reload();
+      recentDrillIds = loadRecentDrillIds();
+      const restoredLocale = resolvedStorage.getItem('chessnuts_locale');
+      if (restoredLocale === 'en' || restoredLocale === 'fr') {
+        i18n.setLocale(restoredLocale, { persist: false });
+      }
+      sfxEngine.setEnabled(profileStore.getState().settings.sfxEnabled);
+      syncTheme();
+    } finally {
+      applyingRemoteSync = false;
+    }
+
+    if (mounted) {
+      render();
+    }
+    return { ok: true, restoredKeys };
+  }
 
   // Runtime UI state
   let mounted = false;
@@ -163,7 +404,8 @@ export function createChessNutsApp({
   let dailyCompletedToday = false;
   let openingSideFilter = 'all';
   let activeCourseOpeningId = null;
-  let recentDrillIds = [];
+  let recentDrillIds = loadRecentDrillIds();
+  let pendingSwReload = false;
   let lastReactionIndex = { blunder: -1, brilliant: -1, thinking: -1 };
   let activeSession = null;
   let activeOpeningSession = null;
@@ -512,6 +754,23 @@ export function createChessNutsApp({
     }
   }
 
+  function recordSessionProgressRewards(targetSession, rewardResult) {
+    if (!targetSession || !rewardResult || typeof rewardResult !== 'object') return;
+    if (Array.isArray(rewardResult.newlyUnlockedAchievements)) {
+      if (!Array.isArray(targetSession.unlockedBadges)) {
+        targetSession.unlockedBadges = [];
+      }
+      for (const id of rewardResult.newlyUnlockedAchievements) {
+        if (typeof id === 'string' && !targetSession.unlockedBadges.includes(id)) {
+          targetSession.unlockedBadges.push(id);
+        }
+      }
+    }
+    if (rewardResult.streakMilestone) {
+      targetSession.streakMilestone = rewardResult.streakMilestone;
+    }
+  }
+
   function startSessionWithRunner(runner, { isDailyWorkout = false } = {}) {
     clearTimers();
     const progBefore = progressionEngine.getState();
@@ -522,6 +781,8 @@ export function createChessNutsApp({
       stageBefore: progBefore.stage.id,
       sessionNutsEarned: 0,
       openingCompletedInSession: false,
+      unlockedBadges: [],
+      streakMilestone: null,
       stepRuntime: null,
     };
     initStepRuntime();
@@ -547,7 +808,7 @@ export function createChessNutsApp({
       .items.filter((item) => !item.fromMistakeQueue && item.id)
       .map((item) => item.id);
     if (pickedIds.length > 0) {
-      recentDrillIds = [...recentDrillIds, ...pickedIds].slice(-18);
+      recentDrillIds = saveRecentDrillIds([...recentDrillIds, ...pickedIds]);
     }
     startSessionWithRunner(runner, { isDailyWorkout: true });
   }
@@ -556,7 +817,60 @@ export function createChessNutsApp({
     if (openingId === CAPABLANCA_COURSE_OPENING.id) {
       return CAPABLANCA_COURSE_OPENING;
     }
+    if (openingId === TACTICS_CALCULATION_COURSE.id) {
+      return TACTICS_CALCULATION_COURSE;
+    }
     return getOpeningById(openingId);
+  }
+
+  function resolveLastCourse(courseId) {
+    if (!courseId) return null;
+    const opening = resolveCourseOpeningById(courseId);
+    if (!opening) return null;
+    const course = getOpeningCourse(opening);
+    const completedSet = new Set(openingProgressStore.getCompletedNodes(opening.id));
+    let totalNodes = 0;
+    let completedNodes = 0;
+    for (const ch of course?.chapters || []) {
+      for (const st of ch?.studies || []) {
+        for (const n of st?.nodes || []) {
+          if (n && n.id) {
+            totalNodes += 1;
+            if (completedSet.has(n.id)) completedNodes += 1;
+          }
+        }
+      }
+    }
+    const progressPct = totalNodes > 0 ? Math.round((completedNodes / totalNodes) * 100) : 0;
+    return {
+      id: opening.id,
+      titleKey: opening.titleKey,
+      progressPct,
+    };
+  }
+
+  function handleSwUpdateReady() {
+    if (activeSession || activeOpeningSession) {
+      pendingSwReload = true;
+      return { deferred: true };
+    }
+    if (win && win.location && typeof win.location.reload === 'function') {
+      pendingSwReload = false;
+      win.location.reload();
+      return { deferred: false, reloaded: true };
+    }
+    return { deferred: false, reloaded: false };
+  }
+
+  function flushPendingSwReloadIfIdle() {
+    if (!pendingSwReload) return false;
+    if (activeSession || activeOpeningSession || activeVictoryModal) return false;
+    pendingSwReload = false;
+    if (win && win.location && typeof win.location.reload === 'function') {
+      win.location.reload();
+      return true;
+    }
+    return false;
   }
 
   function resolveCourseLineById(openingId, lineId) {
@@ -564,15 +878,20 @@ export function createChessNutsApp({
       const line = CAPABLANCA_COURSE_OPENING.lines.find((item) => item.id === lineId) || null;
       return line ? { opening: CAPABLANCA_COURSE_OPENING, line } : null;
     }
+    if (openingId === TACTICS_CALCULATION_COURSE.id) {
+      const line = TACTICS_CALCULATION_COURSE.lines.find((item) => item.id === lineId) || null;
+      return line ? { opening: TACTICS_CALCULATION_COURSE, line } : null;
+    }
     return getLineById(openingId, lineId);
   }
 
   function startTrackSession(trackId) {
-    if (trackId === CAPABLANCA_COURSE_OPENING.id) {
+    if (isTrainCourseId(trackId)) {
       clearTimers();
       activeSession = null;
       activeOpeningSession = null;
-      activeCourseOpeningId = CAPABLANCA_COURSE_OPENING.id;
+      activeCourseOpeningId = trackId;
+      profileStore.setLastCourseId(trackId);
       profileStore.setActiveTab('train');
       render();
       return;
@@ -634,6 +953,7 @@ export function createChessNutsApp({
     if (!opening || !Array.isArray(opening.lines) || opening.lines.length === 0) {
       return null;
     }
+    profileStore.setLastCourseId(opening.id);
     let line = null;
     if (lineId) {
       line = resolveCourseLineById(openingId, lineId)?.line || null;
@@ -664,6 +984,8 @@ export function createChessNutsApp({
       xpBefore: progBefore.xp,
       stageBefore: progBefore.stage.id,
       sessionNutsEarned: 0,
+      unlockedBadges: [],
+      streakMilestone: null,
       selectedSquare: null,
       legalTargets: [],
       arrows: [],
@@ -744,9 +1066,13 @@ export function createChessNutsApp({
       openingChapterCompleted: true,
       piecesSaved: 0,
       bonusNuts: chestBonusNuts,
+      courseId: completed.opening.id,
     });
+    recordSessionProgressRewards(completed, sessionReward);
 
-    const totalNutsShown = completed.sessionNutsEarned + sessionReward.nutsDelta;
+    const milestoneBonusNuts = completed.streakMilestone ? completed.streakMilestone.rewardNuts : 0;
+    const totalNutsShown =
+      completed.sessionNutsEarned + sessionReward.nutsDelta + milestoneBonusNuts;
     const progAfter = sessionReward.state;
     const stageBeforeObj = getStageForXp(completed.xpBefore);
     const stageAfterObj = progAfter.stage;
@@ -757,6 +1083,7 @@ export function createChessNutsApp({
     } else {
       sfxEngine.playSessionComplete();
     }
+    triggerHaptic([20, 30, 45]);
 
     const firstClaimable = progAfter.quests.find((q) => q.claimable) || null;
     const openingIdForBonus = completed.opening.id;
@@ -798,8 +1125,9 @@ export function createChessNutsApp({
       openingIdForBonus,
       nextCourseNode,
       returnToOpeningCourseId: completed.opening.id,
-      returnToTab:
-        completed.opening.id === CAPABLANCA_COURSE_OPENING.id ? 'train' : 'openings',
+      returnToTab: isTrainCourseId(completed.opening.id) ? 'train' : 'openings',
+      unlockedBadges: Array.isArray(completed.unlockedBadges) ? [...completed.unlockedBadges] : [],
+      streakMilestone: completed.streakMilestone || null,
       claimableQuest: firstClaimable
         ? {
             id: firstClaimable.id,
@@ -827,8 +1155,16 @@ export function createChessNutsApp({
       openingChapterCompleted: Boolean(completedSession && completedSession.openingCompletedInSession),
       piecesSaved: 0, // Individual steps already credited piecesSaved into Blunder Jar
     });
+    recordSessionProgressRewards(completedSession, sessionReward);
 
-    const totalNutsShown = (completedSession ? completedSession.sessionNutsEarned : 0) + sessionReward.nutsDelta;
+    const milestoneBonusNuts =
+      completedSession && completedSession.streakMilestone
+        ? completedSession.streakMilestone.rewardNuts
+        : 0;
+    const totalNutsShown =
+      (completedSession ? completedSession.sessionNutsEarned : 0) +
+      sessionReward.nutsDelta +
+      milestoneBonusNuts;
     const progAfter = sessionReward.state;
     const xpBefore = completedSession ? completedSession.xpBefore : sessionReward.xpBefore;
     const stageBeforeId = completedSession ? completedSession.stageBefore : sessionReward.stageBefore.id;
@@ -841,6 +1177,7 @@ export function createChessNutsApp({
     } else {
       sfxEngine.playSessionComplete();
     }
+    triggerHaptic([20, 30, 45]);
 
     const firstClaimable = progAfter.quests.find((q) => q.claimable) || null;
 
@@ -856,6 +1193,11 @@ export function createChessNutsApp({
       xpNextStage: stageAfterObj.nextXp || Math.max(stageAfterObj.minXp + 1, progAfter.xp),
       stageBefore: stageBeforeId,
       stageAfter: stageAfterObj.id,
+      unlockedBadges:
+        completedSession && Array.isArray(completedSession.unlockedBadges)
+          ? [...completedSession.unlockedBadges]
+          : [],
+      streakMilestone: completedSession ? completedSession.streakMilestone || null : null,
       claimableQuest: firstClaimable
         ? {
             id: firstClaimable.id,
@@ -899,6 +1241,15 @@ export function createChessNutsApp({
       sfxEnabled: profile.settings.sfxEnabled,
       voiceEnabled: profile.settings.voiceEnabled,
       unlockAll,
+      syncConfig: gistSync.getConfig(),
+      syncStatus: gistSync.getStatus(),
+      onSyncConfigChange: (partial) => {
+        gistSync.updateConfig(partial);
+        renderSettingsDrawer();
+      },
+      onSyncNow: () => {
+        gistSync.syncNow().catch(() => {});
+      },
       onClose: () => {
         settingsOpen = false;
         renderSettingsDrawer();
@@ -934,6 +1285,12 @@ export function createChessNutsApp({
         unlockAll = Boolean(enabled);
         renderSettingsDrawer();
       },
+      onExportBackup: () => {
+        const json = exportBackupJson();
+        downloadBackupFile(json);
+        return json;
+      },
+      onImportBackup: (rawText) => importBackupJson(rawText),
     };
 
     if (!settingsDrawerComponent) {
@@ -1037,8 +1394,8 @@ export function createChessNutsApp({
       onTabChange: (tabId) => {
         clearPendingAnimations();
         if (
-          (tabId !== 'openings' && activeCourseOpeningId !== CAPABLANCA_COURSE_OPENING.id) ||
-          (tabId !== 'train' && activeCourseOpeningId === CAPABLANCA_COURSE_OPENING.id)
+          (tabId !== 'openings' && !isTrainCourseId(activeCourseOpeningId)) ||
+          (tabId !== 'train' && isTrainCourseId(activeCourseOpeningId))
         ) {
           activeCourseOpeningId = null;
         }
@@ -1080,6 +1437,48 @@ export function createChessNutsApp({
       },
     });
     currentMainComponents.push(onboarding);
+  }
+
+  function computeContextualCoachGreeting(prog, profile) {
+    const translateIfPresent = (key, params) => {
+      const val = i18n.t(key, params);
+      return val && val !== key ? val : null;
+    };
+
+    const dueCount = mistakeQueue.getDueItems().length;
+    if (dueCount > 0) {
+      const msg = translateIfPresent('home.contextual.review_due', { count: dueCount });
+      if (msg) return msg;
+    }
+
+    const nextMilestone = STREAK_MILESTONES.find(
+      (m) =>
+        m.days === prog.streakCurrent + 1 &&
+        !(prog.claimedStreakMilestones || []).includes(m.days)
+    );
+    if (nextMilestone) {
+      const msg = translateIfPresent('home.contextual.milestone_soon', {
+        days: nextMilestone.days,
+        reward: nextMilestone.rewardNuts,
+      });
+      if (msg) return msg;
+    }
+
+    if (prog.streakCurrent >= 3) {
+      const msg = translateIfPresent('home.contextual.streak_hot', { count: prog.streakCurrent });
+      if (msg) return msg;
+    }
+
+    const lastCourse = resolveLastCourse(profile.lastCourseId);
+    if (lastCourse && lastCourse.progressPct < 100) {
+      const msg = translateIfPresent('home.contextual.course_progress', {
+        course: i18n.t(lastCourse.titleKey),
+        pct: lastCourse.progressPct,
+      });
+      if (msg) return msg;
+    }
+
+    return null;
   }
 
   function renderTodayView() {
@@ -1128,7 +1527,9 @@ export function createChessNutsApp({
       equippedFrame: prog.equippedFrame,
       dailyTargetMinutes: profile.dailyTargetMinutes,
       dailyCompleted: dailyCompletedToday,
+      coachGreeting: computeContextualCoachGreeting(prog, profile),
       quests: mapQuestsForHome(prog.quests),
+      lastCourse: resolveLastCourse(profile.lastCourseId),
       assetBasePath: resolvedAssetBase,
       onOpenSettings: () => {
         settingsOpen = true;
@@ -1137,6 +1538,18 @@ export function createChessNutsApp({
       onStartSession: () => {
         sfxEngine.unlock();
         startDailyWorkout();
+      },
+      onResumeCourse: (courseId) => {
+        const targetId = courseId || profileStore.getState().lastCourseId;
+        if (!targetId) return;
+        sfxEngine.unlock();
+        clearTimers();
+        activeSession = null;
+        activeOpeningSession = null;
+        activeCourseOpeningId = targetId;
+        profileStore.setLastCourseId(targetId);
+        profileStore.setActiveTab(isTrainCourseId(targetId) ? 'train' : 'openings');
+        render();
       },
       onClaimQuest: (questId) => {
         const res = progressionEngine.claimQuest(questId);
@@ -1162,10 +1575,10 @@ export function createChessNutsApp({
     const profile = profileStore.getState();
 
     if (
-      activeCourseOpeningId === CAPABLANCA_COURSE_OPENING.id &&
+      isTrainCourseId(activeCourseOpeningId) &&
       typeof Components.createOpeningCourseView === 'function'
     ) {
-      const opening = CAPABLANCA_COURSE_OPENING;
+      const opening = resolveCourseOpeningById(activeCourseOpeningId);
       const course = getOpeningCourse(opening);
       const completedNodeIds = openingProgressStore.getCompletedNodes(opening.id);
       const courseView = Components.createOpeningCourseView({
@@ -1200,6 +1613,7 @@ export function createChessNutsApp({
           }).length,
           skills_lab: getDrillsByTrack('skills_lab').length,
           capablanca_classics: CAPABLANCA_COURSE_OPENING.lines.length,
+          tactics_calc: TACTICS_CALCULATION_COURSE.lines.length,
         },
         onOpeningTierChange: (tier) => {
           profileStore.setOpeningTier(tier);
@@ -1207,8 +1621,9 @@ export function createChessNutsApp({
         },
         onSelectTrack: (trackId) => {
           sfxEngine.unlock();
-          if (trackId === CAPABLANCA_COURSE_OPENING.id) {
-            activeCourseOpeningId = CAPABLANCA_COURSE_OPENING.id;
+          if (isTrainCourseId(trackId)) {
+            activeCourseOpeningId = trackId;
+            profileStore.setLastCourseId(trackId);
             render();
             return;
           }
@@ -1274,11 +1689,13 @@ export function createChessNutsApp({
         onPracticeOpening: (openingId) => {
           sfxEngine.unlock();
           activeCourseOpeningId = openingId;
+          profileStore.setLastCourseId(openingId);
           render();
         },
         onPracticeLine: (openingId, lineId) => {
           sfxEngine.unlock();
           activeCourseOpeningId = openingId;
+          profileStore.setLastCourseId(openingId);
           startOpeningLine(openingId, lineId, { mode: 'drill' });
         },
       });
@@ -1383,14 +1800,18 @@ export function createChessNutsApp({
         sfxEngine.playMove();
       }
       sfxEngine.playBrilliant();
+      triggerHaptic(18);
 
       const firstTry = !session.stepHadBlunder;
       const drillReward = progressionEngine.recordDrillReward({
         firstTry,
         mode: 'opening',
         piecesSaved: firstTry ? 1 : 0,
+        orientation: stateBefore.orientation,
+        courseId: session.opening.id,
       });
       session.sessionNutsEarned += drillReward.nutsDelta;
+      recordSessionProgressRewards(session, drillReward);
       session.stepHadBlunder = false;
       session.selectedSquare = null;
       session.legalTargets = [];
@@ -1499,6 +1920,7 @@ export function createChessNutsApp({
 
     // Blunder -> instant retry + green hint arrow + log to mistakeQueue
     sfxEngine.playBlunder();
+    triggerHaptic([24, 40, 32]);
     session.blunderCount += 1;
     session.stepHadBlunder = true;
 
@@ -1695,7 +2117,19 @@ export function createChessNutsApp({
         state: prog,
         shopItems: SHOP_ITEMS,
         achievements: prog.achievements,
+        blunderJarTarget: prog.blunderJarTarget,
+        blunderJarReward: prog.blunderJarReward,
+        blunderJarClaimable: prog.blunderJarClaimable,
+        blunderJarClaimedThisWeek: prog.blunderJarClaimedThisWeek,
         assetBasePath: resolvedAssetBase,
+        onClaimBlunderJar: () => {
+          const res = progressionEngine.claimBlunderJarReward();
+          if (res.ok) {
+            sfxEngine.playLevelUp();
+            triggerHaptic([20, 30, 45]);
+            render();
+          }
+        },
         onBuyItem: (itemId) => {
           const res = progressionEngine.buyItem(itemId);
           if (res.ok) {
@@ -2128,14 +2562,20 @@ export function createChessNutsApp({
 
     if (outcome.status === 'hit') {
       sfxEngine.playBrilliant();
-      const reward = progressionEngine.recordReflexHit({ reactionMs: outcome.reactionMs });
+      triggerHaptic(18);
+      const reward = progressionEngine.recordReflexHit({
+        reactionMs: outcome.reactionMs,
+        orientation: rt.drill.orientation || 'white',
+      });
       activeSession.sessionNutsEarned += reward.nutsDelta;
+      recordSessionProgressRewards(activeSession, reward);
 
       if (rt.step.fromMistakeQueue) {
         const rev = mistakeQueue.recordReviewOutcome(rt.drill.id, { cleanFirstTry: true });
         if (rev.mastered) {
           const masteryReward = progressionEngine.recordMistakeMastered({ piecesSaved: 0 });
           activeSession.sessionNutsEarned += masteryReward.nutsDelta;
+          recordSessionProgressRewards(activeSession, masteryReward);
         }
       }
 
@@ -2159,6 +2599,7 @@ export function createChessNutsApp({
       return;
     } else {
       sfxEngine.playBlunder();
+      triggerHaptic([24, 40, 32]);
       mistakeQueue.recordMistake({
         id: rt.drill.id,
         drillId: rt.drill.id,
@@ -2228,14 +2669,17 @@ export function createChessNutsApp({
       } else {
         sfxEngine.playMove();
       }
+      triggerHaptic(18);
 
       const drillReward = progressionEngine.recordDrillReward({
         firstTry: evaluation.firstTry,
         allCctScanned: evaluation.allScanned,
         mode: rt.drillType,
         piecesSaved: evaluation.firstTry ? 1 : 0,
+        orientation: rt.drill.orientation || 'white',
       });
       activeSession.sessionNutsEarned += drillReward.nutsDelta;
+      recordSessionProgressRewards(activeSession, drillReward);
       if (rt.drillType === 'opening') {
         activeSession.openingCompletedInSession = true;
       }
@@ -2247,6 +2691,7 @@ export function createChessNutsApp({
         if (rev.mastered) {
           const masteryReward = progressionEngine.recordMistakeMastered({ piecesSaved: 0 });
           activeSession.sessionNutsEarned += masteryReward.nutsDelta;
+          recordSessionProgressRewards(activeSession, masteryReward);
         }
       }
 
@@ -2291,6 +2736,7 @@ export function createChessNutsApp({
 
     // Blunder -> instant retry + danger/correction arrows + mistake already recorded via onMistake
     sfxEngine.playBlunder();
+    triggerHaptic([24, 40, 32]);
     if (rt.step.fromMistakeQueue) {
       mistakeQueue.recordReviewOutcome(rt.drill.id, { cleanFirstTry: false });
     }
@@ -2305,7 +2751,18 @@ export function createChessNutsApp({
     const targetBoard = activeSession.boardComponent || activeBoardComponent || boardComponent;
     if (targetBoard) {
       if (typeof targetBoard.animateBlunderMove === 'function') {
-        targetBoard.animateBlunderMove(from, to, { holdMs: 650 });
+        const threatArrow =
+          evaluation.refutationArrow ||
+          (evaluation.arrows || []).find(
+            (a) =>
+              (a.kind === 'threat' || a.kind === 'blunder') &&
+              (a.from !== from || a.to !== to)
+          ) ||
+          null;
+        const refutation = threatArrow
+          ? { from: threatArrow.from, to: threatArrow.to }
+          : null;
+        targetBoard.animateBlunderMove(from, to, { holdMs: 550, refutation });
       } else if (typeof targetBoard.triggerBlunderFeedback === 'function') {
         targetBoard.triggerBlunderFeedback(to);
       }
@@ -2313,6 +2770,7 @@ export function createChessNutsApp({
   }
 
   function render() {
+    if (flushPendingSwReloadIfIdle()) return;
     if (!mounted || !mainViewEl) return;
     syncTheme();
     destroyMainComponents();
@@ -2345,19 +2803,47 @@ export function createChessNutsApp({
     await loadDictionariesIfNeeded();
     syncTheme();
 
+    // Best-effort persistent storage request so Android/Chrome won't evict offline progress.
+    try {
+      if (nav && nav.storage && typeof nav.storage.persist === 'function') {
+        Promise.resolve(nav.storage.persist()).catch(() => {});
+      }
+    } catch {
+      // Ignore storage persistence errors.
+    }
+
     if (ensureShellLayers()) {
       mounted = true;
+      const triggerAutoSync = () => {
+        if (!applyingRemoteSync) {
+          gistSync.scheduleAutoSync();
+        }
+      };
       unsubscribers.push(
         i18n.onLocaleChange(() => {
           render();
+          triggerAutoSync();
         }),
+        profileStore.subscribe(triggerAutoSync),
+        progressionEngine.subscribe(triggerAutoSync),
+        openingProgressStore.subscribe(triggerAutoSync),
         mistakeQueue.subscribe(() => {
           if (bottomTabComponent) {
             bottomTabComponent.update({ reviewCount: mistakeQueue.getUnmasteredCount() });
           }
+          triggerAutoSync();
+        }),
+        gistSync.subscribe(() => {
+          if (settingsOpen) {
+            renderSettingsDrawer();
+          }
         })
       );
       render();
+    }
+
+    if (gistSync.isConfigured() && gistSync.getConfig().autoSync) {
+      gistSync.syncNow().catch(() => {});
     }
 
     return api;
@@ -2383,6 +2869,7 @@ export function createChessNutsApp({
       if (typeof unsub === 'function') unsub();
     }
     sfxEngine.dispose();
+    gistSync.dispose();
     mounted = false;
   }
 
@@ -2405,12 +2892,18 @@ export function createChessNutsApp({
     },
     getActiveSession: () => activeSession,
     getActiveOpeningSession: () => activeOpeningSession,
+    exportBackupJson,
+    importBackupJson,
+    triggerHaptic,
+    handleSwUpdateReady,
+    isPendingSwReload: () => pendingSwReload,
     i18n,
     profileStore,
     sfxEngine,
     progressionEngine,
     mistakeQueue,
     openingProgressStore,
+    gistSync,
   });
 
   return api;
@@ -2428,6 +2921,29 @@ export function registerServiceWorker(env = {}) {
     const loc = env.location ?? (typeof location !== 'undefined' ? location : null);
     if (!nav || !nav.serviceWorker || typeof nav.serviceWorker.register !== 'function') return null;
     if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return null;
+
+    if (
+      typeof nav.serviceWorker.addEventListener === 'function' &&
+      (typeof env.onControllerChange === 'function' || typeof env.isSessionActive === 'function')
+    ) {
+      let swReloading = false;
+      const hadController = Boolean(nav.serviceWorker.controller);
+      nav.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || swReloading) return;
+        swReloading = true;
+        if (typeof env.onControllerChange === 'function') {
+          env.onControllerChange();
+          return;
+        }
+        if (typeof env.isSessionActive === 'function' && env.isSessionActive()) {
+          return;
+        }
+        if (loc && typeof loc.reload === 'function') {
+          loc.reload();
+        }
+      });
+    }
+
     return Promise.resolve(nav.serviceWorker.register('./sw.js'))
       .then((reg) => {
         if (reg && typeof reg.update === 'function') {
@@ -2447,24 +2963,11 @@ if (typeof document !== 'undefined') {
     const root = document.getElementById('cn-app-root');
     if (root && !root.dataset.cnBooted) {
       root.dataset.cnBooted = 'true';
-      if (
-        typeof navigator !== 'undefined' &&
-        navigator.serviceWorker &&
-        typeof navigator.serviceWorker.addEventListener === 'function'
-      ) {
-        let swReloading = false;
-        const hadController = Boolean(navigator.serviceWorker.controller);
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!hadController || swReloading) return;
-          swReloading = true;
-          if (typeof location !== 'undefined' && typeof location.reload === 'function') {
-            location.reload();
-          }
-        });
-      }
       const app = createChessNutsApp();
       app.start();
-      registerServiceWorker();
+      registerServiceWorker({
+        onControllerChange: () => app.handleSwUpdateReady(),
+      });
     }
   };
 

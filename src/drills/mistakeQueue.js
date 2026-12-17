@@ -2,8 +2,8 @@
  * ChessNuts Spaced-Repetition Mistake Review Queue (Spec 06)
  *
  * Automatically captures blunders and missed reflex targets across all modes
- * and schedules spaced-repetition reviews requiring 2 clean first-try solves
- * (`0 -> 1 (+1 day) -> 2 (mastered)`) before graduating.
+ * and schedules expanding spaced-repetition reviews requiring 3 clean first-try
+ * solves (`0 -> 1 (+1d) -> 2 (+3d) -> 3 (mastered, dueDate: null)`) before graduating.
  */
 
 import {
@@ -12,7 +12,8 @@ import {
 } from '../gamification/progressionEngine.js';
 
 export const MISTAKE_QUEUE_STORAGE_KEY = 'chessnuts_mistake_queue';
-export const MASTERY_CLEAN_STREAK_TARGET = 2;
+export const SRS_INTERVAL_DAYS = Object.freeze([1, 3, 7]);
+export const MASTERY_CLEAN_STREAK_TARGET = 3;
 
 function getGlobalStorage() {
   try {
@@ -263,13 +264,14 @@ export function createMistakeQueue({
   }
 
   /**
-   * Apply spaced-repetition mastery progression after reviewing a queued mistake.
+   * Apply expanding spaced-repetition mastery progression after reviewing a queued mistake.
    *
    * - `cleanFirstTry: true`:
    *   - `cleanStreak === 1`: schedules `dueDate = today + 1 day`, `mastered: false`
-   *   - `cleanStreak >= 2`: marks `mastered: true`
+   *   - `cleanStreak === 2`: schedules `dueDate = today + 3 days`, `mastered: false`
+   *   - `cleanStreak >= 3`: marks `mastered: true`, `dueDate: null`
    * - `cleanFirstTry: false`:
-   *   - resets `cleanStreak = 0`, increments `mistakeCount`, sets `dueDate = today`
+   *   - resets `cleanStreak = 0`, increments `mistakeCount`, sets `mastered: false`, `dueDate = today`
    *
    * @param {string} id
    * @param {{ cleanFirstTry?: boolean }} [outcome]
@@ -295,9 +297,12 @@ export function createMistakeQueue({
       entry.cleanStreak += 1;
       if (entry.cleanStreak >= MASTERY_CLEAN_STREAK_TARGET) {
         entry.mastered = true;
+        entry.dueDate = null;
       } else {
         entry.mastered = false;
-        entry.dueDate = addCalendarDays(today, 1);
+        const intervalIndex = Math.min(entry.cleanStreak - 1, SRS_INTERVAL_DAYS.length - 1);
+        const intervalDays = SRS_INTERVAL_DAYS[intervalIndex] || 1;
+        entry.dueDate = addCalendarDays(today, intervalDays);
       }
     } else {
       entry.cleanStreak = 0;
@@ -335,6 +340,15 @@ export function createMistakeQueue({
     notify();
   }
 
+  /**
+   * Reload mistake queue entries from storage (used after cloud sync merge).
+   */
+  function reload() {
+    entries = hydrateQueue(resolvedStorage);
+    notify();
+    return getAll();
+  }
+
   return Object.freeze({
     recordMistake,
     recordReviewOutcome,
@@ -344,6 +358,7 @@ export function createMistakeQueue({
     getAll,
     remove,
     clear,
+    reload,
     subscribe,
   });
 }
