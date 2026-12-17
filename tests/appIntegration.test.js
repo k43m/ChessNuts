@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v11 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v12 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v11'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v12'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -531,4 +531,52 @@ test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillI
 
   app.destroy();
   freshApp.destroy();
+});
+
+test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Opening Mix-Up Quiz', async () => {
+  const storage = createMemoryStorage();
+  const dictionaries = loadDictionaries();
+  const app = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage,
+    dictionaries,
+  });
+  await app.start();
+
+  // 1. Launch Sparring Arena via TrainHub trackId 'sparring_bot'
+  app.startTrackSession('sparring_bot');
+  const sparring = app.getActiveSparringSession();
+  assert.ok(sparring, 'sparring_bot track should start an activeSparringSession');
+  assert.equal(sparring.level, 'squirrel_1050');
+  assert.equal(sparring.playerSide, 'white');
+  assert.equal(sparring.moveCount, 0);
+
+  // 2. Make a legal opening move -> bot replies synchronously in headless mode
+  const initialFen = sparring.fen;
+  const moveRes = app.handleSparringPlayerMove({ from: 'e2', to: 'e4' });
+  assert.equal(moveRes.ok, true);
+  assert.equal(sparring.moveCount, 1);
+  assert.equal(sparring.history.length, 1);
+  assert.notEqual(sparring.fen, initialFen);
+
+  // 3. Takeback restores the exact player turn FEN cleanly
+  app.handleSparringTakeback();
+  assert.equal(sparring.fen, initialFen);
+  assert.equal(sparring.history.length, 0);
+  assert.equal(sparring.moveCount, 0);
+
+  // 4. Launch Blind Opening Mix-Up Quiz -> 6 opening drills with +35 bonusNuts
+  const blindSession = app.startBlindOpeningQuiz();
+  assert.ok(blindSession, 'startBlindOpeningQuiz should create an activeSession');
+  assert.equal(blindSession.bonusNuts, 35);
+  const blindState = blindSession.runner.getState();
+  assert.equal(blindState.totalCount, 6);
+  for (const item of blindState.items) {
+    assert.equal(item.type, 'opening');
+    assert.equal(item.payload.titleKey, 'openings.blind_quiz_mystery');
+  }
+
+  app.destroy();
 });

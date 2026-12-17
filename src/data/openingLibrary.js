@@ -1,10 +1,9 @@
 /**
- * ChessNuts Elo-Calibrated Opening Library (Spec 08 / V1.8 King's Indian Defense 5-Chapter Expansion)
+ * ChessNuts Elo-Calibrated Opening Library (Spec 08 / V2.0 Wave 3A — All 8 Openings 5-Chapter Mastery)
  *
- * 8 practical openings (4 `under_1000`, 4 `1000_to_1400`), 52 full-arc multi-move lines
- * (4 openings × 5 Chapters / 10 lines / 51 moves: Scotch Game, London System, Caro-Kann Defense,
- * King's Indian Defense; 4 other openings × 2 Chapters / 3 lines / 16 moves = 268 total interactive
- * player steps) verified against `src/chess/boardController.js`.
+ * 8 practical openings (4 `under_1000`, 4 `1000_to_1400`), 80 full-arc multi-move lines
+ * (ALL 8 openings × 5 Chapters / 10 lines / 51 moves = 408 total interactive player steps)
+ * verified against `src/chess/boardController.js`.
  * Zero hardcoded user-facing copy — all text resolves through i18n keys.
  */
 
@@ -65,20 +64,86 @@ export const OPENING_LIBRARY = Object.freeze([
     side: 'white',
     eloRange: '600–1000',
     eco: 'C50',
+    chapterTitleKeys: {
+      1: 'openings.course.chapters.italian_ch1',
+      2: 'openings.course.chapters.italian_ch2',
+      3: 'openings.course.chapters.italian_ch3',
+      4: 'openings.course.chapters.italian_ch4',
+      5: 'openings.course.chapters.italian_ch5',
+    },
     lines: [
-      createLine('italian_castle_safe', INITIAL_FEN, [
-        playerStep('italian_castle_safe', 1, ['e2e4'], []),
-        opponentStep('e7e5'),
-        playerStep('italian_castle_safe', 2, ['g1f3'], ['f1c4', 'b1c3']),
-        opponentStep('b8c6'),
-        playerStep('italian_castle_safe', 3, ['f1c4'], ['f1b5', 'b1c3']),
-        opponentStep('f8c5'),
-        playerStep('italian_castle_safe', 4, ['e1g1'], ['c2c3', 'd2d3']),
-        opponentStep('g8f6'),
-        playerStep('italian_castle_safe', 5, ['d2d3'], ['b1c3', 'f1e1']),
-        opponentStep('e8g8'),
-        playerStep('italian_castle_safe', 6, ['c2c3'], ['b1c3', 'c1g5']),
-      ]),
+      // Chapter 1: Classical Italian & the d4! Strike
+      createLine(
+        'italian_castle_safe',
+        INITIAL_FEN,
+        [
+          playerStep('italian_castle_safe', 1, ['e2e4'], []),
+          opponentStep('e7e5'),
+          playerStep('italian_castle_safe', 2, ['g1f3'], ['f1c4', 'b1c3']),
+          opponentStep('b8c6'),
+          playerStep('italian_castle_safe', 3, ['f1c4'], ['f1b5', 'b1c3']),
+          opponentStep('f8c5'),
+          playerStep('italian_castle_safe', 4, ['e1g1'], ['c2c3', 'd2d3']),
+          opponentStep('g8f6'),
+          playerStep('italian_castle_safe', 5, ['d2d3'], ['b1c3', 'f1e1']),
+          opponentStep('e8g8'),
+          playerStep('italian_castle_safe', 6, ['c2c3'], ['b1c3', 'c1g5']),
+        ],
+        1
+      ),
+      createLine(
+        'italian_giuoco_d4_break',
+        'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+        [
+          opponentStep('f8c5'),
+          playerStep('italian_giuoco_d4_break', 1, ['c2c3'], ['d2d3', 'e1g1']),
+          opponentStep('g8f6'),
+          playerStep('italian_giuoco_d4_break', 2, ['d2d4'], ['d2d3', 'e1g1']),
+          opponentStep('e5d4'),
+          playerStep('italian_giuoco_d4_break', 3, ['c3d4'], ['e4e5']),
+          opponentStep('c5b4'),
+          playerStep('italian_giuoco_d4_break', 4, ['c1d2'], ['b1c3', 'b1d2']),
+          opponentStep('b4d2'),
+          playerStep('italian_giuoco_d4_break', 5, ['b1d2'], ['d1d2']),
+        ],
+        1
+      ),
+      // Chapter 2: The Two Knights (3...Nf6)
+      createLine(
+        'italian_two_knights_d3',
+        'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+        [
+          opponentStep('g8f6'),
+          playerStep('italian_two_knights_d3', 1, ['d2d3'], ['f3g5', 'b1c3']),
+          opponentStep('f8c5'),
+          playerStep('italian_two_knights_d3', 2, ['c2c3'], ['e1g1', 'b1c3']),
+          opponentStep('d7d6'),
+          playerStep('italian_two_knights_d3', 3, ['e1g1'], ['b1d2', 'c4b3']),
+          opponentStep('e8g8'),
+          playerStep('italian_two_knights_d3', 4, ['f1e1'], ['b1d2', 'h2h3']),
+          opponentStep('a7a6'),
+          playerStep('italian_two_knights_d3', 5, ['c4b3'], ['b1d2', 'a2a4']),
+        ],
+        2
+      ),
+      createLine(
+        'italian_fried_liver_intro',
+        'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+        [
+          opponentStep('g8f6'),
+          playerStep('italian_fried_liver_intro', 1, ['f3g5'], ['d2d3', 'd2d4']),
+          opponentStep('d7d5'),
+          playerStep('italian_fried_liver_intro', 2, ['e4d5'], []),
+          opponentStep('c6a5'),
+          playerStep('italian_fried_liver_intro', 3, ['c4b5'], ['d2d3']),
+          opponentStep('c7c6'),
+          playerStep('italian_fried_liver_intro', 4, ['d5c6'], []),
+          opponentStep('b7c6'),
+          playerStep('italian_fried_liver_intro', 5, ['b5e2'], ['b5d3', 'd1f3']),
+        ],
+        2
+      ),
+      // Chapter 3: Punishing Early Traps & Queen Raids
       createLine(
         'italian_punish_damiano',
         'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
@@ -93,7 +158,8 @@ export const OPENING_LIBRARY = Object.freeze([
           playerStep('italian_punish_damiano', 4, ['e5h8'], []),
           opponentStep('e7e4'),
           playerStep('italian_punish_damiano', 5, ['f1e2'], ['e1d1']),
-        ]
+        ],
+        3
       ),
       createLine(
         'italian_vs_early_qh4',
@@ -110,7 +176,75 @@ export const OPENING_LIBRARY = Object.freeze([
           opponentStep('g8e7'),
           playerStep('italian_vs_early_qh4', 5, ['e1g1'], ['c1g5', 'c3d5']),
         ],
-        2
+        3
+      ),
+      // Chapter 4: Crushing Passive Defenses (2...d6 & 3...Be7)
+      createLine(
+        'italian_vs_philidor_d6',
+        'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+        [
+          opponentStep('d7d6'),
+          playerStep('italian_vs_philidor_d6', 1, ['d2d4'], ['f1c4', 'b1c3']),
+          opponentStep('e5d4'),
+          playerStep('italian_vs_philidor_d6', 2, ['f3d4'], ['d1d4']),
+          opponentStep('g8f6'),
+          playerStep('italian_vs_philidor_d6', 3, ['b1c3'], ['f2f3']),
+          opponentStep('f8e7'),
+          playerStep('italian_vs_philidor_d6', 4, ['f1c4'], ['f1e2', 'c1f4']),
+          opponentStep('e8g8'),
+          playerStep('italian_vs_philidor_d6', 5, ['e1g1'], ['c1f4', 'h2h3']),
+        ],
+        4
+      ),
+      createLine(
+        'italian_vs_hungarian_be7',
+        'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+        [
+          opponentStep('f8e7'),
+          playerStep('italian_vs_hungarian_be7', 1, ['d2d4'], ['e1g1', 'b1c3']),
+          opponentStep('e5d4'),
+          playerStep('italian_vs_hungarian_be7', 2, ['f3d4'], ['c2c3']),
+          opponentStep('g8f6'),
+          playerStep('italian_vs_hungarian_be7', 3, ['b1c3'], ['d4c6']),
+          opponentStep('e8g8'),
+          playerStep('italian_vs_hungarian_be7', 4, ['e1g1'], ['c1f4', 'h2h3']),
+          opponentStep('d7d6'),
+          playerStep('italian_vs_hungarian_be7', 5, ['c1f4'], ['f1e1', 'h2h3']),
+        ],
+        4
+      ),
+      // Chapter 5: Italian Plans & Endgames
+      createLine(
+        'italian_knight_maneuver',
+        'r1bq1rk1/bpp2ppp/p1np1n2/4p3/4P3/1BPP1N2/PP3PPP/RNBQR1K1 w - - 2 9',
+        [
+          playerStep('italian_knight_maneuver', 1, ['b1d2'], ['h2h3', 'c1e3']),
+          opponentStep('f8e8'),
+          playerStep('italian_knight_maneuver', 2, ['d2f1'], ['h2h3', 'd2c4']),
+          opponentStep('h7h6'),
+          playerStep('italian_knight_maneuver', 3, ['f1g3'], ['c1e3', 'h2h3']),
+          opponentStep('c8e6'),
+          playerStep('italian_knight_maneuver', 4, ['b3c2'], ['b3e6', 'h2h3']),
+          opponentStep('d8d7'),
+          playerStep('italian_knight_maneuver', 5, ['d3d4'], ['h2h3', 'c1e3']),
+        ],
+        5
+      ),
+      createLine(
+        'italian_endgame_f5_target',
+        '4rbk1/1pp2pp1/p2p3p/4p3/3PP3/2P2PNP/PP4P1/3R2K1 w - - 0 22',
+        [
+          playerStep('italian_endgame_f5_target', 1, ['g3f5'], ['g1f2', 'd4e5']),
+          opponentStep('g8h7'),
+          playerStep('italian_endgame_f5_target', 2, ['g1f2'], ['g1f1', 'd4e5']),
+          opponentStep('g7g6'),
+          playerStep('italian_endgame_f5_target', 3, ['f5e3'], ['f5g3']),
+          opponentStep('e5d4'),
+          playerStep('italian_endgame_f5_target', 4, ['c3d4'], ['d1d4']),
+          opponentStep('f8g7'),
+          playerStep('italian_endgame_f5_target', 5, ['e3d5'], ['f2e2', 'd1c1']),
+        ],
+        5
       ),
     ],
   }),
@@ -312,21 +446,52 @@ export const OPENING_LIBRARY = Object.freeze([
     side: 'black',
     eloRange: '600–1000',
     eco: 'C20',
+    chapterTitleKeys: {
+      1: 'openings.course.chapters.scholars_ch1',
+      2: 'openings.course.chapters.scholars_ch2',
+      3: 'openings.course.chapters.scholars_ch3',
+      4: 'openings.course.chapters.scholars_ch4',
+      5: 'openings.course.chapters.scholars_ch5',
+    },
     lines: [
-      createLine('scholars_three_move_shutdown', INITIAL_FEN, [
-        opponentStep('e2e4'),
-        playerStep('scholars_three_move_shutdown', 1, ['e7e5'], []),
-        opponentStep('d1h5'),
-        playerStep('scholars_three_move_shutdown', 2, ['b8c6'], ['d7d6', 'd8e7']),
-        opponentStep('f1c4'),
-        playerStep('scholars_three_move_shutdown', 3, ['g7g6'], ['d8e7', 'd8f6']),
-        opponentStep('h5f3'),
-        playerStep('scholars_three_move_shutdown', 4, ['g8f6'], ['d8f6', 'd8e7']),
-        opponentStep('g1e2'),
-        playerStep('scholars_three_move_shutdown', 5, ['f8g7'], ['d7d6', 'f8c5']),
-        opponentStep('e1g1'),
-        playerStep('scholars_three_move_shutdown', 6, ['e8g8'], ['d7d6']),
-      ]),
+      // Chapter 1: Shut Down 2.Qh5 & Punish Retreats
+      createLine(
+        'scholars_three_move_shutdown',
+        INITIAL_FEN,
+        [
+          opponentStep('e2e4'),
+          playerStep('scholars_three_move_shutdown', 1, ['e7e5'], []),
+          opponentStep('d1h5'),
+          playerStep('scholars_three_move_shutdown', 2, ['b8c6'], ['d7d6', 'd8e7']),
+          opponentStep('f1c4'),
+          playerStep('scholars_three_move_shutdown', 3, ['g7g6'], ['d8e7', 'd8f6']),
+          opponentStep('h5f3'),
+          playerStep('scholars_three_move_shutdown', 4, ['g8f6'], ['d8f6', 'd8e7']),
+          opponentStep('g1e2'),
+          playerStep('scholars_three_move_shutdown', 5, ['f8g7'], ['d7d6', 'f8c5']),
+          opponentStep('e1g1'),
+          playerStep('scholars_three_move_shutdown', 6, ['e8g8'], ['d7d6']),
+        ],
+        1
+      ),
+      createLine(
+        'scholars_qh5_retreat_punish',
+        'r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5',
+        [
+          opponentStep('f3b3'),
+          playerStep('scholars_qh5_retreat_punish', 1, ['c6d4'], []),
+          opponentStep('c4f7'),
+          playerStep('scholars_qh5_retreat_punish', 2, ['e8e7'], []),
+          opponentStep('b3c4'),
+          playerStep('scholars_qh5_retreat_punish', 3, ['b7b5'], []),
+          opponentStep('c4d3'),
+          playerStep('scholars_qh5_retreat_punish', 4, ['e7f7'], []),
+          opponentStep('c2c3'),
+          playerStep('scholars_qh5_retreat_punish', 5, ['d4e6'], ['d4c6']),
+        ],
+        1
+      ),
+      // Chapter 2: Defeating Bc4 + Qf3 Move Orders
       createLine(
         'scholars_kick_and_develop',
         'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2',
@@ -341,7 +506,8 @@ export const OPENING_LIBRARY = Object.freeze([
           playerStep('scholars_kick_and_develop', 4, ['d7d5'], ['f8c5', 'c7c6']),
           opponentStep('e4d5'),
           playerStep('scholars_kick_and_develop', 5, ['f6d5'], []),
-        ]
+        ],
+        2
       ),
       createLine(
         'scholars_vs_bc4_qf3',
@@ -360,6 +526,109 @@ export const OPENING_LIBRARY = Object.freeze([
         ],
         2
       ),
+      // Chapter 3: Greedy Queen Traps & Ng5 Tricks
+      createLine(
+        'scholars_trap_greedy_queen',
+        'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3',
+        [
+          opponentStep('h5e5'),
+          playerStep('scholars_trap_greedy_queen', 1, ['c6e5'], []),
+          opponentStep('d2d4'),
+          playerStep('scholars_trap_greedy_queen', 2, ['e5c6'], ['e5g6']),
+          opponentStep('g1f3'),
+          playerStep('scholars_trap_greedy_queen', 3, ['g8f6'], ['d7d5', 'f8b4']),
+          opponentStep('b1c3'),
+          playerStep('scholars_trap_greedy_queen', 4, ['f8b4'], ['f8e7', 'd7d5']),
+          opponentStep('f1d3'),
+          playerStep('scholars_trap_greedy_queen', 5, ['e8g8'], ['d7d5', 'd7d6']),
+        ],
+        3
+      ),
+      createLine(
+        'scholars_punish_ng5_trick',
+        'r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5',
+        [
+          opponentStep('g1h3'),
+          playerStep('scholars_punish_ng5_trick', 1, ['f8g7'], ['c6d4']),
+          opponentStep('h3g5'),
+          playerStep('scholars_punish_ng5_trick', 2, ['e8g8'], []),
+          opponentStep('d2d3'),
+          playerStep('scholars_punish_ng5_trick', 3, ['d7d5'], ['c6d4', 'h7h6']),
+          opponentStep('e4d5'),
+          playerStep('scholars_punish_ng5_trick', 4, ['c6d4'], []),
+          opponentStep('f3d1'),
+          playerStep('scholars_punish_ng5_trick', 5, ['f6d5'], ['b7b5', 'h7h6']),
+        ],
+        3
+      ),
+      // Chapter 4: Passive Qe2 & Early Qg4 Sidelines
+      createLine(
+        'scholars_vs_passive_qe2',
+        'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3',
+        [
+          opponentStep('h5e2'),
+          playerStep('scholars_vs_passive_qe2', 1, ['g8f6'], ['f8c5', 'd7d5']),
+          opponentStep('d2d3'),
+          playerStep('scholars_vs_passive_qe2', 2, ['d7d5'], ['f8c5', 'f8e7']),
+          opponentStep('e4d5'),
+          playerStep('scholars_vs_passive_qe2', 3, ['f6d5'], ['d8d5']),
+          opponentStep('g1f3'),
+          playerStep('scholars_vs_passive_qe2', 4, ['f8d6'], ['f8e7', 'c8g4']),
+          opponentStep('g2g3'),
+          playerStep('scholars_vs_passive_qe2', 5, ['e8g8'], ['c8g4', 'c8e6']),
+        ],
+        4
+      ),
+      createLine(
+        'scholars_vs_early_qg4',
+        'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2',
+        [
+          opponentStep('d1g4'),
+          playerStep('scholars_vs_early_qg4', 1, ['d7d5'], ['g8f6']),
+          opponentStep('g4e2'),
+          playerStep('scholars_vs_early_qg4', 2, ['d5e4'], ['g8f6', 'b8c6']),
+          opponentStep('e2e4'),
+          playerStep('scholars_vs_early_qg4', 3, ['b8c6'], ['f8d6', 'g8f6']),
+          opponentStep('g1f3'),
+          playerStep('scholars_vs_early_qg4', 4, ['g8f6'], ['f8d6']),
+          opponentStep('e4a4'),
+          playerStep('scholars_vs_early_qg4', 5, ['f8d6'], ['c8d7', 'f8e7']),
+        ],
+        4
+      ),
+      // Chapter 5: Anti-Scholar's Plans & Endgames
+      createLine(
+        'scholars_nd4_d5_crush',
+        'r1bq1rk1/ppp2pbp/2np1np1/4p3/2B1P3/2NP1Q1P/PPP1NPP1/R1B1K2R b KQ - 1 8',
+        [
+          playerStep('scholars_nd4_d5_crush', 1, ['c6d4'], ['c8e6', 'c6a5']),
+          opponentStep('e2d4'),
+          playerStep('scholars_nd4_d5_crush', 2, ['e5d4'], []),
+          opponentStep('c3e2'),
+          playerStep('scholars_nd4_d5_crush', 3, ['d6d5'], ['c7c5']),
+          opponentStep('e4d5'),
+          playerStep('scholars_nd4_d5_crush', 4, ['f8e8'], ['c7c6', 'b7b5']),
+          opponentStep('e1g1'),
+          playerStep('scholars_nd4_d5_crush', 5, ['c7c6'], ['c8f5', 'a7a6']),
+        ],
+        5
+      ),
+      createLine(
+        'scholars_endgame_lead',
+        '3r2k1/ppp2pbp/3p2p1/8/8/2NP2P1/1PP2P1P/4R1K1 b - - 0 18',
+        [
+          playerStep('scholars_endgame_lead', 1, ['g7c3'], ['g8f8', 'c7c6']),
+          opponentStep('b2c3'),
+          playerStep('scholars_endgame_lead', 2, ['g8f8'], ['d8e8', 'a7a5']),
+          opponentStep('g1g2'),
+          playerStep('scholars_endgame_lead', 3, ['d8e8'], ['a7a5', 'c7c6']),
+          opponentStep('e1e3'),
+          playerStep('scholars_endgame_lead', 4, ['e8e3'], ['a7a5', 'c7c6']),
+          opponentStep('f2e3'),
+          playerStep('scholars_endgame_lead', 5, ['f8e7'], ['a7a5', 'f8e8']),
+        ],
+        5
+      ),
     ],
   }),
 
@@ -369,7 +638,15 @@ export const OPENING_LIBRARY = Object.freeze([
     side: 'black',
     eloRange: '700–1000',
     eco: 'C57',
+    chapterTitleKeys: {
+      1: 'openings.course.chapters.friedliver_ch1',
+      2: 'openings.course.chapters.friedliver_ch2',
+      3: 'openings.course.chapters.friedliver_ch3',
+      4: 'openings.course.chapters.friedliver_ch4',
+      5: 'openings.course.chapters.friedliver_ch5',
+    },
     lines: [
+      // Chapter 1: The Polerio Counterattack (5...Na5!)
       createLine(
         'fried_liver_na5_counter',
         'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
@@ -384,22 +661,46 @@ export const OPENING_LIBRARY = Object.freeze([
           playerStep('fried_liver_na5_counter', 4, ['b7c6'], []),
           opponentStep('b5e2'),
           playerStep('fried_liver_na5_counter', 5, ['h7h6'], ['f8c5']),
-        ]
+        ],
+        1
       ),
-      createLine('fried_liver_italian_solid', INITIAL_FEN, [
-        opponentStep('e2e4'),
-        playerStep('fried_liver_italian_solid', 1, ['e7e5'], []),
-        opponentStep('g1f3'),
-        playerStep('fried_liver_italian_solid', 2, ['b8c6'], ['g8f6']),
-        opponentStep('f1c4'),
-        playerStep('fried_liver_italian_solid', 3, ['f8c5'], ['g8f6']),
-        opponentStep('d2d3'),
-        playerStep('fried_liver_italian_solid', 4, ['g8f6'], ['d7d6']),
-        opponentStep('b1c3'),
-        playerStep('fried_liver_italian_solid', 5, ['e8g8'], ['d7d6', 'a7a6']),
-        opponentStep('e1g1'),
-        playerStep('fried_liver_italian_solid', 6, ['d7d6'], ['a7a6', 'h7h6']),
-      ]),
+      createLine(
+        'fried_liver_polerio_e4',
+        'r1bqkb1r/p4pp1/2p2n1p/n3p1N1/8/8/PPPPBPPP/RNBQK2R w KQkq - 0 9',
+        [
+          opponentStep('g5f3'),
+          playerStep('fried_liver_polerio_e4', 1, ['e5e4'], ['f8d6']),
+          opponentStep('f3e5'),
+          playerStep('fried_liver_polerio_e4', 2, ['f8d6'], ['d8d4', 'f8c5']),
+          opponentStep('d2d4'),
+          playerStep('fried_liver_polerio_e4', 3, ['e8g8'], ['d8c7', 'e4d3']),
+          opponentStep('e1g1'),
+          playerStep('fried_liver_polerio_e4', 4, ['c6c5'], ['d8c7', 'c8e6']),
+          opponentStep('c2c3'),
+          playerStep('fried_liver_polerio_e4', 5, ['d8c7'], ['c8b7', 'c5d4']),
+        ],
+        1
+      ),
+      // Chapter 2: Solid Italian & Quiet d3 Setups
+      createLine(
+        'fried_liver_italian_solid',
+        INITIAL_FEN,
+        [
+          opponentStep('e2e4'),
+          playerStep('fried_liver_italian_solid', 1, ['e7e5'], []),
+          opponentStep('g1f3'),
+          playerStep('fried_liver_italian_solid', 2, ['b8c6'], ['g8f6']),
+          opponentStep('f1c4'),
+          playerStep('fried_liver_italian_solid', 3, ['f8c5'], ['g8f6']),
+          opponentStep('d2d3'),
+          playerStep('fried_liver_italian_solid', 4, ['g8f6'], ['d7d6']),
+          opponentStep('b1c3'),
+          playerStep('fried_liver_italian_solid', 5, ['e8g8'], ['d7d6', 'a7a6']),
+          opponentStep('e1g1'),
+          playerStep('fried_liver_italian_solid', 6, ['d7d6'], ['a7a6', 'h7h6']),
+        ],
+        2
+      ),
       createLine(
         'fried_liver_vs_quiet_d3',
         'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
@@ -416,6 +717,109 @@ export const OPENING_LIBRARY = Object.freeze([
           playerStep('fried_liver_vs_quiet_d3', 5, ['c8e6'], ['g7g5']),
         ],
         2
+      ),
+      // Chapter 3: Crushing 8.Qf3 & 5.Nxf7?! Bluffs
+      createLine(
+        'fried_liver_vs_bb5_bd7',
+        'r1bqkb1r/p4ppp/2p2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R w KQkq - 0 8',
+        [
+          opponentStep('d1f3'),
+          playerStep('fried_liver_vs_bb5_bd7', 1, ['c8d7'], ['a8b8', 'd8c7']),
+          opponentStep('b5e2'),
+          playerStep('fried_liver_vs_bb5_bd7', 2, ['h7h6'], ['f8e7', 'f8d6']),
+          opponentStep('g5e4'),
+          playerStep('fried_liver_vs_bb5_bd7', 3, ['f6e4'], ['f8e7']),
+          opponentStep('f3e4'),
+          playerStep('fried_liver_vs_bb5_bd7', 4, ['f8d6'], ['f8e7']),
+          opponentStep('e1g1'),
+          playerStep('fried_liver_vs_bb5_bd7', 5, ['e8g8'], ['f7f5']),
+        ],
+        3
+      ),
+      createLine(
+        'fried_liver_vs_nxf7_bluff',
+        'r1bqkb1r/ppp2ppp/2n2n2/3pp1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq d6 0 5',
+        [
+          opponentStep('g5f7'),
+          playerStep('fried_liver_vs_nxf7_bluff', 1, ['e8f7'], []),
+          opponentStep('e4d5'),
+          playerStep('fried_liver_vs_nxf7_bluff', 2, ['c6a5'], ['c6d4']),
+          opponentStep('c4e2'),
+          playerStep('fried_liver_vs_nxf7_bluff', 3, ['d8d5'], ['f6d5']),
+          opponentStep('e1g1'),
+          playerStep('fried_liver_vs_nxf7_bluff', 4, ['f8d6'], ['f8c5', 'f8e7']),
+          opponentStep('b1c3'),
+          playerStep('fried_liver_vs_nxf7_bluff', 5, ['d5e6'], ['d5c6', 'd5c5']),
+        ],
+        3
+      ),
+      // Chapter 4: Four Knights Fork Trick & Slow 4.c3
+      createLine(
+        'fried_liver_vs_four_knights',
+        'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+        [
+          opponentStep('b1c3'),
+          playerStep('fried_liver_vs_four_knights', 1, ['f6e4'], ['f8c5']),
+          opponentStep('c3e4'),
+          playerStep('fried_liver_vs_four_knights', 2, ['d7d5'], []),
+          opponentStep('c4d3'),
+          playerStep('fried_liver_vs_four_knights', 3, ['d5e4'], ['f7f5']),
+          opponentStep('d3e4'),
+          playerStep('fried_liver_vs_four_knights', 4, ['f8d6'], ['f8e7']),
+          opponentStep('e1g1'),
+          playerStep('fried_liver_vs_four_knights', 5, ['e8g8'], ['f7f5']),
+        ],
+        4
+      ),
+      createLine(
+        'fried_liver_vs_slow_c3',
+        'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+        [
+          opponentStep('c2c3'),
+          playerStep('fried_liver_vs_slow_c3', 1, ['f6e4'], ['f8e7', 'f8c5']),
+          opponentStep('d2d4'),
+          playerStep('fried_liver_vs_slow_c3', 2, ['d7d5'], ['e5d4']),
+          opponentStep('c4b5'),
+          playerStep('fried_liver_vs_slow_c3', 3, ['e5d4'], ['c8d7']),
+          opponentStep('f3d4'),
+          playerStep('fried_liver_vs_slow_c3', 4, ['c8d7'], ['f8c5']),
+          opponentStep('e1g1'),
+          playerStep('fried_liver_vs_slow_c3', 5, ['f8e7'], ['f8c5', 'c6d4']),
+        ],
+        4
+      ),
+      // Chapter 5: Polerio Attack & Endgame Activity
+      createLine(
+        'fried_liver_bishop_pair',
+        'r1b2rk1/p1q2pp1/2pb1n1p/n7/3Np3/3P3P/PPP1BPP1/RNBQ1RK1 b - - 0 13',
+        [
+          playerStep('fried_liver_bishop_pair', 1, ['c6c5'], ['f8d8', 'c8a6']),
+          opponentStep('d4b5'),
+          playerStep('fried_liver_bishop_pair', 2, ['d6h2'], ['c7e7']),
+          opponentStep('g1h1'),
+          playerStep('fried_liver_bishop_pair', 3, ['c7e5'], ['c7b8', 'c7e7']),
+          opponentStep('b5c3'),
+          playerStep('fried_liver_bishop_pair', 4, ['c8b7'], ['f8d8', 'e4d3']),
+          opponentStep('d3e4'),
+          playerStep('fried_liver_bishop_pair', 5, ['a8d8'], ['f8d8', 'f6e4']),
+        ],
+        5
+      ),
+      createLine(
+        'fried_liver_endgame_activity',
+        'r4rk1/pp3ppp/2p5/8/8/2P5/PP3PPP/R3R1K1 b - - 0 20',
+        [
+          playerStep('fried_liver_endgame_activity', 1, ['f8d8'], ['a8d8', 'f8e8']),
+          opponentStep('g1f1'),
+          playerStep('fried_liver_endgame_activity', 2, ['d8d2'], ['d8d7', 'g8f8']),
+          opponentStep('e1e2'),
+          playerStep('fried_liver_endgame_activity', 3, ['a8d8'], ['d2e2']),
+          opponentStep('e2d2'),
+          playerStep('fried_liver_endgame_activity', 4, ['d8d2'], []),
+          opponentStep('a1b1'),
+          playerStep('fried_liver_endgame_activity', 5, ['g8f8'], ['f7f5', 'g7g6']),
+        ],
+        5
       ),
     ],
   }),
@@ -810,21 +1214,52 @@ export const OPENING_LIBRARY = Object.freeze([
     side: 'black',
     eloRange: '1000–1400',
     eco: 'D10',
+    chapterTitleKeys: {
+      1: 'openings.course.chapters.slav_ch1',
+      2: 'openings.course.chapters.slav_ch2',
+      3: 'openings.course.chapters.slav_ch3',
+      4: 'openings.course.chapters.slav_ch4',
+      5: 'openings.course.chapters.slav_ch5',
+    },
     lines: [
-      createLine('slav_solid_triangle', INITIAL_FEN, [
-        opponentStep('d2d4'),
-        playerStep('slav_solid_triangle', 1, ['d7d5'], []),
-        opponentStep('c2c4'),
-        playerStep('slav_solid_triangle', 2, ['c7c6'], ['e7e6']),
-        opponentStep('b1c3'),
-        playerStep('slav_solid_triangle', 3, ['g8f6'], ['e7e6']),
-        opponentStep('g1f3'),
-        playerStep('slav_solid_triangle', 4, ['e7e6'], ['d5c4']),
-        opponentStep('e2e3'),
-        playerStep('slav_solid_triangle', 5, ['b8d7'], ['f8e7', 'f8d6']),
-        opponentStep('f1d3'),
-        playerStep('slav_solid_triangle', 6, ['f8d6'], ['f8e7', 'd5c4']),
-      ]),
+      // Chapter 1: The Slav Triangle & Main 4...dxc4
+      createLine(
+        'slav_solid_triangle',
+        INITIAL_FEN,
+        [
+          opponentStep('d2d4'),
+          playerStep('slav_solid_triangle', 1, ['d7d5'], []),
+          opponentStep('c2c4'),
+          playerStep('slav_solid_triangle', 2, ['c7c6'], ['e7e6']),
+          opponentStep('b1c3'),
+          playerStep('slav_solid_triangle', 3, ['g8f6'], ['e7e6']),
+          opponentStep('g1f3'),
+          playerStep('slav_solid_triangle', 4, ['e7e6'], ['d5c4']),
+          opponentStep('e2e3'),
+          playerStep('slav_solid_triangle', 5, ['b8d7'], ['f8e7', 'f8d6']),
+          opponentStep('f1d3'),
+          playerStep('slav_solid_triangle', 6, ['f8d6'], ['f8e7', 'd5c4']),
+        ],
+        1
+      ),
+      createLine(
+        'slav_dxc4_a4_bf5',
+        'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4',
+        [
+          opponentStep('b1c3'),
+          playerStep('slav_dxc4_a4_bf5', 1, ['d5c4'], ['e7e6', 'a7a6']),
+          opponentStep('a2a4'),
+          playerStep('slav_dxc4_a4_bf5', 2, ['c8f5'], ['c8g4']),
+          opponentStep('e2e3'),
+          playerStep('slav_dxc4_a4_bf5', 3, ['e7e6'], ['b8a6']),
+          opponentStep('f1c4'),
+          playerStep('slav_dxc4_a4_bf5', 4, ['f8b4'], ['b8d7', 'f8e7']),
+          opponentStep('e1g1'),
+          playerStep('slav_dxc4_a4_bf5', 5, ['e8g8'], ['b8d7']),
+        ],
+        1
+      ),
+      // Chapter 2: Exchange Slav & Quiet 3.e3
       createLine(
         'slav_exchange_bishop_free',
         'rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3',
@@ -839,7 +1274,8 @@ export const OPENING_LIBRARY = Object.freeze([
           playerStep('slav_exchange_bishop_free', 4, ['c8f5'], ['e7e6']),
           opponentStep('e2e3'),
           playerStep('slav_exchange_bishop_free', 5, ['e7e6'], ['a7a6']),
-        ]
+        ],
+        2
       ),
       createLine(
         'slav_vs_quiet_e3',
@@ -857,6 +1293,109 @@ export const OPENING_LIBRARY = Object.freeze([
           playerStep('slav_vs_quiet_e3', 5, ['b8d7'], ['f8d6', 'f8e7']),
         ],
         2
+      ),
+      // Chapter 3: Punishing 4.e4?! & Early Qb3
+      createLine(
+        'slav_punish_e4_gambit',
+        'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4',
+        [
+          opponentStep('e2e4'),
+          playerStep('slav_punish_e4_gambit', 1, ['d5e4'], ['f6e4']),
+          opponentStep('f2f3'),
+          playerStep('slav_punish_e4_gambit', 2, ['e4f3'], ['c8f5', 'e7e5']),
+          opponentStep('g1f3'),
+          playerStep('slav_punish_e4_gambit', 3, ['c8f5'], ['c8g4', 'e7e6']),
+          opponentStep('f1d3'),
+          playerStep('slav_punish_e4_gambit', 4, ['f5d3'], ['f5g6', 'e7e6']),
+          opponentStep('d1d3'),
+          playerStep('slav_punish_e4_gambit', 5, ['e7e6'], ['b8d7']),
+        ],
+        3
+      ),
+      createLine(
+        'slav_vs_early_qb3',
+        'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4',
+        [
+          opponentStep('d1b3'),
+          playerStep('slav_vs_early_qb3', 1, ['e7e6'], ['d5c4']),
+          opponentStep('b1c3'),
+          playerStep('slav_vs_early_qb3', 2, ['b8d7'], ['f8e7', 'd5c4']),
+          opponentStep('c1f4'),
+          playerStep('slav_vs_early_qb3', 3, ['d5c4'], ['f8e7', 'd8a5']),
+          opponentStep('b3c4'),
+          playerStep('slav_vs_early_qb3', 4, ['d7b6'], ['f8e7', 'd8a5']),
+          opponentStep('c4d3'),
+          playerStep('slav_vs_early_qb3', 5, ['b6d5'], ['f8e7', 'f8b4']),
+        ],
+        3
+      ),
+      // Chapter 4: Crushing the London & Colle
+      createLine(
+        'slav_vs_london_bf4',
+        'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2',
+        [
+          opponentStep('c1f4'),
+          playerStep('slav_vs_london_bf4', 1, ['g8f6'], ['c7c5', 'c8f5']),
+          opponentStep('e2e3'),
+          playerStep('slav_vs_london_bf4', 2, ['c7c5'], ['e7e6', 'c8f5']),
+          opponentStep('c2c3'),
+          playerStep('slav_vs_london_bf4', 3, ['b8c6'], ['e7e6', 'd8b6']),
+          opponentStep('g1f3'),
+          playerStep('slav_vs_london_bf4', 4, ['d8b6'], ['e7e6', 'c8f5']),
+          opponentStep('d1b3'),
+          playerStep('slav_vs_london_bf4', 5, ['c5c4'], ['e7e6', 'c8f5']),
+        ],
+        4
+      ),
+      createLine(
+        'slav_vs_colle_setup',
+        'rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3',
+        [
+          opponentStep('e2e3'),
+          playerStep('slav_vs_colle_setup', 1, ['c8f5'], ['c7c5', 'e7e6']),
+          opponentStep('f1d3'),
+          playerStep('slav_vs_colle_setup', 2, ['e7e6'], ['f5d3', 'f5g6']),
+          opponentStep('e1g1'),
+          playerStep('slav_vs_colle_setup', 3, ['b8d7'], ['f8d6', 'f8e7']),
+          opponentStep('b2b3'),
+          playerStep('slav_vs_colle_setup', 4, ['f8d6'], ['c7c6', 'f8e7']),
+          opponentStep('c1b2'),
+          playerStep('slav_vs_colle_setup', 5, ['e8g8'], ['c7c6', 'd8e7']),
+        ],
+        4
+      ),
+      // Chapter 5: Slav Plans & Endgames
+      createLine(
+        'slav_e5_liberation',
+        'r1bq1rk1/pp1n1ppp/2pbpn2/3p4/2PP4/2NBPN2/PP2QPPP/R1B2RK1 b - - 6 8',
+        [
+          playerStep('slav_e5_liberation', 1, ['d5c4'], ['f8e8', 'd8e7']),
+          opponentStep('d3c4'),
+          playerStep('slav_e5_liberation', 2, ['e6e5'], ['b7b5', 'f8e8']),
+          opponentStep('f1d1'),
+          playerStep('slav_e5_liberation', 3, ['d8e7'], ['d8c7', 'e5e4']),
+          opponentStep('h2h3'),
+          playerStep('slav_e5_liberation', 4, ['e5e4'], ['f8e8', 'b7b5']),
+          opponentStep('f3d2'),
+          playerStep('slav_e5_liberation', 5, ['d7b6'], ['f8e8', 'b7b5']),
+        ],
+        5
+      ),
+      createLine(
+        'slav_endgame_c_file',
+        '2r3k1/pp3ppp/4pn2/3p4/3P4/4P3/PP1B1PPP/3R2K1 b - - 0 20',
+        [
+          playerStep('slav_endgame_c_file', 1, ['c8c2'], ['g8f8', 'f6e4']),
+          opponentStep('d2c3'),
+          playerStep('slav_endgame_c_file', 2, ['f6e4'], ['g8f8', 'h7h6']),
+          opponentStep('c3e1'),
+          playerStep('slav_endgame_c_file', 3, ['c2b2'], ['g8f8', 'e4d6']),
+          opponentStep('a2a4'),
+          playerStep('slav_endgame_c_file', 4, ['g8f8'], ['b7b6', 'e4d6']),
+          opponentStep('f2f3'),
+          playerStep('slav_endgame_c_file', 5, ['e4d6'], ['e4f6']),
+        ],
+        5
       ),
     ],
   }),

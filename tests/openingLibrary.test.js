@@ -51,7 +51,7 @@ function createMemoryStorage() {
   };
 }
 
-test("OPENING_LIBRARY exposes 8 openings, 52 lines, and 268 player steps (4 × 5-Chapter courses: Scotch, London, Caro-Kann, King's Indian)", () => {
+test('OPENING_LIBRARY exposes 8 openings, 80 lines, and 408 player steps (ALL 8 openings × 5-Chapter / 10-Line / 51-Move courses)', () => {
   assert.equal(OPENING_LIBRARY.length, 8);
 
   const totalLines = OPENING_LIBRARY.reduce((sum, op) => sum + op.lines.length, 0);
@@ -65,8 +65,17 @@ test("OPENING_LIBRARY exposes 8 openings, 52 lines, and 268 player steps (4 × 5
     0
   );
 
-  assert.equal(totalLines, 52);
-  assert.equal(totalPlayerSteps, 268);
+  assert.equal(totalLines, 80);
+  assert.equal(totalPlayerSteps, 408);
+
+  for (const opening of OPENING_LIBRARY) {
+    assert.equal(opening.lines.length, 10, `${opening.id} must have 10 lines`);
+    const openingPlayerSteps = opening.lines.reduce(
+      (sum, line) => sum + line.steps.filter((s) => s.actor === 'player').length,
+      0
+    );
+    assert.equal(openingPlayerSteps, 51, `${opening.id} must have 51 player steps`);
+  }
 
   assert.equal(getOpenings({ openingTier: 'under_1000' }).length, 4);
   assert.equal(getOpenings({ openingTier: '1000_to_1400' }).length, 4);
@@ -142,6 +151,39 @@ test("OPENING_LIBRARY exposes 8 openings, 52 lines, and 268 player steps (4 × 5
   const italian = getOpeningById('italian_starter');
   assert.ok(italian);
   assert.equal(italian.eco, 'C50');
+  assert.equal(italian.tier, 'under_1000');
+  assert.equal(italian.side, 'white');
+  assert.ok(getLineById('italian_starter', 'italian_castle_safe'));
+  assert.ok(getLineById('italian_starter', 'italian_punish_damiano'));
+  assert.ok(getLineById('italian_starter', 'italian_vs_early_qh4'));
+
+  const scholars = getOpeningById('anti_scholars_defense');
+  assert.ok(scholars);
+  assert.equal(scholars.eco, 'C20');
+  assert.equal(scholars.tier, 'under_1000');
+  assert.equal(scholars.side, 'black');
+  assert.ok(getLineById('anti_scholars_defense', 'scholars_three_move_shutdown'));
+  assert.ok(getLineById('anti_scholars_defense', 'scholars_kick_and_develop'));
+  assert.ok(getLineById('anti_scholars_defense', 'scholars_vs_bc4_qf3'));
+
+  const friedLiver = getOpeningById('fried_liver_shield');
+  assert.ok(friedLiver);
+  assert.equal(friedLiver.eco, 'C57');
+  assert.equal(friedLiver.tier, 'under_1000');
+  assert.equal(friedLiver.side, 'black');
+  assert.ok(getLineById('fried_liver_shield', 'fried_liver_na5_counter'));
+  assert.ok(getLineById('fried_liver_shield', 'fried_liver_italian_solid'));
+  assert.ok(getLineById('fried_liver_shield', 'fried_liver_vs_quiet_d3'));
+
+  const slav = getOpeningById('queens_gambit_slav');
+  assert.ok(slav);
+  assert.equal(slav.eco, 'D10');
+  assert.equal(slav.tier, '1000_to_1400');
+  assert.equal(slav.side, 'black');
+  assert.ok(getLineById('queens_gambit_slav', 'slav_solid_triangle'));
+  assert.ok(getLineById('queens_gambit_slav', 'slav_exchange_bishop_free'));
+  assert.ok(getLineById('queens_gambit_slav', 'slav_vs_quiet_e3'));
+
   assert.equal(getOpeningById('missing'), null);
 
   const lineLookup = getLineById('london_system', 'london_shield_vs_qb6');
@@ -151,7 +193,7 @@ test("OPENING_LIBRARY exposes 8 openings, 52 lines, and 268 player steps (4 × 5
   assert.equal(getLineById('london_system', 'missing_line'), null);
 });
 
-test('all 52 opening lines pass full move-by-move legality and Anti-Mate-in-1 safeAlts verification', () => {
+test('all 80 opening lines pass full move-by-move legality and Anti-Mate-in-1 safeAlts verification', () => {
   for (const opening of OPENING_LIBRARY) {
     for (const line of opening.lines) {
       let pos = parseFen(line.startFen);
@@ -350,7 +392,7 @@ test('createOpeningProgressStore tracks mastery, notifies subscribers, and persi
   assert.equal(store.isLineMastered('italian_starter', 'italian_castle_safe'), false);
   assert.deepEqual(store.getOpeningMastery(italian), {
     masteredCount: 0,
-    totalCount: 3,
+    totalCount: 10,
     percent: 0,
     masteredLineIds: [],
   });
@@ -361,8 +403,8 @@ test('createOpeningProgressStore tracks mastery, notifies subscribers, and persi
   assert.equal(store.isLineMastered('italian_starter', 'italian_castle_safe'), true);
   assert.deepEqual(store.getOpeningMastery(italian), {
     masteredCount: 1,
-    totalCount: 3,
-    percent: 33,
+    totalCount: 10,
+    percent: 10,
     masteredLineIds: ['italian_castle_safe'],
   });
 
@@ -372,20 +414,41 @@ test('createOpeningProgressStore tracks mastery, notifies subscribers, and persi
   const reloaded = createOpeningProgressStore({ storage });
   assert.equal(reloaded.isLineMastered('italian_starter', 'italian_castle_safe'), true);
   const masteryMap = reloaded.getMasteryMap(OPENING_LIBRARY);
-  assert.equal(masteryMap.italian_starter.percent, 33);
+  assert.equal(masteryMap.italian_starter.percent, 10);
   assert.equal(masteryMap.caro_kann.percent, 0);
 
   unsub();
 });
 
-test("getOpeningCourse dynamically builds 5 chapters for Scotch, London, Caro-Kann, and King's Indian and 2 chapters for other openings", () => {
+test('getOpeningCourse dynamically builds 5 chapters × 2 studies for ALL 8 openings', () => {
   const fiveChapterConfigs = {
+    italian_starter: [
+      'openings.course.chapters.italian_ch1',
+      'openings.course.chapters.italian_ch2',
+      'openings.course.chapters.italian_ch3',
+      'openings.course.chapters.italian_ch4',
+      'openings.course.chapters.italian_ch5',
+    ],
     scotch_game: [
       'openings.course.chapters.scotch_ch1',
       'openings.course.chapters.scotch_ch2',
       'openings.course.chapters.scotch_ch3',
       'openings.course.chapters.scotch_ch4',
       'openings.course.chapters.scotch_ch5',
+    ],
+    anti_scholars_defense: [
+      'openings.course.chapters.scholars_ch1',
+      'openings.course.chapters.scholars_ch2',
+      'openings.course.chapters.scholars_ch3',
+      'openings.course.chapters.scholars_ch4',
+      'openings.course.chapters.scholars_ch5',
+    ],
+    fried_liver_shield: [
+      'openings.course.chapters.friedliver_ch1',
+      'openings.course.chapters.friedliver_ch2',
+      'openings.course.chapters.friedliver_ch3',
+      'openings.course.chapters.friedliver_ch4',
+      'openings.course.chapters.friedliver_ch5',
     ],
     london_system: [
       'openings.course.chapters.london_ch1',
@@ -401,6 +464,13 @@ test("getOpeningCourse dynamically builds 5 chapters for Scotch, London, Caro-Ka
       'openings.course.chapters.carokann_ch4',
       'openings.course.chapters.carokann_ch5',
     ],
+    queens_gambit_slav: [
+      'openings.course.chapters.slav_ch1',
+      'openings.course.chapters.slav_ch2',
+      'openings.course.chapters.slav_ch3',
+      'openings.course.chapters.slav_ch4',
+      'openings.course.chapters.slav_ch5',
+    ],
     kings_indian_defense: [
       'openings.course.chapters.kid_ch1',
       'openings.course.chapters.kid_ch2',
@@ -413,23 +483,64 @@ test("getOpeningCourse dynamically builds 5 chapters for Scotch, London, Caro-Ka
   for (const opening of OPENING_LIBRARY) {
     const course = getOpeningCourse(opening.id);
     assert.ok(course);
-    if (fiveChapterConfigs[opening.id]) {
-      assert.equal(course.chapters.length, 5, `${opening.id} must have 5 chapters`);
-      assert.deepEqual(
-        course.chapters.map((c) => c.titleKey),
-        fiveChapterConfigs[opening.id]
-      );
-      for (const ch of course.chapters) {
-        assert.equal(ch.studies.length, 2, `${opening.id} chapter ${ch.number} must have 2 studies`);
-      }
-    } else {
-      assert.equal(course.chapters.length, 2, `${opening.id} must have 2 chapters`);
-      assert.equal(course.chapters[0].titleKey, 'openings.course.chapter_core');
-      assert.equal(course.chapters[0].studies.length, 2);
-      assert.equal(course.chapters[1].titleKey, 'openings.course.chapter_traps');
-      assert.equal(course.chapters[1].studies.length, 1);
+    assert.ok(fiveChapterConfigs[opening.id], `Missing config for ${opening.id}`);
+    assert.equal(course.chapters.length, 5, `${opening.id} must have 5 chapters`);
+    assert.deepEqual(
+      course.chapters.map((c) => c.titleKey),
+      fiveChapterConfigs[opening.id]
+    );
+    for (const ch of course.chapters) {
+      assert.equal(ch.studies.length, 2, `${opening.id} chapter ${ch.number} must have 2 studies`);
     }
   }
+
+  const italianCourse = getOpeningCourse('italian_starter');
+  assert.deepEqual(
+    italianCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['italian_castle_safe', 'italian_giuoco_d4_break'],
+      ['italian_two_knights_d3', 'italian_fried_liver_intro'],
+      ['italian_punish_damiano', 'italian_vs_early_qh4'],
+      ['italian_vs_philidor_d6', 'italian_vs_hungarian_be7'],
+      ['italian_knight_maneuver', 'italian_endgame_f5_target'],
+    ]
+  );
+
+  const scholarsCourse = getOpeningCourse('anti_scholars_defense');
+  assert.deepEqual(
+    scholarsCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['scholars_three_move_shutdown', 'scholars_qh5_retreat_punish'],
+      ['scholars_kick_and_develop', 'scholars_vs_bc4_qf3'],
+      ['scholars_trap_greedy_queen', 'scholars_punish_ng5_trick'],
+      ['scholars_vs_passive_qe2', 'scholars_vs_early_qg4'],
+      ['scholars_nd4_d5_crush', 'scholars_endgame_lead'],
+    ]
+  );
+
+  const friedLiverCourse = getOpeningCourse('fried_liver_shield');
+  assert.deepEqual(
+    friedLiverCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['fried_liver_na5_counter', 'fried_liver_polerio_e4'],
+      ['fried_liver_italian_solid', 'fried_liver_vs_quiet_d3'],
+      ['fried_liver_vs_bb5_bd7', 'fried_liver_vs_nxf7_bluff'],
+      ['fried_liver_vs_four_knights', 'fried_liver_vs_slow_c3'],
+      ['fried_liver_bishop_pair', 'fried_liver_endgame_activity'],
+    ]
+  );
+
+  const slavCourse = getOpeningCourse('queens_gambit_slav');
+  assert.deepEqual(
+    slavCourse.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['slav_solid_triangle', 'slav_dxc4_a4_bf5'],
+      ['slav_exchange_bishop_free', 'slav_vs_quiet_e3'],
+      ['slav_punish_e4_gambit', 'slav_vs_early_qb3'],
+      ['slav_vs_london_bf4', 'slav_vs_colle_setup'],
+      ['slav_e5_liberation', 'slav_endgame_c_file'],
+    ]
+  );
 
   const londonCourse = getOpeningCourse('london_system');
   assert.deepEqual(

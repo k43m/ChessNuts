@@ -75,6 +75,7 @@ function resolveMastery(opening, entry) {
  * @param {(side: 'all' | 'white' | 'black') => void} [options.onSideFilterChange]
  * @param {(openingId: string) => void} [options.onPracticeOpening]
  * @param {(openingId: string, lineId: string) => void} [options.onPracticeLine]
+ * @param {() => void} [options.onStartBlindQuiz]
  */
 export function createOpeningsLibraryView(options = {}) {
   const state = {
@@ -88,6 +89,7 @@ export function createOpeningsLibraryView(options = {}) {
     onSideFilterChange: fnOr(options.onSideFilterChange),
     onPracticeOpening: fnOr(options.onPracticeOpening),
     onPracticeLine: fnOr(options.onPracticeLine),
+    onStartBlindQuiz: typeof options.onStartBlindQuiz === 'function' ? options.onStartBlindQuiz : null,
   };
 
   const root = createEl('section', { className: 'cn-openings' });
@@ -273,11 +275,50 @@ export function createOpeningsLibraryView(options = {}) {
       .filter((opening) => opening && typeof opening === 'object' && opening.id)
       .map((opening) => buildCard(opening, t));
 
-    const shell = createEl('div', { className: 'cn-openings__shell' }, [
+    const shellChildren = [
       header,
       createEl('div', { className: 'cn-openings__filters' }, [tierSwitch, sideSwitch]),
-      createEl('div', { className: 'cn-openings__grid' }, cards),
-    ]);
+    ];
+
+    if (typeof state.onStartBlindQuiz === 'function') {
+      shellChildren.push(
+        createEl(
+          'button',
+          {
+            type: 'button',
+            className: 'cn-openings__blind-banner',
+            dataset: { action: 'blind_quiz' },
+            on: { click: () => state.onStartBlindQuiz() },
+          },
+          [
+            createEl('span', {
+              className: 'cn-openings__blind-icon',
+              attrs: { 'aria-hidden': 'true' },
+              text: '🎲',
+            }),
+            createEl('span', { className: 'cn-openings__blind-copy' }, [
+              createEl('span', {
+                className: 'cn-openings__blind-title',
+                text: t('openings.blind_quiz_cta'),
+              }),
+              createEl('span', {
+                className: 'cn-openings__blind-subtitle',
+                text: t('openings.blind_quiz_subtitle'),
+              }),
+            ]),
+            createEl('span', {
+              className: 'cn-openings__blind-arrow',
+              attrs: { 'aria-hidden': 'true' },
+              text: '→',
+            }),
+          ]
+        )
+      );
+    }
+
+    shellChildren.push(createEl('div', { className: 'cn-openings__grid' }, cards));
+
+    const shell = createEl('div', { className: 'cn-openings__shell' }, shellChildren);
 
     root.appendChild(shell);
   }
@@ -298,6 +339,10 @@ export function createOpeningsLibraryView(options = {}) {
       state.onPracticeOpening = nextProps.onPracticeOpening;
     }
     if (typeof nextProps.onPracticeLine === 'function') state.onPracticeLine = nextProps.onPracticeLine;
+    if (nextProps.onStartBlindQuiz !== undefined) {
+      state.onStartBlindQuiz =
+        typeof nextProps.onStartBlindQuiz === 'function' ? nextProps.onStartBlindQuiz : null;
+    }
     render();
   }
 

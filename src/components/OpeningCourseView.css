@@ -904,6 +904,46 @@
   gap: 14px;
 }
 
+.cn-course__spar-btn {
+  margin-top: var(--cn-space-3);
+  width: 100%;
+  min-height: var(--cn-touch-min);
+  padding: 10px var(--cn-space-4);
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-teal);
+  background: var(--cn-bg-surface-teal);
+  color: var(--cn-text-teal);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--cn-teal-900);
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-course__spar-btn {
+  border-color: var(--cn-teal-600);
+  box-shadow: 0 2px 0 var(--cn-teal-700);
+}
+
+.cn-course__spar-btn:hover {
+  filter: brightness(1.08);
+  border-color: var(--cn-teal-300);
+}
+
+.cn-course__spar-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
 .cn-course__path-step {
   position: relative;
   width: 100%;
@@ -1275,6 +1315,7 @@
   .cn-course__chapter-nav,
   .cn-course__chapter-pip-pill,
   .cn-course__study-chevron,
+  .cn-course__spar-btn,
   .cn-course__diamond-btn,
   .cn-course__diamond-shell,
   .cn-course__progress-fill {
@@ -1282,6 +1323,7 @@
   }
 
   .cn-course__continue-cta:active,
+  .cn-course__spar-btn:active,
   .cn-course__philosophy-toggle:active,
   .cn-course__chapter-pip:active .cn-course__chapter-pip-pill {
     transform: none;

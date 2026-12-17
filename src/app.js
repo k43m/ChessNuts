@@ -10,12 +10,21 @@ import { createI18n } from './i18n/index.js';
 import { createProfileStore } from './state/profileStore.js';
 import { createSfxEngine } from './audio/sfxEngine.js';
 import {
+  INITIAL_FEN,
   createBoardController,
   generateLegalMoves,
   parseFen,
   applyMoveToPosition,
   toFen,
+  isCheckmate,
+  isStalemate,
 } from './chess/boardController.js';
+import {
+  SPARRING_LEVELS,
+  pickBotMove,
+  evaluatePlayerMoveDelta,
+  getLineEndingFen,
+} from './chess/sparringBot.js';
 import { createCctDrill } from './drills/cctEngine.js';
 import {
   createDailySession,
@@ -140,6 +149,112 @@ function getUnlockedBoardThemes(ownedItems = [], unlockAll = false) {
 function normalizeUrlBase(base) {
   if (typeof base !== 'string' || !base) return './';
   return base.endsWith('/') ? base : `${base}/`;
+}
+
+/**
+ * Build a 6-step Blind Opening Mix-Up Quiz drill list from 6 distinct lines
+ * across the user's current `openingTier` in `OPENING_LIBRARY`, hiding the
+ * opening name (`titleKey: 'openings.blind_quiz_mystery'`).
+ *
+ * @param {{ openingTier?: string, count?: number, random?: () => number }} [options]
+ */
+export function buildBlindOpeningQuizDrills({
+  openingTier = 'under_1000',
+  count = 6,
+  random = Math.random,
+} = {}) {
+  const tierOpenings = getOpenings({ openingTier });
+  const sourceOpenings = tierOpenings.length > 0 ? tierOpenings : OPENING_LIBRARY;
+
+  const lineEntries = [];
+  for (const opening of sourceOpenings) {
+    for (const line of opening.lines || []) {
+      lineEntries.push({ opening, line });
+    }
+  }
+
+  // Fallback to full library if tier has fewer lines than requested
+  if (lineEntries.length < count) {
+    const seen = new Set(lineEntries.map((e) => e.line.id));
+    for (const opening of OPENING_LIBRARY) {
+      for (const line of opening.lines || []) {
+        if (!seen.has(line.id)) {
+          seen.add(line.id);
+          lineEntries.push({ opening, line });
+        }
+      }
+    }
+  }
+
+  // Fisher-Yates shuffle
+  const shuffled = [...lineEntries];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const r = Math.max(0, Math.min(0.9999999, Number(random()) || 0));
+    const j = Math.floor(r * (i + 1));
+    const tmp = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = tmp;
+  }
+
+  const drills = [];
+  for (const { opening, line } of shuffled) {
+    if (drills.length >= count) break;
+
+    const controller = createBoardController({ fen: line.startFen || INITIAL_FEN });
+    const playerSnapshots = [];
+    let lastOppPreFen = null;
+    let lastOppMove = null;
+    let playerStepNum = 0;
+
+    for (const step of line.steps || []) {
+      if (step.actor === 'opponent' && step.move) {
+        const preFen = controller.getFen();
+        const res = controller.makeMove(step.move);
+        if (!res.ok) break;
+        lastOppPreFen = preFen;
+        lastOppMove = { from: res.move.from, to: res.move.to };
+      } else if (step.actor === 'player' && Array.isArray(step.bestMoves) && step.bestMoves.length > 0) {
+        playerStepNum += 1;
+        playerSnapshots.push({
+          stepNum: playerStepNum,
+          fen: controller.getFen(),
+          preFen: lastOppPreFen,
+          opponentMove: lastOppMove,
+          step,
+        });
+        const res = controller.makeMove(step.bestMoves[0]);
+        if (!res.ok) break;
+        lastOppPreFen = null;
+        lastOppMove = null;
+      }
+    }
+
+    if (playerSnapshots.length === 0) continue;
+    // Prefer a mid-line step (index >= 1) when available so the position has real opening character
+    const pool = playerSnapshots.length > 1 ? playerSnapshots.slice(1) : playerSnapshots;
+    const r = Math.max(0, Math.min(0.9999999, Number(random()) || 0));
+    const picked = pool[Math.floor(r * pool.length)];
+
+    drills.push({
+      id: `blind_quiz_${line.id}_step_${picked.stepNum}`,
+      type: 'opening',
+      tier: opening.tier,
+      eloBand: opening.tier === '1000_to_1400' ? 1200 : 850,
+      fen: picked.fen,
+      preFen: picked.preFen || null,
+      opponentMove: picked.opponentMove || null,
+      orientation: line.orientation || opening.side || 'white',
+      bestMoves: [...picked.step.bestMoves],
+      safeAlts: [...(picked.step.safeAlts || [])],
+      titleKey: 'openings.blind_quiz_mystery',
+      promptKey: picked.step.promptKey || 'openings.blind_quiz_prompt',
+      hintKey: picked.step.hintKey || '',
+      explainBestKey: picked.step.explainBestKey || '',
+      explainBlunderKey: picked.step.explainBlunderKey || '',
+    });
+  }
+
+  return drills;
 }
 
 /**
@@ -409,6 +524,7 @@ export function createChessNutsApp({
   let lastReactionIndex = { blunder: -1, brilliant: -1, thinking: -1 };
   let activeSession = null;
   let activeOpeningSession = null;
+  let activeSparringSession = null;
   let activeVictoryModal = null;
   let activeReflexInterval = null;
   let activeReflexAutoTimer = null;
@@ -771,12 +887,15 @@ export function createChessNutsApp({
     }
   }
 
-  function startSessionWithRunner(runner, { isDailyWorkout = false } = {}) {
+  function startSessionWithRunner(runner, { isDailyWorkout = false, bonusNuts = 0 } = {}) {
     clearTimers();
+    activeOpeningSession = null;
+    activeSparringSession = null;
     const progBefore = progressionEngine.getState();
     activeSession = {
       runner,
       isDailyWorkout,
+      bonusNuts: Math.max(0, Number(bonusNuts) || 0),
       xpBefore: progBefore.xp,
       stageBefore: progBefore.stage.id,
       sessionNutsEarned: 0,
@@ -850,7 +969,7 @@ export function createChessNutsApp({
   }
 
   function handleSwUpdateReady() {
-    if (activeSession || activeOpeningSession) {
+    if (activeSession || activeOpeningSession || activeSparringSession) {
       pendingSwReload = true;
       return { deferred: true };
     }
@@ -864,7 +983,7 @@ export function createChessNutsApp({
 
   function flushPendingSwReloadIfIdle() {
     if (!pendingSwReload) return false;
-    if (activeSession || activeOpeningSession || activeVictoryModal) return false;
+    if (activeSession || activeOpeningSession || activeSparringSession || activeVictoryModal) return false;
     pendingSwReload = false;
     if (win && win.location && typeof win.location.reload === 'function') {
       win.location.reload();
@@ -886,10 +1005,15 @@ export function createChessNutsApp({
   }
 
   function startTrackSession(trackId) {
+    if (trackId === 'sparring_bot') {
+      startSparringSession({ fen: INITIAL_FEN, playerSide: 'white', level: 'squirrel_1050' });
+      return;
+    }
     if (isTrainCourseId(trackId)) {
       clearTimers();
       activeSession = null;
       activeOpeningSession = null;
+      activeSparringSession = null;
       activeCourseOpeningId = trackId;
       profileStore.setLastCourseId(trackId);
       profileStore.setActiveTab('train');
@@ -903,6 +1027,523 @@ export function createChessNutsApp({
       dailyGoalId: profile.dailyGoalId,
     });
     startSessionWithRunner(runner, { isDailyWorkout: false });
+  }
+
+  function tWithFallback(key, fallback, params) {
+    const val = i18n.t(key, params);
+    return val && val !== key ? val : fallback;
+  }
+
+  function startBlindOpeningQuiz({ random = Math.random } = {}) {
+    const profile = profileStore.getState();
+    const drills = buildBlindOpeningQuizDrills({
+      openingTier: profile.openingTier,
+      count: 6,
+      random,
+    });
+    const list = drills.length > 0 ? drills : [MVP_DRILLS[0]];
+    const runner = createCustomDrillSession(list, {
+      dailyGoalId: 'regular',
+    });
+    startSessionWithRunner(runner, { isDailyWorkout: false, bonusNuts: 35 });
+    return activeSession;
+  }
+
+  function startSparringSession({
+    fen = INITIAL_FEN,
+    playerSide = 'white',
+    level = 'squirrel_1050',
+    titleKey = null,
+    returnToCourseId = null,
+  } = {}) {
+    clearTimers();
+    activeSession = null;
+    activeOpeningSession = null;
+
+    const resolvedLevel = SPARRING_LEVELS.includes(level) ? level : 'squirrel_1050';
+    const resolvedSide = playerSide === 'black' || playerSide === 'b' ? 'black' : 'white';
+    const playerColor = resolvedSide === 'black' ? 'b' : 'w';
+    const startFen = typeof fen === 'string' && fen.trim() ? fen : INITIAL_FEN;
+    const pos = parseFen(startFen);
+
+    const session = {
+      startFen,
+      fen: startFen,
+      history: [],
+      playerSide: resolvedSide,
+      level: resolvedLevel,
+      moveCount: 0,
+      gameOver: null,
+      botThinking: false,
+      selectedSquare: null,
+      legalTargets: [],
+      lastMove: null,
+      animateLastMove: false,
+      highlights: [],
+      titleKey: titleKey || 'sparring.title',
+      returnToCourseId,
+      coachState: 'idle',
+      coachMessage: tWithFallback(
+        'sparring.welcome',
+        'Time to spar! Check Checks, Captures & Threats before every move.'
+      ),
+      boardComponent: null,
+      coachBarComponent: null,
+      controlsComponent: null,
+      moveBadgeEl: null,
+    };
+    activeSparringSession = session;
+
+    render();
+
+    // If the starting tabiya has the bot to move, schedule its reply automatically
+    if (!isCheckmate(pos) && !isStalemate(pos) && pos.turn !== playerColor) {
+      scheduleBotSparringMove(session);
+    }
+
+    return session;
+  }
+
+  function syncSparringView(session) {
+    if (!session || activeSparringSession !== session) return;
+    if (!isComponentMounted(session.boardComponent)) {
+      render();
+      return;
+    }
+
+    const profile = profileStore.getState();
+    session.boardComponent.update({
+      fen: session.fen,
+      orientation: session.playerSide,
+      selectedSquare: session.selectedSquare,
+      lastMove: session.lastMove,
+      animateLastMove: Boolean(session.animateLastMove),
+      legalTargets: session.legalTargets,
+      arrows: [],
+      highlights: session.highlights,
+      disabled: Boolean(session.gameOver) || session.botThinking,
+    });
+
+    if (session.coachBarComponent && typeof session.coachBarComponent.update === 'function') {
+      session.coachBarComponent.update({
+        state: session.coachState,
+        message: session.coachMessage,
+        ttsEnabled: profile.settings.voiceEnabled,
+      });
+    }
+
+    if (session.controlsComponent && typeof session.controlsComponent.update === 'function') {
+      session.controlsComponent.update({
+        level: session.level,
+        levels: SPARRING_LEVELS,
+        playerSide: session.playerSide,
+        canTakeback: session.history.length > 0 && !session.botThinking,
+        moveCount: session.moveCount,
+        gameOver: session.gameOver,
+        disabled: session.botThinking,
+      });
+    }
+
+    if (session.moveBadgeEl) {
+      session.moveBadgeEl.textContent = tWithFallback(
+        'sparring.move_counter',
+        `Move ${session.moveCount}`,
+        { count: session.moveCount }
+      );
+    }
+  }
+
+  function executeBotSparringMove(session) {
+    if (!session || activeSparringSession !== session || session.gameOver) return;
+    const botMove = pickBotMove(session.fen, session.level);
+    session.botThinking = false;
+
+    if (!botMove) {
+      const pos = parseFen(session.fen);
+      if (isCheckmate(pos)) {
+        session.gameOver = 'win';
+        session.coachState = 'happy';
+        session.coachMessage = tWithFallback('sparring.win', 'Checkmate! You crushed the bot! +40 🌰');
+        progressionEngine.recordSessionComplete({ flawless: false, bonusNuts: 10 });
+        sfxEngine.playSessionComplete();
+        triggerHaptic([20, 30, 45]);
+      } else {
+        session.gameOver = 'draw';
+        session.coachState = 'thinking';
+        session.coachMessage = tWithFallback('sparring.draw', 'Stalemate! A hard-fought draw! +15 🌰');
+        progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
+        sfxEngine.playMove();
+      }
+      syncSparringView(session);
+      return;
+    }
+
+    const controller = createBoardController({ fen: session.fen });
+    const botRes = controller.makeMove(botMove);
+    if (!botRes.ok) {
+      syncSparringView(session);
+      return;
+    }
+
+    session.fen = botRes.fen;
+    session.lastMove = { from: botRes.move.from, to: botRes.move.to };
+    session.animateLastMove = true;
+    session.selectedSquare = null;
+    session.legalTargets = [];
+
+    if (botRes.isCheckmate) {
+      session.gameOver = 'loss';
+      session.coachState = 'shocked';
+      session.coachMessage = tWithFallback(
+        'sparring.loss',
+        'Checkmate! Hit Takeback or New Game to strike back!'
+      );
+      sfxEngine.playBlunder();
+      triggerHaptic([24, 40, 32]);
+    } else if (botRes.isStalemate) {
+      session.gameOver = 'draw';
+      session.coachState = 'thinking';
+      session.coachMessage = tWithFallback('sparring.draw', 'Stalemate! A hard-fought draw! +15 🌰');
+      progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
+      sfxEngine.playMove();
+    } else if (botRes.isCheck) {
+      sfxEngine.playCheck();
+    } else if (botRes.isCapture) {
+      sfxEngine.playCapture();
+    } else {
+      sfxEngine.playMove();
+    }
+
+    syncSparringView(session);
+    session.animateLastMove = false;
+  }
+
+  function scheduleBotSparringMove(session) {
+    if (!session || activeSparringSession !== session || session.gameOver) return;
+    session.botThinking = true;
+    syncSparringView(session);
+
+    if (win && typeof win.setTimeout === 'function') {
+      scheduleAnim(() => {
+        if (activeSparringSession !== session) return;
+        executeBotSparringMove(session);
+      }, 340);
+    } else {
+      executeBotSparringMove(session);
+    }
+  }
+
+  function handleSparringTakeback(session) {
+    if (!session || activeSparringSession !== session) return;
+    if (session.history.length === 0) return;
+    clearPendingAnimations();
+    const prev = session.history.pop();
+    session.fen = prev.fen;
+    session.lastMove = prev.lastMove || null;
+    session.moveCount = Math.max(0, session.moveCount - 1);
+    session.gameOver = null;
+    session.botThinking = false;
+    session.selectedSquare = null;
+    session.legalTargets = [];
+    session.highlights = [];
+    session.animateLastMove = false;
+    session.coachState = 'thinking';
+    session.coachMessage = tWithFallback(
+      'sparring.takeback_msg',
+      'Takeback! Scan Checks, Captures & Threats and try a stronger move.'
+    );
+    sfxEngine.playMove();
+    syncSparringView(session);
+  }
+
+  function handleSparringPlayerMove({ from, to, promotion }) {
+    if (!activeSparringSession || activeSparringSession.gameOver || activeSparringSession.botThinking) {
+      return { ok: false };
+    }
+    const session = activeSparringSession;
+    const fenBefore = session.fen;
+    const prevLastMove = session.lastMove ? { ...session.lastMove } : null;
+    const controller = createBoardController({ fen: fenBefore });
+    const moveRes = controller.makeMove({ from, to, promotion });
+
+    if (!moveRes.ok) {
+      session.selectedSquare = null;
+      session.legalTargets = [];
+      syncSparringView(session);
+      return { ok: false };
+    }
+
+    session.history.push({ fen: fenBefore, lastMove: prevLastMove });
+    session.fen = moveRes.fen;
+    session.lastMove = { from: moveRes.move.from, to: moveRes.move.to };
+    session.moveCount += 1;
+    session.selectedSquare = null;
+    session.legalTargets = [];
+    session.animateLastMove = true;
+
+    if (moveRes.isCheckmate) {
+      session.gameOver = 'win';
+      session.highlights = [{ square: to, type: 'brilliant' }];
+      session.coachState = 'happy';
+      session.coachMessage = tWithFallback('sparring.win', 'Checkmate! You won! +40 🌰');
+      progressionEngine.recordSessionComplete({ flawless: false, bonusNuts: 10 });
+      sfxEngine.playSessionComplete();
+      triggerHaptic([20, 30, 45]);
+      syncSparringView(session);
+      session.animateLastMove = false;
+      return { ok: true, gameOver: 'win' };
+    }
+
+    if (moveRes.isStalemate) {
+      session.gameOver = 'draw';
+      session.highlights = [];
+      session.coachState = 'thinking';
+      session.coachMessage = tWithFallback('sparring.draw', 'Stalemate! Draw game! +15 🌰');
+      progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
+      sfxEngine.playMove();
+      syncSparringView(session);
+      session.animateLastMove = false;
+      return { ok: true, gameOver: 'draw' };
+    }
+
+    const delta = evaluatePlayerMoveDelta(fenBefore, moveRes.fen, session.playerSide);
+    if (delta.isBlunder) {
+      session.coachState = 'shocked';
+      session.coachMessage = tWithFallback(
+        'sparring.blunder_warn',
+        'Whoa! Watch out — that move drops material! Try Takeback to spot why.',
+        { drop: delta.dropCp }
+      );
+      session.highlights = [{ square: to, type: 'blunder' }];
+      sfxEngine.playBlunder();
+      triggerHaptic([24, 40, 32]);
+    } else {
+      session.coachState = 'happy';
+      session.coachMessage = tWithFallback(
+        'sparring.good_move',
+        'Solid move! Stay alert for the bot reply.'
+      );
+      session.highlights = [];
+      if (moveRes.isCheck) {
+        sfxEngine.playCheck();
+      } else if (moveRes.isCapture) {
+        sfxEngine.playCapture();
+      } else {
+        sfxEngine.playMove();
+      }
+      triggerHaptic(18);
+    }
+
+    syncSparringView(session);
+    session.animateLastMove = false;
+
+    scheduleBotSparringMove(session);
+    return { ok: true, delta };
+  }
+
+  function renderActiveSparringView() {
+    renderBottomNav(false);
+    if (!activeSparringSession || !doc) return;
+
+    const session = activeSparringSession;
+    const profile = profileStore.getState();
+
+    const shell = doc.createElement('section');
+    shell.className = 'cn-drill-view cn-sparring-view';
+    mainViewEl.appendChild(shell);
+
+    const headerSlot = doc.createElement('div');
+    headerSlot.className = 'cn-opening-line-meta cn-sparring-header';
+    const coachSlot = doc.createElement('div');
+    const boardSlot = doc.createElement('div');
+    boardSlot.className = 'cn-drill-board-wrap';
+    const controlsSlot = doc.createElement('div');
+    controlsSlot.className = 'cn-drill-controls cn-sparring-controls-slot';
+
+    shell.appendChild(headerSlot);
+    shell.appendChild(coachSlot);
+    shell.appendChild(boardSlot);
+    shell.appendChild(controlsSlot);
+
+    const hasSparringControls = typeof Components.createSparringControls === 'function';
+    session.moveBadgeEl = null;
+
+    if (!hasSparringControls) {
+      const backBtn = doc.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'cn-btn cn-btn--secondary cn-sparring-back-btn';
+      backBtn.textContent = `← ${tWithFallback('sparring.back', 'Back')}`;
+      backBtn.addEventListener('click', () => {
+        clearPendingAnimations();
+        const returnCourse = session.returnToCourseId;
+        activeSparringSession = null;
+        if (returnCourse) {
+          activeCourseOpeningId = returnCourse;
+          profileStore.setActiveTab(isTrainCourseId(returnCourse) ? 'train' : 'openings');
+        }
+        render();
+      });
+
+      const titleEl = doc.createElement('span');
+      titleEl.className = 'cn-opening-line-meta__title';
+      titleEl.textContent = tWithFallback(session.titleKey, 'Sparring Bot');
+
+      const moveBadge = doc.createElement('span');
+      moveBadge.className = 'cn-opening-line-meta__step';
+      moveBadge.textContent = tWithFallback(
+        'sparring.moves_count',
+        `Move ${session.moveCount}`,
+        { count: session.moveCount }
+      );
+      session.moveBadgeEl = moveBadge;
+
+      headerSlot.appendChild(backBtn);
+      headerSlot.appendChild(titleEl);
+      headerSlot.appendChild(moveBadge);
+    }
+
+    const coachBar = Components.createMascotCoachBar({
+      container: coachSlot,
+      t: i18n.t,
+      state: session.coachState,
+      message: session.coachMessage,
+      ttsEnabled: profile.settings.voiceEnabled,
+      assetBasePath: resolvedAssetBase,
+    });
+    session.coachBarComponent = coachBar;
+    currentMainComponents.push(coachBar);
+
+    const board = Components.createChessBoard({
+      container: boardSlot,
+      t: i18n.t,
+      fen: session.fen,
+      orientation: session.playerSide,
+      boardTheme: profile.settings.boardTheme,
+      selectedSquare: session.selectedSquare,
+      lastMove: session.lastMove,
+      animateLastMove: Boolean(session.animateLastMove),
+      legalTargets: session.legalTargets,
+      arrows: [],
+      cctBadges: [],
+      highlights: session.highlights,
+      disabled: Boolean(session.gameOver) || session.botThinking,
+      allowFreeMove: false,
+      assetBasePath: resolvedAssetBase,
+      onSquareSelect: (square) => {
+        if (session.gameOver || session.botThinking) return;
+        session.selectedSquare = square;
+        if (square) {
+          const ctrl = createBoardController({ fen: session.fen });
+          const moves = ctrl.getLegalMoves(square);
+          session.legalTargets = moves.map((m) => ({
+            square: m.to,
+            isCapture: m.isCapture,
+            isPromotion: m.isPromotion,
+          }));
+        } else {
+          session.legalTargets = [];
+        }
+        board.update({
+          selectedSquare: session.selectedSquare,
+          legalTargets: session.legalTargets,
+        });
+      },
+      onMove: ({ from, to, promotion }) => {
+        if (session.gameOver || session.botThinking) return;
+        handleSparringPlayerMove({ from, to, promotion });
+      },
+    });
+    session.boardComponent = board;
+    activeBoardComponent = board;
+    currentMainComponents.push(board);
+
+    const onLevelChange = (nextLevel) => {
+      if (!SPARRING_LEVELS.includes(nextLevel)) return;
+      session.level = nextLevel;
+      syncSparringView(session);
+    };
+    const onSideChange = (nextSide) => {
+      const normalized = nextSide === 'black' || nextSide === 'b' ? 'black' : 'white';
+      startSparringSession({
+        fen: session.startFen,
+        playerSide: normalized,
+        level: session.level,
+        titleKey: session.titleKey,
+        returnToCourseId: session.returnToCourseId,
+      });
+    };
+    const onTakeback = () => {
+      handleSparringTakeback(session);
+    };
+    const onNewGame = () => {
+      startSparringSession({
+        fen: session.startFen,
+        playerSide: session.playerSide,
+        level: session.level,
+        titleKey: session.titleKey,
+        returnToCourseId: session.returnToCourseId,
+      });
+    };
+    const onBack = () => {
+      clearPendingAnimations();
+      const returnCourse = session.returnToCourseId;
+      activeSparringSession = null;
+      if (returnCourse) {
+        activeCourseOpeningId = returnCourse;
+        profileStore.setActiveTab(isTrainCourseId(returnCourse) ? 'train' : 'openings');
+      }
+      render();
+    };
+
+    if (hasSparringControls) {
+      const controls = Components.createSparringControls({
+        topContainer: headerSlot,
+        bottomContainer: controlsSlot,
+        t: i18n.t,
+        level: session.level,
+        levels: SPARRING_LEVELS,
+        playerSide: session.playerSide,
+        canTakeback: session.history.length > 0 && !session.botThinking,
+        moveCount: session.moveCount,
+        gameOver: session.gameOver,
+        disabled: session.botThinking,
+        onLevelChange,
+        onSideChange,
+        onTakeback,
+        onNewGame,
+        onBack,
+      });
+      session.controlsComponent = controls;
+      currentMainComponents.push(controls);
+    } else {
+      // Clean fallback toolbar if SparringControls component is not yet registered
+      const takebackBtn = doc.createElement('button');
+      takebackBtn.type = 'button';
+      takebackBtn.className = 'cn-btn cn-btn--secondary cn-drill-btn';
+      takebackBtn.textContent = tWithFallback('sparring.takeback', 'Takeback');
+      takebackBtn.disabled = session.history.length === 0 || session.botThinking;
+      takebackBtn.addEventListener('click', onTakeback);
+
+      const newGameBtn = doc.createElement('button');
+      newGameBtn.type = 'button';
+      newGameBtn.className = 'cn-btn cn-btn--primary cn-drill-btn';
+      newGameBtn.textContent = tWithFallback('sparring.new_game', 'New Game');
+      newGameBtn.addEventListener('click', onNewGame);
+
+      controlsSlot.appendChild(takebackBtn);
+      controlsSlot.appendChild(newGameBtn);
+
+      const fallbackComp = {
+        update(nextProps = {}) {
+          takebackBtn.disabled = !nextProps.canTakeback;
+        },
+        destroy() {
+          controlsSlot.replaceChildren();
+        },
+      };
+      session.controlsComponent = fallbackComp;
+      currentMainComponents.push(fallbackComp);
+    }
   }
 
   function startRevengeSession(singleItemOrId = null) {
@@ -966,6 +1607,7 @@ export function createChessNutsApp({
 
     clearTimers();
     activeSession = null;
+    activeSparringSession = null;
     const runner = createOpeningLineRunner({ opening, line, mode });
     const progBefore = progressionEngine.getState();
     const initialState = runner.getState();
@@ -1154,6 +1796,7 @@ export function createChessNutsApp({
       flawless: Boolean(summary && summary.flawless),
       openingChapterCompleted: Boolean(completedSession && completedSession.openingCompletedInSession),
       piecesSaved: 0, // Individual steps already credited piecesSaved into Blunder Jar
+      bonusNuts: (completedSession && completedSession.bonusNuts) || 0,
     });
     recordSessionProgressRewards(completedSession, sessionReward);
 
@@ -1596,6 +2239,19 @@ export function createChessNutsApp({
           sfxEngine.unlock();
           startOpeningLine(openingId || opening.id, lineId, { mode, nodeId, hasChest });
         },
+        onSparStudy: ({ openingId, lineId }) => {
+          sfxEngine.unlock();
+          const resolved = resolveCourseLineById(openingId || opening.id, lineId);
+          if (!resolved) return;
+          const endFen = getLineEndingFen(resolved.line);
+          startSparringSession({
+            fen: endFen,
+            playerSide: resolved.line.orientation || resolved.opening.side || 'white',
+            level: 'squirrel_1050',
+            titleKey: resolved.line.nameKey,
+            returnToCourseId: resolved.opening.id,
+          });
+        },
       });
       currentMainComponents.push(courseView);
       return;
@@ -1658,6 +2314,19 @@ export function createChessNutsApp({
             sfxEngine.unlock();
             startOpeningLine(openingId || opening.id, lineId, { mode, nodeId, hasChest });
           },
+          onSparStudy: ({ openingId, lineId }) => {
+            sfxEngine.unlock();
+            const resolved = resolveCourseLineById(openingId || opening.id, lineId);
+            if (!resolved) return;
+            const endFen = getLineEndingFen(resolved.line);
+            startSparringSession({
+              fen: endFen,
+              playerSide: resolved.line.orientation || resolved.opening.side || 'white',
+              level: 'squirrel_1050',
+              titleKey: resolved.line.nameKey,
+              returnToCourseId: resolved.opening.id,
+            });
+          },
         });
         currentMainComponents.push(courseView);
         return;
@@ -1697,6 +2366,10 @@ export function createChessNutsApp({
           activeCourseOpeningId = openingId;
           profileStore.setLastCourseId(openingId);
           startOpeningLine(openingId, lineId, { mode: 'drill' });
+        },
+        onStartBlindQuiz: () => {
+          sfxEngine.unlock();
+          startBlindOpeningQuiz();
         },
       });
       currentMainComponents.push(view);
@@ -2777,7 +3450,9 @@ export function createChessNutsApp({
 
     const profile = profileStore.getState();
 
-    if (activeOpeningSession) {
+    if (activeSparringSession) {
+      renderActiveSparringView();
+    } else if (activeOpeningSession) {
       renderActiveOpeningLineView();
     } else if (activeSession) {
       renderActiveDrillView();
@@ -2882,6 +3557,8 @@ export function createChessNutsApp({
     startRevengeSession,
     startFirstGuidedDrill,
     startOpeningLine,
+    startSparringSession,
+    startBlindOpeningQuiz,
     openSettings: () => {
       settingsOpen = true;
       renderSettingsDrawer();
@@ -2892,6 +3569,9 @@ export function createChessNutsApp({
     },
     getActiveSession: () => activeSession,
     getActiveOpeningSession: () => activeOpeningSession,
+    getActiveSparringSession: () => activeSparringSession,
+    handleSparringPlayerMove,
+    handleSparringTakeback: () => handleSparringTakeback(activeSparringSession),
     exportBackupJson,
     importBackupJson,
     triggerHaptic,

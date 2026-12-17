@@ -80,3 +80,10 @@ export {
   OpeningCourseView,
   createOpeningCourseView,
 } from './OpeningCourseView.js';
+
+export {
+  SparringControls,
+  createSparringControls,
+  SPARRING_LEVELS,
+  SPARRING_SIDES,
+} from './SparringControls.js';

@@ -171,6 +171,7 @@ function isChapterCompleted(chapter, completedSet) {
  * @param {boolean} [options.unlockAll=false]
  * @param {() => void} [options.onBack]
  * @param {(payload: { openingId: string, lineId: string, mode: string, nodeId: string, hasChest: boolean }) => void} [options.onSelectNode]
+ * @param {(payload: { openingId: string, lineId: string }) => void} [options.onSparStudy]
  */
 export function createOpeningCourseView(options = {}) {
   const state = {
@@ -181,6 +182,7 @@ export function createOpeningCourseView(options = {}) {
     unlockAll: Boolean(options.unlockAll),
     onBack: fnOr(options.onBack),
     onSelectNode: fnOr(options.onSelectNode),
+    onSparStudy: typeof options.onSparStudy === 'function' ? options.onSparStudy : null,
     activeChapterIndex: 0,
     expandedStudies: new Set(),
     hasManualToggle: false,
@@ -885,6 +887,29 @@ export function createOpeningCourseView(options = {}) {
       const nodeItems = nodes.map((item, idx) => buildDiamondNode(item, idx, nodes.length, t));
       panelChildren.push(createEl('ol', { className: 'cn-course__path' }, nodeItems));
 
+      if (typeof state.onSparStudy === 'function') {
+        panelChildren.push(
+          createEl('button', {
+            type: 'button',
+            className: 'cn-course__spar-btn',
+            dataset: {
+              action: 'spar_study',
+              openingId: state.opening?.id || '',
+              lineId: study.lineId || '',
+            },
+            text: t('openings.course.spar_cta'),
+            on: {
+              click: () => {
+                state.onSparStudy({
+                  openingId: state.opening?.id || '',
+                  lineId: study.lineId,
+                });
+              },
+            },
+          })
+        );
+      }
+
       const panel = createEl(
         'div',
         {
@@ -962,6 +987,9 @@ export function createOpeningCourseView(options = {}) {
     if (nextProps.unlockAll !== undefined) state.unlockAll = Boolean(nextProps.unlockAll);
     if (typeof nextProps.onBack === 'function') state.onBack = nextProps.onBack;
     if (typeof nextProps.onSelectNode === 'function') state.onSelectNode = nextProps.onSelectNode;
+    if (nextProps.onSparStudy !== undefined) {
+      state.onSparStudy = typeof nextProps.onSparStudy === 'function' ? nextProps.onSparStudy : null;
+    }
 
     if (state.opening?.id !== prevOpeningId) {
       state.activeChapterIndex = 0;

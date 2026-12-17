@@ -1,0 +1,375 @@
+/* ==========================================================================
+   ChessNuts SparringControls Component (V2.0 Wave 3B — CN-062)
+   Compact 1-thumb Android HUD for <1400 offline Sparring Bot
+   44px+ touch targets, 360px zero-overflow, dark & light themes
+   ========================================================================== */
+
+.cn-sparring-controls,
+.cn-sparring-top,
+.cn-sparring-bottom {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+}
+
+.cn-sparring-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cn-sparring-controls *,
+.cn-sparring-controls *::before,
+.cn-sparring-controls *::after,
+.cn-sparring-top *,
+.cn-sparring-top *::before,
+.cn-sparring-top *::after,
+.cn-sparring-bottom *,
+.cn-sparring-bottom *::before,
+.cn-sparring-bottom *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Top HUD Bar (Back + 3 Level Pills + Move Counter) ---- */
+.cn-sparring-top__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cn-sparring-top__back-btn {
+  min-width: var(--cn-touch-min);
+  min-height: var(--cn-touch-min);
+  width: var(--cn-touch-min);
+  height: var(--cn-touch-min);
+  padding: 0;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-default);
+  background: var(--cn-bg-surface);
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-sparring-top__back-btn:hover {
+  background: var(--cn-bg-surface-elevated);
+  border-color: var(--cn-border-strong);
+  color: var(--cn-text-primary);
+}
+
+.cn-sparring-top__back-btn:active {
+  transform: scale(0.95);
+}
+
+.cn-sparring-top__back-arrow {
+  line-height: 1;
+}
+
+.cn-sparring-top__levels {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-sparring-top__level-pill {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 4px 6px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-sparring-top__level-pill:hover:not(.is-active):not(:disabled) {
+  color: var(--cn-text-primary);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-sparring-top__level-pill.is-active {
+  background: var(--cn-acorn-500);
+  border-color: var(--cn-forest-500);
+  color: var(--cn-wood-950);
+  box-shadow: 0 2px 0 var(--cn-forest-600);
+}
+
+.cn-sparring-top__level-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.cn-sparring-top__level-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cn-sparring-top__move-pill {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-border-forest);
+  color: var(--cn-forest-200);
+  font-family: var(--cn-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme='light'] .cn-sparring-top__move-pill {
+  color: var(--cn-forest-800);
+}
+
+/* ---- Bottom Action Bar (Takeback + New Game + Optional Side Switch) ---- */
+.cn-sparring-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cn-sparring-bottom__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.cn-sparring-bottom__action-btn {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 8px 12px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-default);
+  background: var(--cn-action-secondary-bg);
+  color: var(--cn-action-secondary-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--cn-wood-950);
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap),
+    box-shadow var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+[data-theme='light'] .cn-sparring-bottom__action-btn {
+  box-shadow: 0 3px 0 var(--cn-parchment-300);
+}
+
+.cn-sparring-bottom__action-btn.is-takeback {
+  border-color: var(--cn-border-teal);
+  background: var(--cn-bg-surface-teal);
+  color: var(--cn-text-teal);
+}
+
+.cn-sparring-bottom__action-btn.is-new-game {
+  border-color: var(--cn-border-forest);
+  background: var(--cn-action-forest-bg);
+  color: var(--cn-action-forest-text);
+  box-shadow: 0 3px 0 var(--cn-forest-800);
+}
+
+.cn-sparring-bottom__action-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.cn-sparring-bottom__action-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--cn-wood-950);
+}
+
+.cn-sparring-bottom__action-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.cn-sparring-bottom__action-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-sparring-bottom__action-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Side Switcher (Play White / Black) ---- */
+.cn-sparring-bottom__sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-sparring-bottom__side-pill {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 6px 10px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-sparring-bottom__side-pill:hover:not(.is-active):not(:disabled) {
+  color: var(--cn-text-primary);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-sparring-bottom__side-pill.is-white.is-active {
+  background: var(--cn-parchment-100);
+  border-color: var(--cn-parchment-300);
+  color: var(--cn-wood-900);
+  box-shadow: 0 2px 0 var(--cn-parchment-300);
+}
+
+.cn-sparring-bottom__side-pill.is-black.is-active {
+  background: var(--cn-wood-950);
+  border-color: var(--cn-acorn-500);
+  color: var(--cn-parchment-100);
+  box-shadow: 0 2px 0 var(--cn-wood-800);
+}
+
+.cn-sparring-bottom__side-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cn-sparring-bottom__side-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cn-sparring-bottom__side-glyph {
+  font-size: 0.95rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* ---- Focus Rings ---- */
+.cn-sparring-top button:focus-visible,
+.cn-sparring-bottom button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Narrow Mobile (360px safe) ---- */
+@media (max-width: 390px) {
+  .cn-sparring-top__row {
+    gap: 4px;
+  }
+
+  .cn-sparring-top__levels {
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .cn-sparring-top__level-pill {
+    padding: 4px 3px;
+    font-size: 0.7rem;
+  }
+
+  .cn-sparring-top__move-pill {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+  }
+
+  .cn-sparring-bottom {
+    gap: 6px;
+  }
+
+  .cn-sparring-bottom__actions {
+    gap: 6px;
+  }
+
+  .cn-sparring-bottom__action-btn {
+    padding: 6px 8px;
+    font-size: var(--cn-text-xs);
+  }
+
+  .cn-sparring-bottom__side-pill {
+    padding: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-sparring-top__back-btn,
+  .cn-sparring-top__level-pill,
+  .cn-sparring-bottom__action-btn,
+  .cn-sparring-bottom__side-pill {
+    transition: none;
+  }
+
+  .cn-sparring-top__back-btn:active,
+  .cn-sparring-top__level-pill:active:not(:disabled),
+  .cn-sparring-bottom__action-btn:active:not(:disabled),
+  .cn-sparring-bottom__side-pill:active:not(:disabled) {
+    transform: none;
+  }
+}
