@@ -17,6 +17,7 @@ export const STEP_TYPE_KEYS = Object.freeze({
 });
 
 export const SESSION_TEMPLATES = Object.freeze({
+  warmup: Object.freeze(['reflex', 'cct', 'opening']),
   casual: Object.freeze(['reflex', 'cct', 'opening', 'revenge']),
   regular: Object.freeze(['reflex', 'cct', 'opening', 'cct', 'endgame', 'revenge']),
   serious: Object.freeze([

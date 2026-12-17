@@ -538,6 +538,32 @@
   box-shadow: 0 0 12px rgba(91, 180, 125, 0.3);
 }
 
+.cn-oak__shop-icon.is-frame_capablanca_laurel {
+  border-color: #d4a656;
+  background: linear-gradient(145deg, rgba(194, 133, 36, 0.24), var(--cn-bg-surface-elevated));
+  box-shadow: 0 0 14px rgba(194, 133, 36, 0.38);
+}
+
+.cn-oak__shop-icon.is-frame_forest_emerald {
+  border-color: #35c49a;
+  background: linear-gradient(145deg, rgba(44, 163, 166, 0.24), var(--cn-bg-surface-elevated));
+  box-shadow: 0 0 14px rgba(53, 196, 154, 0.38);
+}
+
+.cn-oak__shop-icon.is-coach_gold_vest {
+  border-color: var(--cn-acorn-400);
+  outline: 1.5px dashed rgba(232, 184, 90, 0.55);
+  outline-offset: 2px;
+  background: linear-gradient(145deg, rgba(217, 117, 56, 0.22), var(--cn-bg-surface-elevated));
+  box-shadow: 0 0 14px rgba(232, 184, 90, 0.34);
+}
+
+.cn-oak__shop-icon.is-prestige_oak_crown {
+  border-color: #ffd97d;
+  background: linear-gradient(145deg, rgba(255, 217, 125, 0.28), rgba(194, 133, 36, 0.16));
+  box-shadow: 0 0 0 2px rgba(194, 133, 36, 0.45), 0 0 18px rgba(232, 184, 90, 0.52);
+}
+
 .cn-oak__shop-copy {
   flex: 1;
   min-width: 0;

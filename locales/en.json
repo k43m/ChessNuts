@@ -3356,5 +3356,30 @@
     "loss_checkmate": "Checkmate! Tough battle — hit Takeback or New Game to bounce back!",
     "draw_stalemate": "Draw by stalemate or insufficient material! (+15 🌰)",
     "moves_count": "Move {count}"
+  },
+  "chesscom": {
+    "card_title": "Chess.com Companion",
+    "connect_prompt": "Link your Chess.com username for live Elo tracking & Scouting Reports",
+    "username_placeholder": "Chess.com username",
+    "connect_cta": "Sync",
+    "refresh_cta": "Refresh",
+    "disconnect_cta": "Unlink",
+    "syncing": "Fetching Chess.com stats & games…",
+    "error_not_found": "Player not found on Chess.com.",
+    "error_network": "Offline or Chess.com unavailable — showing cached stats.",
+    "rapid_label": "Rapid",
+    "blitz_label": "Blitz",
+    "road_to_goal": "{remaining} Elo to {goal}!",
+    "goal_reached": "Mighty Oak Milestone {goal} Elo reached!",
+    "scouting_title": "Coach Scouting Report ({count} games)",
+    "scouting_record": "{wins}W · {draws}D · {losses}L",
+    "scouting_top_leak": "Biggest Leak: {opening} ({winRate}% win)",
+    "scouting_timeout_alert": "{pct}% of losses on time — try faster C.C.T. scans!",
+    "scouting_no_games": "Play a Rapid or Blitz game on Chess.com to unlock your Scouting Report!",
+    "scouting_fix_cta": "Train This Now",
+    "warmup_cta": "🔥 90s Warmup Before Chess.com",
+    "warmup_subtitle": "1 Reflex + 1 C.C.T. + 1 Opening — wake up your board vision!",
+    "warmup_ready_title": "Brain Awake — Go Take Their Elo!",
+    "warmup_open_chesscom": "Open Chess.com ♟️"
   }
 }

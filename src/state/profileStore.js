@@ -81,6 +81,7 @@ export function createDefaultProfileState() {
     dailyTargetExercises: defaultGoal.exercises,
     activeTab: 'today',
     lastCourseId: null,
+    chessComUsername: null,
     settings: {
       themeMode: 'dark',
       boardTheme: 'woodland',
@@ -177,6 +178,14 @@ function loadInitialState(storage) {
           state.eloEstimate = SKILL_BAND_ELO[parsed.skillBand];
           state.openingTier = SKILL_BAND_OPENING_TIER[parsed.skillBand] || 'under_1000';
         }
+        if (
+          typeof parsed.eloEstimate === 'number' &&
+          Number.isFinite(parsed.eloEstimate) &&
+          parsed.eloEstimate >= 100 &&
+          parsed.eloEstimate <= 3500
+        ) {
+          state.eloEstimate = Math.round(parsed.eloEstimate);
+        }
         if (typeof parsed.openingTier === 'string' && OPENING_TIERS.includes(parsed.openingTier)) {
           state.openingTier = parsed.openingTier;
         }
@@ -199,6 +208,12 @@ function loadInitialState(storage) {
           state.lastCourseId = parsed.lastCourseId.trim();
         } else if (parsed.lastCourseId === null) {
           state.lastCourseId = null;
+        }
+        if (typeof parsed.chessComUsername === 'string' && parsed.chessComUsername.trim()) {
+          const cleanUser = parsed.chessComUsername.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+          state.chessComUsername = cleanUser || null;
+        } else if (parsed.chessComUsername === null) {
+          state.chessComUsername = null;
         }
         if (parsed.settings && typeof parsed.settings === 'object') {
           if (THEME_MODES.includes(parsed.settings.themeMode)) {
@@ -488,6 +503,55 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
   }
 
   /**
+   * Link or unlink the player's Chess.com username (sanitized to `[a-z0-9_-]`,
+   * or `null` when empty/cleared).
+   *
+   * @param {string | null} username
+   */
+  function setChessComUsername(username) {
+    const normalized =
+      typeof username === 'string'
+        ? username.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || null
+        : null;
+    if (state.chessComUsername === normalized) {
+      return getState();
+    }
+    state = {
+      ...state,
+      chessComUsername: normalized,
+    };
+    return commit();
+  }
+
+  /**
+   * Calibrate the player's live `eloEstimate` (e.g. from Chess.com Rapid/Blitz).
+   * Auto-updates `openingTier` (`<1000` vs `1000_to_1400`) unless `openingTierManual` is true.
+   *
+   * @param {number} elo
+   */
+  function setEloEstimate(elo) {
+    const num = Number(elo);
+    if (!Number.isFinite(num) || num < 100 || num > 3500) {
+      return getState();
+    }
+    const nextElo = Math.round(num);
+    const nextOpeningTier = state.openingTierManual
+      ? state.openingTier
+      : nextElo >= 1000
+        ? '1000_to_1400'
+        : 'under_1000';
+    if (state.eloEstimate === nextElo && state.openingTier === nextOpeningTier) {
+      return getState();
+    }
+    state = {
+      ...state,
+      eloEstimate: nextElo,
+      openingTier: nextOpeningTier,
+    };
+    return commit();
+  }
+
+  /**
    * Update one or more user settings with strict enum/type validation.
    *
    * @param {Partial<{
@@ -586,6 +650,8 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
     resetOnboarding,
     setActiveTab,
     setLastCourseId,
+    setChessComUsername,
+    setEloEstimate,
     updateSettings,
     setThemeMode,
     setBoardTheme,

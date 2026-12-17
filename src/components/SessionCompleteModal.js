@@ -26,6 +26,7 @@ const CONFETTI_PIECES = Object.freeze([
  * @param {(key: string, params?: Record<string, string | number>) => string} [options.t]
  * @param {boolean} [options.open=false]
  * @param {boolean} [options.isFlawless=false]
+ * @param {boolean} [options.isWarmup=false]
  * @param {number} [options.accuracyPct=100]
  * @param {number} [options.nutsEarned=0]
  * @param {number} [options.streak=1]
@@ -52,6 +53,7 @@ export function createSessionCompleteModal(options = {}) {
     t: typeof options.t === 'function' ? options.t : defaultT,
     open: Boolean(options.open),
     isFlawless: Boolean(options.isFlawless),
+    isWarmup: Boolean(options.isWarmup),
     accuracyPct: Math.min(100, Math.max(0, Math.round(Number(options.accuracyPct ?? 100) || 0))),
     nutsEarned: Math.max(0, Math.trunc(Number(options.nutsEarned ?? 0) || 0)),
     streak: Math.max(0, Math.trunc(Number(options.streak ?? 0) || 0)),
@@ -188,7 +190,11 @@ export function createSessionCompleteModal(options = {}) {
       createEl('h2', {
         id: titleId,
         className: 'cn-victory-modal__title',
-        text: state.isFlawless ? t('victory.title_flawless') : t('victory.title_great'),
+        text: state.isWarmup
+          ? t('chesscom.warmup_ready_title')
+          : state.isFlawless
+            ? t('victory.title_flawless')
+            : t('victory.title_great'),
       }),
     ]);
 
@@ -313,7 +319,7 @@ export function createSessionCompleteModal(options = {}) {
             },
             [
               createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '🏆' }),
-              createEl('span', { text: t(`badges.${id}.name`) }),
+              createEl('span', { text: t(`achievements.items.${id}.name`) }),
             ]
           )
         );
@@ -355,7 +361,23 @@ export function createSessionCompleteModal(options = {}) {
       );
     }
 
-    const actions = createEl('div', { className: 'cn-victory-modal__actions' }, [
+    const actionButtons = [];
+
+    if (state.isWarmup) {
+      actionButtons.push(
+        createEl('a', {
+          className: 'cn-victory-modal__cta-chesscom',
+          href: 'https://www.chess.com/play/online',
+          attrs: {
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+          text: t('chesscom.warmup_open_chesscom'),
+        })
+      );
+    }
+
+    actionButtons.push(
       createEl('button', {
         type: 'button',
         className: 'cn-victory-modal__cta-primary',
@@ -372,8 +394,10 @@ export function createSessionCompleteModal(options = {}) {
             else state.onBonus();
           },
         },
-      }),
-    ]);
+      })
+    );
+
+    const actions = createEl('div', { className: 'cn-victory-modal__actions' }, actionButtons);
 
     cardChildren.push(actions);
 
@@ -408,6 +432,7 @@ export function createSessionCompleteModal(options = {}) {
     if (typeof nextProps.t === 'function') state.t = nextProps.t;
     if (nextProps.open !== undefined) state.open = Boolean(nextProps.open);
     if (nextProps.isFlawless !== undefined) state.isFlawless = Boolean(nextProps.isFlawless);
+    if (nextProps.isWarmup !== undefined) state.isWarmup = Boolean(nextProps.isWarmup);
     if (nextProps.accuracyPct !== undefined) {
       state.accuracyPct = Math.min(100, Math.max(0, Math.round(Number(nextProps.accuracyPct) || 0)));
     }

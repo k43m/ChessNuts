@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v12 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v13 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v12'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v13'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -577,6 +577,118 @@ test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Openi
     assert.equal(item.type, 'opening');
     assert.equal(item.payload.titleKey, 'openings.blind_quiz_mystery');
   }
+
+  app.destroy();
+});
+
+test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v13', async () => {
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v13'/);
+  assert.ok(swSource.includes("'./chess/pgnParser.js'"), 'sw.js must precache pgnParser.js');
+  assert.ok(swSource.includes("'./integrations/chessComApi.js'"), 'sw.js must precache chessComApi.js');
+
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /equippedFrame:\s*progressionEngine\.getState\(\)\.equippedFrame/);
+  assert.match(appJs, /onSyncChessCom:/);
+  assert.match(appJs, /onUnlinkChessCom:/);
+  assert.match(appJs, /onStartWarmup:/);
+  assert.match(appJs, /onTrainScoutLeak:/);
+
+  const storage = createMemoryStorage();
+  const dictionaries = loadDictionaries();
+  const mockFetch = async (url) => {
+    if (url.endsWith('/stats')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chess_rapid: { last: { rating: 1120 } },
+          chess_blitz: { last: { rating: 980 } },
+        }),
+      };
+    }
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: ['https://api.chess.com/pub/player/nutty_club/games/2026/12'],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        games: [
+          {
+            time_class: 'rapid',
+            end_time: 1700000100,
+            eco: 'https://www.chess.com/openings/Caro-Kann-Defense-Advance-Variation',
+            white: { username: 'rival', result: 'win' },
+            black: { username: 'nutty_club', result: 'timeout' },
+          },
+          {
+            time_class: 'rapid',
+            end_time: 1700000200,
+            eco: 'https://www.chess.com/openings/Caro-Kann-Defense-Classical-Variation',
+            white: { username: 'rival', result: 'win' },
+            black: { username: 'nutty_club', result: 'resigned' },
+          },
+        ],
+      }),
+    };
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage,
+    dictionaries,
+    fetchFn: mockFetch,
+  });
+  await app.start();
+
+  // 1. Default profile starts with chessComUsername = null & under_1000 tier
+  assert.equal(app.profileStore.getState().chessComUsername, null);
+  assert.equal(app.profileStore.getState().openingTier, 'under_1000');
+
+  // 2. Sync Chess.com -> persists username, auto-calibrates eloEstimate (1120) & openingTier (1000_to_1400)
+  const syncRes = await app.syncChessCom('Nutty_Club');
+  assert.equal(syncRes.ok, true);
+  assert.equal(app.profileStore.getState().chessComUsername, 'nutty_club');
+  assert.equal(app.profileStore.getState().eloEstimate, 1120);
+  assert.equal(app.profileStore.getState().openingTier, '1000_to_1400');
+  assert.equal(app.getChessComState().rapid, 1120);
+  assert.equal(app.getChessComState().scouting.topLeak.recommendedCourseId, 'caro_kann');
+
+  // 2b. Manual openingTier override is respected on subsequent Chess.com calibration
+  app.profileStore.setOpeningTier('under_1000');
+  app.profileStore.setEloEstimate(1300);
+  assert.equal(app.profileStore.getState().eloEstimate, 1300);
+  assert.equal(app.profileStore.getState().openingTier, 'under_1000');
+
+  // 3. Train scout leak navigates directly to the recommended course
+  app.trainScoutLeak('caro_kann');
+  assert.equal(app.profileStore.getState().activeTab, 'openings');
+  assert.equal(app.profileStore.getState().lastCourseId, 'caro_kann');
+
+  // 4. Unlink Chess.com clears username and cache
+  app.unlinkChessCom();
+  assert.equal(app.profileStore.getState().chessComUsername, null);
+  assert.equal(app.getChessComState().snapshot, null);
+
+  // 5. startWarmupSession launches a 3-step (reflex + cct + opening) session flagged isWarmup: true
+  const warmup = app.startWarmupSession({ random: () => 0.25 });
+  assert.ok(warmup, 'startWarmupSession should create an activeSession');
+  assert.equal(warmup.isWarmup, true);
+  const warmupState = warmup.runner.getState();
+  assert.equal(warmupState.totalCount, 3);
+  assert.deepEqual(
+    warmupState.items.map((item) => item.type),
+    ['reflex', 'cct', 'opening']
+  );
 
   app.destroy();
 });

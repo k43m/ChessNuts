@@ -13,6 +13,19 @@ const EMOTION_BADGES = Object.freeze({
   thinking: '🔍',
 });
 
+const COACH_PRESTIGE_FRAMES = Object.freeze({
+  frame_oak_crown: Object.freeze({ badge: '👑', className: 'is-prestige-oak-crown' }),
+  frame_capablanca_laurel: Object.freeze({ badge: '🏛️', className: 'is-prestige-capablanca-laurel' }),
+  frame_forest_emerald: Object.freeze({ badge: '💎', className: 'is-prestige-forest-emerald' }),
+  coach_gold_vest: Object.freeze({ badge: '🎩', className: 'is-prestige-coach-gold-vest' }),
+  prestige_oak_crown: Object.freeze({ badge: '🏆', className: 'is-prestige-sovereign-crown' }),
+});
+
+const ALL_PRESTIGE_CLASSES = Object.freeze([
+  'is-prestige',
+  ...Object.values(COACH_PRESTIGE_FRAMES).map((item) => item.className),
+]);
+
 const ALL_ANIMATION_CLASSES = Object.freeze(
   Object.values(mascotStates).map((token) => token.animation)
 );
@@ -30,6 +43,7 @@ function normalizeMascotState(nextState) {
  * @param {'idle' | 'thinking' | 'happy' | 'shocked'} [options.state='idle']
  * @param {string} [options.message='']
  * @param {boolean} [options.ttsEnabled=false]
+ * @param {string} [options.equippedFrame='frame_classic']
  * @param {string} [options.assetBasePath='./']
  * @param {Record<string, string>} [options.assets]
  * @param {(message: string) => void} [options.onSpeak]
@@ -40,6 +54,10 @@ export function createMascotCoachBar(options = {}) {
     mood: normalizeMascotState(options.state ?? 'idle'),
     message: typeof options.message === 'string' ? options.message : '',
     ttsEnabled: Boolean(options.ttsEnabled),
+    equippedFrame:
+      typeof options.equippedFrame === 'string' && options.equippedFrame.length > 0
+        ? options.equippedFrame
+        : 'frame_classic',
     assetBasePath: options.assetBasePath ?? './',
     assets: options.assets ?? {},
     onSpeak: typeof options.onSpeak === 'function' ? options.onSpeak : () => {},
@@ -62,9 +80,15 @@ export function createMascotCoachBar(options = {}) {
     attrs: { 'aria-hidden': 'true' },
   });
 
+  const prestigeBadge = createEl('span', {
+    className: 'cn-coach-bar__prestige-badge',
+    attrs: { 'aria-hidden': 'true', hidden: true },
+  });
+
   const avatarRing = createEl('div', { className: 'cn-coach-bar__avatar-ring' }, [
     avatarImg,
     emotionBadge,
+    prestigeBadge,
   ]);
 
   const avatarSlot = createEl('div', { className: 'cn-coach-bar__avatar-slot' }, [avatarRing]);
@@ -154,6 +178,20 @@ export function createMascotCoachBar(options = {}) {
       emotionBadge.hidden = true;
     }
 
+    const prestige = Object.prototype.hasOwnProperty.call(COACH_PRESTIGE_FRAMES, state.equippedFrame)
+      ? COACH_PRESTIGE_FRAMES[state.equippedFrame]
+      : null;
+    root.dataset.equippedFrame = state.equippedFrame;
+    avatarRing.classList.remove(...ALL_PRESTIGE_CLASSES);
+    if (prestige) {
+      avatarRing.classList.add('is-prestige', prestige.className);
+      prestigeBadge.textContent = prestige.badge;
+      prestigeBadge.hidden = false;
+    } else {
+      prestigeBadge.textContent = '';
+      prestigeBadge.hidden = true;
+    }
+
     coachNameEl.textContent = t('mascot.names.coach_squirrel');
     statePillEl.textContent = t(token.labelKey);
 
@@ -186,6 +224,12 @@ export function createMascotCoachBar(options = {}) {
     }
     if (nextProps.ttsEnabled !== undefined) {
       state.ttsEnabled = Boolean(nextProps.ttsEnabled);
+    }
+    if (nextProps.equippedFrame !== undefined) {
+      state.equippedFrame =
+        typeof nextProps.equippedFrame === 'string' && nextProps.equippedFrame.length > 0
+          ? nextProps.equippedFrame
+          : 'frame_classic';
     }
 
     applyStateVisuals({ retriggerAnimation: hadStateUpdate });

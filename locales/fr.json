@@ -3356,5 +3356,30 @@
     "loss_checkmate": "Échec et mat ! Belle bataille — Annulez ou relancez pour prendre votre revanche !",
     "draw_stalemate": "Partie nulle (pat ou matériel insuffisant) ! (+15 🌰)",
     "moves_count": "Coup {count}"
+  },
+  "chesscom": {
+    "card_title": "Binôme Chess.com",
+    "connect_prompt": "Reliez votre pseudo Chess.com pour suivre votre vrai Elo & vos fuites d'ouvertures",
+    "username_placeholder": "Pseudo Chess.com",
+    "connect_cta": "Synchroniser",
+    "refresh_cta": "Actualiser",
+    "disconnect_cta": "Délier",
+    "syncing": "Chargement des stats & parties Chess.com…",
+    "error_not_found": "Joueur introuvable sur Chess.com.",
+    "error_network": "Hors ligne ou Chess.com indisponible — affichage du cache.",
+    "rapid_label": "Rapide",
+    "blitz_label": "Blitz",
+    "road_to_goal": "Plus que {remaining} Elo avant {goal} !",
+    "goal_reached": "Objectif {goal} Elo atteint !",
+    "scouting_title": "Rapport de Scouting ({count} parties)",
+    "scouting_record": "{wins}V · {draws}N · {losses}D",
+    "scouting_top_leak": "Fuite principale : {opening} ({winRate} % victoires)",
+    "scouting_timeout_alert": "{pct} % de défaites au temps — accélérez vos scans C.C.T. !",
+    "scouting_no_games": "Jouez une partie Rapide ou Blitz sur Chess.com pour débloquer votre rapport !",
+    "scouting_fix_cta": "Corriger ça",
+    "warmup_cta": "🔥 Échauffement 90s avant Chess.com",
+    "warmup_subtitle": "1 Reflex + 1 C.C.T. + 1 Ouverture — réveillez votre vision !",
+    "warmup_ready_title": "Cerveau chaud — allez prendre leur Elo !",
+    "warmup_open_chesscom": "Ouvrir Chess.com ♟️"
   }
 }

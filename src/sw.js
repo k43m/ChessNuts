@@ -13,7 +13,7 @@
  */
 
 const CACHE_PREFIX = 'chessnuts-pwa-';
-const CACHE_NAME = 'chessnuts-pwa-v12';
+const CACHE_NAME = 'chessnuts-pwa-v13';
 
 const PRECACHE_URLS = [
   // App shell
@@ -32,7 +32,9 @@ const PRECACHE_URLS = [
   './state/profileStore.js',
   './audio/sfxEngine.js',
   './chess/boardController.js',
+  './chess/pgnParser.js',
   './chess/sparringBot.js',
+  './integrations/chessComApi.js',
   './drills/cctEngine.js',
   './drills/dailySession.js',
   './drills/mistakeQueue.js',

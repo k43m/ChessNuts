@@ -67,6 +67,38 @@ const DEFAULT_SHOP_ITEMS = Object.freeze([
     nameKey: 'shop.items.acorn_shield.name',
     descKey: 'shop.items.acorn_shield.desc',
   }),
+  Object.freeze({
+    id: 'frame_capablanca_laurel',
+    category: 'avatar_frame',
+    cost: 250,
+    ownedByDefault: false,
+    nameKey: 'shop.items.frame_capablanca_laurel.name',
+    descKey: 'shop.items.frame_capablanca_laurel.desc',
+  }),
+  Object.freeze({
+    id: 'frame_forest_emerald',
+    category: 'avatar_frame',
+    cost: 320,
+    ownedByDefault: false,
+    nameKey: 'shop.items.frame_forest_emerald.name',
+    descKey: 'shop.items.frame_forest_emerald.desc',
+  }),
+  Object.freeze({
+    id: 'coach_gold_vest',
+    category: 'avatar_frame',
+    cost: 420,
+    ownedByDefault: false,
+    nameKey: 'shop.items.coach_gold_vest.name',
+    descKey: 'shop.items.coach_gold_vest.desc',
+  }),
+  Object.freeze({
+    id: 'prestige_oak_crown',
+    category: 'avatar_frame',
+    cost: 550,
+    ownedByDefault: false,
+    nameKey: 'shop.items.prestige_oak_crown.name',
+    descKey: 'shop.items.prestige_oak_crown.desc',
+  }),
 ]);
 
 const ACHIEVEMENT_META = Object.freeze([
@@ -85,6 +117,10 @@ const SHOP_ITEM_ICONS = Object.freeze({
   frame_gold_glasses: '👓',
   frame_oak_crown: '👑',
   acorn_shield: '🛡️',
+  frame_capablanca_laurel: '🏛️',
+  frame_forest_emerald: '💎',
+  coach_gold_vest: '🎩',
+  prestige_oak_crown: '🏆',
 });
 
 function normalizeShopItems(input) {

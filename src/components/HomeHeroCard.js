@@ -13,7 +13,81 @@ const COSMETIC_FRAMES = Object.freeze({
   frame_classic: Object.freeze({ badge: null, className: 'is-frame-classic' }),
   frame_gold_glasses: Object.freeze({ badge: '👓', className: 'is-frame-gold-glasses' }),
   frame_oak_crown: Object.freeze({ badge: '👑', className: 'is-frame-oak-crown' }),
+  frame_capablanca_laurel: Object.freeze({ badge: '🏛️', className: 'is-frame-capablanca-laurel' }),
+  frame_forest_emerald: Object.freeze({ badge: '💎', className: 'is-frame-forest-emerald' }),
+  coach_gold_vest: Object.freeze({ badge: '🎩', className: 'is-frame-coach-gold-vest' }),
+  prestige_oak_crown: Object.freeze({ badge: '🏆', className: 'is-frame-prestige-oak-crown' }),
 });
+
+function normalizeChessCom(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+
+  const username =
+    typeof raw.username === 'string' && raw.username.trim().length > 0
+      ? raw.username.trim()
+      : null;
+  const rapidNum = Number(raw.rapid);
+  const blitzNum = Number(raw.blitz);
+  const deltaNum = Number(raw.weeklyDelta);
+  const goalNum = Number(raw.eloGoal);
+
+  const rawScout = raw.scouting && typeof raw.scouting === 'object' ? raw.scouting : null;
+  const rawLeak =
+    rawScout && rawScout.topLeak && typeof rawScout.topLeak === 'object'
+      ? rawScout.topLeak
+      : null;
+
+  const scouting = rawScout
+    ? {
+        gamesAnalyzed: Math.max(0, Math.trunc(Number(rawScout.gamesAnalyzed ?? 0) || 0)),
+        wins: Math.max(0, Math.trunc(Number(rawScout.wins ?? 0) || 0)),
+        draws: Math.max(0, Math.trunc(Number(rawScout.draws ?? 0) || 0)),
+        losses: Math.max(0, Math.trunc(Number(rawScout.losses ?? 0) || 0)),
+        timeoutLossPct: Math.max(
+          0,
+          Math.min(100, Math.round(Number(rawScout.timeoutLossPct ?? 0) || 0))
+        ),
+        topLeak:
+          rawLeak && typeof rawLeak.openingName === 'string' && rawLeak.openingName.trim().length > 0
+            ? {
+                openingName: rawLeak.openingName.trim(),
+                winRate: Math.max(0, Math.min(100, Math.round(Number(rawLeak.winRate ?? 0) || 0))),
+                recommendedCourseId:
+                  typeof rawLeak.recommendedCourseId === 'string' &&
+                  rawLeak.recommendedCourseId.trim().length > 0
+                    ? rawLeak.recommendedCourseId.trim()
+                    : null,
+              }
+            : null,
+      }
+    : null;
+
+  return {
+    username,
+    syncing: Boolean(raw.syncing),
+    errorCode:
+      typeof raw.errorCode === 'string' && raw.errorCode.trim().length > 0
+        ? raw.errorCode.trim()
+        : null,
+    rapid: Number.isFinite(rapidNum) && rapidNum > 0 ? Math.round(rapidNum) : null,
+    blitz: Number.isFinite(blitzNum) && blitzNum > 0 ? Math.round(blitzNum) : null,
+    weeklyDelta:
+      raw.weeklyDelta !== null && raw.weeklyDelta !== undefined && Number.isFinite(deltaNum)
+        ? Math.trunc(deltaNum)
+        : 0,
+    eloGoal: Number.isFinite(goalNum) && goalNum > 0 ? Math.round(goalNum) : 1200,
+    scouting,
+  };
+}
+
+function resolveChessComError(errorCode, t) {
+  if (!errorCode) return null;
+  const normalized = String(errorCode).toLowerCase();
+  if (normalized === 'not_found' || normalized === 'player_not_found' || normalized === '404') {
+    return t('chesscom.error_not_found');
+  }
+  return t('chesscom.error_network');
+}
 
 const DEFAULT_QUESTS = Object.freeze([
   Object.freeze({
@@ -74,6 +148,27 @@ const DEFAULT_QUESTS = Object.freeze([
  * @param {(modeId: 'opening' | 'blunder_reflex') => void} [options.onQuickLaunch]
  * @param {{ id: string, titleKey: string, progressPct?: number } | null} [options.lastCourse=null]
  * @param {(courseId: string) => void} [options.onResumeCourse]
+ * @param {() => void} [options.onStartWarmup]
+ * @param {{
+ *   username?: string | null,
+ *   syncing?: boolean,
+ *   errorCode?: string | null,
+ *   rapid?: number | null,
+ *   blitz?: number | null,
+ *   weeklyDelta?: number | null,
+ *   eloGoal?: number | null,
+ *   scouting?: {
+ *     gamesAnalyzed: number,
+ *     wins: number,
+ *     draws: number,
+ *     losses: number,
+ *     timeoutLossPct: number,
+ *     topLeak: { openingName: string, winRate: number, recommendedCourseId: string | null } | null,
+ *   } | null,
+ * } | null} [options.chessCom=null]
+ * @param {(username: string) => void} [options.onSyncChessCom]
+ * @param {() => void} [options.onUnlinkChessCom]
+ * @param {(courseId: string) => void} [options.onTrainScoutLeak]
  */
 export function createHomeHeroCard(options = {}) {
   const initialGreetingSeed =
@@ -109,6 +204,14 @@ export function createHomeHeroCard(options = {}) {
         ? { ...options.lastCourse }
         : null,
     onResumeCourse: typeof options.onResumeCourse === 'function' ? options.onResumeCourse : () => {},
+    onStartWarmup: typeof options.onStartWarmup === 'function' ? options.onStartWarmup : null,
+    chessCom: normalizeChessCom(options.chessCom),
+    chessComDraft: '',
+    onSyncChessCom: typeof options.onSyncChessCom === 'function' ? options.onSyncChessCom : null,
+    onUnlinkChessCom:
+      typeof options.onUnlinkChessCom === 'function' ? options.onUnlinkChessCom : null,
+    onTrainScoutLeak:
+      typeof options.onTrainScoutLeak === 'function' ? options.onTrainScoutLeak : null,
   };
 
   const root = createEl('section', {
@@ -199,7 +302,9 @@ export function createHomeHeroCard(options = {}) {
     const t = state.t;
     const stageToken = growthStages[state.stageId] ?? growthStages.acorn;
     const stageFile = STAGE_ASSET_FILES[state.stageId] ?? STAGE_ASSET_FILES.acorn;
-    const frameConfig = COSMETIC_FRAMES[state.equippedFrame] ?? COSMETIC_FRAMES.frame_classic;
+    const frameConfig = Object.prototype.hasOwnProperty.call(COSMETIC_FRAMES, state.equippedFrame)
+      ? COSMETIC_FRAMES[state.equippedFrame]
+      : COSMETIC_FRAMES.frame_classic;
     const badgeGlyph = state.cosmeticBadge ?? frameConfig.badge;
     const { pct, remaining } = computeXpMetrics();
     const eloRangeText =
@@ -347,6 +452,359 @@ export function createHomeHeroCard(options = {}) {
     ctaChildren.push(button);
 
     return createEl('div', { className: 'cn-daily-cta' }, ctaChildren);
+  }
+
+  function buildWarmupCta() {
+    if (!state.onStartWarmup) return null;
+    const t = state.t;
+
+    return createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-home__warmup-btn',
+        dataset: { action: 'start-warmup' },
+        on: { click: () => state.onStartWarmup() },
+      },
+      [
+        createEl('span', {
+          className: 'cn-home__warmup-badge',
+          attrs: { 'aria-hidden': 'true' },
+          text: '⏱️',
+        }),
+        createEl('span', { className: 'cn-home__warmup-copy' }, [
+          createEl('span', {
+            className: 'cn-home__warmup-title',
+            text: t('chesscom.warmup_cta'),
+          }),
+          createEl('span', {
+            className: 'cn-home__warmup-sub',
+            text: t('chesscom.warmup_subtitle'),
+          }),
+        ]),
+        createEl('span', {
+          className: 'cn-home__warmup-arrow',
+          attrs: { 'aria-hidden': 'true' },
+          text: '→',
+        }),
+      ]
+    );
+  }
+
+  function buildChessComCard() {
+    if (!state.chessCom && !state.onSyncChessCom) return null;
+    const t = state.t;
+    const cc = state.chessCom ?? {
+      username: null,
+      syncing: false,
+      errorCode: null,
+      rapid: null,
+      blitz: null,
+      weeklyDelta: 0,
+      eloGoal: 1200,
+      scouting: null,
+    };
+    const errorText = resolveChessComError(cc.errorCode, t);
+
+    // ---- Unlinked State ----
+    if (!cc.username) {
+      const inputEl = createEl('input', {
+        type: 'text',
+        className: 'cn-home__chesscom-input',
+        value: state.chessComDraft,
+        disabled: cc.syncing,
+        attrs: {
+          placeholder: t('chesscom.username_placeholder'),
+          'aria-label': t('chesscom.username_placeholder'),
+          autocomplete: 'username',
+          autocapitalize: 'none',
+          spellcheck: 'false',
+        },
+        on: {
+          input: (event) => {
+            state.chessComDraft = event.target.value;
+          },
+        },
+      });
+
+      const syncBtn = createEl('button', {
+        type: 'submit',
+        className: 'cn-home__chesscom-sync-btn',
+        disabled: cc.syncing,
+        text: cc.syncing ? '…' : t('chesscom.connect_cta'),
+      });
+
+      const form = createEl(
+        'form',
+        {
+          className: 'cn-home__chesscom-form',
+          on: {
+            submit: (event) => {
+              event.preventDefault();
+              if (cc.syncing) return;
+              const trimmed = String(inputEl.value ?? '').trim();
+              if (!trimmed) {
+                inputEl.focus();
+                return;
+              }
+              state.chessComDraft = trimmed;
+              if (state.onSyncChessCom) state.onSyncChessCom(trimmed);
+            },
+          },
+        },
+        [inputEl, syncBtn]
+      );
+
+      const children = [
+        createEl('div', { className: 'cn-home__chesscom-head' }, [
+          createEl('div', { className: 'cn-home__chesscom-brand' }, [
+            createEl('span', {
+              className: 'cn-home__chesscom-emblem',
+              attrs: { 'aria-hidden': 'true' },
+              text: '♟️',
+            }),
+            createEl('h2', {
+              className: 'cn-home__chesscom-title',
+              text: t('chesscom.card_title'),
+            }),
+          ]),
+        ]),
+        createEl('p', {
+          className: 'cn-home__chesscom-prompt',
+          text: t('chesscom.connect_prompt'),
+        }),
+        form,
+      ];
+
+      if (cc.syncing) {
+        children.push(
+          createEl('p', {
+            className: 'cn-home__chesscom-status',
+            attrs: { role: 'status', 'aria-live': 'polite' },
+            text: t('chesscom.syncing'),
+          })
+        );
+      }
+
+      if (errorText) {
+        children.push(
+          createEl('p', {
+            className: 'cn-home__chesscom-error',
+            attrs: { role: 'alert' },
+            text: errorText,
+          })
+        );
+      }
+
+      return createEl(
+        'section',
+        {
+          className: 'cn-home__chesscom is-unlinked',
+          dataset: { chesscomState: 'unlinked' },
+        },
+        children
+      );
+    }
+
+    // ---- Linked State ----
+    const headerActions = createEl('div', { className: 'cn-home__chesscom-actions' }, [
+      createEl('button', {
+        type: 'button',
+        className: 'cn-home__chesscom-action-btn is-refresh',
+        disabled: cc.syncing,
+        text: t('chesscom.refresh_cta'),
+        on: {
+          click: () => {
+            if (!cc.syncing && state.onSyncChessCom) {
+              state.onSyncChessCom(cc.username);
+            }
+          },
+        },
+      }),
+      createEl('button', {
+        type: 'button',
+        className: 'cn-home__chesscom-action-btn is-unlink',
+        disabled: cc.syncing,
+        text: t('chesscom.disconnect_cta'),
+        on: {
+          click: () => {
+            state.chessComDraft = '';
+            if (state.onUnlinkChessCom) state.onUnlinkChessCom();
+          },
+        },
+      }),
+    ]);
+
+    const statNodes = [
+      createEl('div', { className: 'cn-home__chesscom-stat is-rapid' }, [
+        createEl('span', {
+          className: 'cn-home__chesscom-stat-label',
+          text: t('chesscom.rapid_label'),
+        }),
+        createEl('span', {
+          className: 'cn-home__chesscom-stat-val',
+          text: cc.rapid !== null ? String(cc.rapid) : '—',
+        }),
+      ]),
+      createEl('div', { className: 'cn-home__chesscom-stat is-blitz' }, [
+        createEl('span', {
+          className: 'cn-home__chesscom-stat-label',
+          text: t('chesscom.blitz_label'),
+        }),
+        createEl('span', {
+          className: 'cn-home__chesscom-stat-val',
+          text: cc.blitz !== null ? String(cc.blitz) : '—',
+        }),
+      ]),
+    ];
+
+    if (cc.weeklyDelta !== 0) {
+      const isPositive = cc.weeklyDelta > 0;
+      statNodes.push(
+        createEl('span', {
+          className: `cn-home__chesscom-delta ${isPositive ? 'is-positive' : 'is-negative'}`,
+          text: isPositive ? `+${cc.weeklyDelta}` : String(cc.weeklyDelta),
+        })
+      );
+    }
+
+    const currentElo = cc.rapid ?? cc.blitz;
+    let goalPill = null;
+    if (currentElo !== null && cc.eloGoal > 0) {
+      const reached = currentElo >= cc.eloGoal;
+      const goalText = reached
+        ? `🏆 ${t('chesscom.goal_reached', { goal: cc.eloGoal })}`
+        : `🎯 ${t('chesscom.road_to_goal', {
+            remaining: cc.eloGoal - currentElo,
+            goal: cc.eloGoal,
+          })}`;
+      goalPill = createEl('div', {
+        className: `cn-home__chesscom-goal${reached ? ' is-reached' : ''}`,
+        text: goalText,
+      });
+    }
+
+    const scout = cc.scouting;
+    const scoutingChildren = [];
+    if (scout && scout.gamesAnalyzed > 0) {
+      scoutingChildren.push(
+        createEl('div', { className: 'cn-home__scouting-head' }, [
+          createEl('h3', {
+            className: 'cn-home__scouting-title',
+            text: `🔍 ${t('chesscom.scouting_title', { count: scout.gamesAnalyzed })}`,
+          }),
+          createEl('span', {
+            className: 'cn-home__scouting-record',
+            text: t('chesscom.scouting_record', {
+              wins: scout.wins,
+              draws: scout.draws,
+              losses: scout.losses,
+            }),
+          }),
+        ])
+      );
+
+      if (scout.timeoutLossPct >= 25) {
+        scoutingChildren.push(
+          createEl('div', {
+            className: 'cn-home__scouting-alert',
+            text: `⏱️ ${t('chesscom.scouting_timeout_alert', { pct: scout.timeoutLossPct })}`,
+          })
+        );
+      }
+
+      if (scout.topLeak) {
+        const leakChildren = [
+          createEl('p', {
+            className: 'cn-home__scouting-leak-text',
+            text: t('chesscom.scouting_top_leak', {
+              opening: scout.topLeak.openingName,
+              winRate: scout.topLeak.winRate,
+            }),
+          }),
+        ];
+
+        if (scout.topLeak.recommendedCourseId && state.onTrainScoutLeak) {
+          const courseId = scout.topLeak.recommendedCourseId;
+          leakChildren.push(
+            createEl('button', {
+              type: 'button',
+              className: 'cn-home__scouting-fix-btn',
+              dataset: { courseId },
+              text: t('chesscom.scouting_fix_cta'),
+              on: { click: () => state.onTrainScoutLeak(courseId) },
+            })
+          );
+        }
+
+        scoutingChildren.push(createEl('div', { className: 'cn-home__scouting-leak' }, leakChildren));
+      }
+    } else if (!cc.syncing) {
+      scoutingChildren.push(
+        createEl('p', {
+          className: 'cn-home__scouting-empty',
+          text: t('chesscom.scouting_no_games'),
+        })
+      );
+    }
+
+    const linkedChildren = [
+      createEl('div', { className: 'cn-home__chesscom-head' }, [
+        createEl('div', { className: 'cn-home__chesscom-brand' }, [
+          createEl('span', {
+            className: 'cn-home__chesscom-emblem',
+            attrs: { 'aria-hidden': 'true' },
+            text: '♟️',
+          }),
+          createEl('div', { className: 'cn-home__chesscom-id' }, [
+            createEl('h2', {
+              className: 'cn-home__chesscom-title',
+              text: t('chesscom.card_title'),
+            }),
+            createEl('span', {
+              className: 'cn-home__chesscom-user',
+              text: `@${cc.username}`,
+            }),
+          ]),
+        ]),
+        headerActions,
+      ]),
+    ];
+
+    if (cc.syncing) {
+      linkedChildren.push(
+        createEl('p', {
+          className: 'cn-home__chesscom-status',
+          attrs: { role: 'status', 'aria-live': 'polite' },
+          text: t('chesscom.syncing'),
+        })
+      );
+    }
+
+    if (errorText) {
+      linkedChildren.push(
+        createEl('p', {
+          className: 'cn-home__chesscom-error',
+          attrs: { role: 'alert' },
+          text: errorText,
+        })
+      );
+    }
+
+    linkedChildren.push(createEl('div', { className: 'cn-home__chesscom-stats' }, statNodes));
+    if (goalPill) linkedChildren.push(goalPill);
+    if (scoutingChildren.length > 0) {
+      linkedChildren.push(createEl('div', { className: 'cn-home__scouting' }, scoutingChildren));
+    }
+
+    return createEl(
+      'section',
+      {
+        className: 'cn-home__chesscom is-linked',
+        dataset: { chesscomState: 'linked', username: cc.username },
+      },
+      linkedChildren
+    );
   }
 
   function buildResumeCoursePill() {
@@ -550,9 +1008,19 @@ export function createHomeHeroCard(options = {}) {
       buildDailyWorkoutCta(),
     ];
 
+    const warmupCta = buildWarmupCta();
+    if (warmupCta) {
+      shellChildren.push(warmupCta);
+    }
+
     const resumePill = buildResumeCoursePill();
     if (resumePill) {
       shellChildren.push(resumePill);
+    }
+
+    const chessComCard = buildChessComCard();
+    if (chessComCard) {
+      shellChildren.push(chessComCard);
     }
 
     shellChildren.push(buildQuestsStrip(), buildQuickLaunchShelf());
@@ -603,6 +1071,25 @@ export function createHomeHeroCard(options = {}) {
     }
     if (typeof nextProps.onResumeCourse === 'function') {
       state.onResumeCourse = nextProps.onResumeCourse;
+    }
+    if (nextProps.onStartWarmup !== undefined) {
+      state.onStartWarmup =
+        typeof nextProps.onStartWarmup === 'function' ? nextProps.onStartWarmup : null;
+    }
+    if (nextProps.chessCom !== undefined) {
+      state.chessCom = normalizeChessCom(nextProps.chessCom);
+    }
+    if (nextProps.onSyncChessCom !== undefined) {
+      state.onSyncChessCom =
+        typeof nextProps.onSyncChessCom === 'function' ? nextProps.onSyncChessCom : null;
+    }
+    if (nextProps.onUnlinkChessCom !== undefined) {
+      state.onUnlinkChessCom =
+        typeof nextProps.onUnlinkChessCom === 'function' ? nextProps.onUnlinkChessCom : null;
+    }
+    if (nextProps.onTrainScoutLeak !== undefined) {
+      state.onTrainScoutLeak =
+        typeof nextProps.onTrainScoutLeak === 'function' ? nextProps.onTrainScoutLeak : null;
     }
     render();
   }

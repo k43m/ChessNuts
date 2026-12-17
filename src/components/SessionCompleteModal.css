@@ -411,6 +411,7 @@
   gap: var(--cn-space-2);
 }
 
+.cn-victory-modal__cta-chesscom,
 .cn-victory-modal__cta-primary,
 .cn-victory-modal__cta-secondary {
   width: 100%;
@@ -423,6 +424,28 @@
   cursor: pointer;
   transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
     filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-victory-modal__cta-chesscom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cn-space-2);
+  border: none;
+  background: linear-gradient(180deg, var(--cn-forest-400) 0%, var(--cn-action-forest-bg) 100%);
+  color: var(--cn-action-forest-text);
+  text-decoration: none;
+  text-align: center;
+  box-shadow: var(--cn-shadow-tactile-forest), 0 8px 20px rgba(45, 117, 84, 0.34);
+}
+
+.cn-victory-modal__cta-chesscom:hover {
+  filter: brightness(1.06);
+}
+
+.cn-victory-modal__cta-chesscom:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-forest-800);
 }
 
 .cn-victory-modal__cta-primary {
@@ -447,7 +470,8 @@
   background: var(--cn-action-secondary-hover);
 }
 
-.cn-victory-modal button:focus-visible {
+.cn-victory-modal button:focus-visible,
+.cn-victory-modal a:focus-visible {
   outline: 2px solid var(--cn-border-focus);
   outline-offset: 2px;
 }
@@ -505,6 +529,7 @@
     transition: none;
   }
 
+  .cn-victory-modal__cta-chesscom:active,
   .cn-victory-modal__cta-primary:active {
     transform: none;
   }
