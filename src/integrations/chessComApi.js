@@ -13,6 +13,7 @@ export const CHESSCOM_CACHE_KEY = 'chessnuts_chesscom_cache';
 
 const CHESSCOM_API_BASE = 'https://api.chess.com/pub/player';
 const MAX_SCOUTING_GAMES = 20;
+const MAX_CACHED_RECENT_GAMES = 10;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DRAW_RESULT_CODES = new Set([
@@ -298,6 +299,56 @@ export function buildScoutingReport(username, games = []) {
 }
 
 /**
+ * Extract a compact offline-safe array of up to `maxGames` latest Rapid/Blitz
+ * games for the local Blunder Scanner Web Worker.
+ *
+ * @param {string} username
+ * @param {Array<object>} games
+ * @param {number} [maxGames=10]
+ * @returns {Array<object>}
+ */
+function compactRecentGames(username, games = [], maxGames = MAX_CACHED_RECENT_GAMES) {
+  const user = sanitizeUsername(username);
+  if (!user || !Array.isArray(games) || games.length === 0) return [];
+
+  const eligible = games.filter((game) => {
+    if (!game || typeof game !== 'object') return false;
+    const tc = String(game.time_class || '').toLowerCase();
+    if (tc !== 'rapid' && tc !== 'blitz') return false;
+    const whiteUser = sanitizeUsername(game.white?.username || '');
+    const blackUser = sanitizeUsername(game.black?.username || '');
+    return whiteUser === user || blackUser === user;
+  });
+
+  if (eligible.length === 0) return [];
+
+  const hasTimestamps = eligible.some(
+    (g) => typeof g.end_time === 'number' && Number.isFinite(g.end_time)
+  );
+  const latest = hasTimestamps
+    ? [...eligible]
+        .sort((a, b) => (Number(b.end_time) || 0) - (Number(a.end_time) || 0))
+        .slice(0, maxGames)
+    : eligible.slice(-maxGames);
+
+  return latest.map((g) => ({
+    url: typeof g.url === 'string' ? g.url : '',
+    time_class: String(g.time_class || '').toLowerCase(),
+    end_time: typeof g.end_time === 'number' && Number.isFinite(g.end_time) ? g.end_time : null,
+    white: {
+      username: typeof g.white?.username === 'string' ? g.white.username : '',
+      result: typeof g.white?.result === 'string' ? g.white.result : '',
+    },
+    black: {
+      username: typeof g.black?.username === 'string' ? g.black.username : '',
+      result: typeof g.black?.result === 'string' ? g.black.result : '',
+    },
+    eco: typeof g.eco === 'string' ? g.eco : '',
+    pgn: typeof g.pgn === 'string' ? g.pgn : '',
+  }));
+}
+
+/**
  * Fetch a player's Chess.com Rapid/Blitz stats and latest game archive,
  * build a Scouting Report, and persist the snapshot under `CHESSCOM_CACHE_KEY`.
  *
@@ -402,6 +453,7 @@ export async function fetchChessComCompanion(
       primaryRating !== null && baselineRating !== null ? primaryRating - baselineRating : 0;
     const eloGoal = computeNextEloGoal(primaryRating ?? 0);
     const scouting = buildScoutingReport(user, games);
+    const recentGames = compactRecentGames(user, games, MAX_CACHED_RECENT_GAMES);
 
     const snapshot = {
       username: user,
@@ -412,6 +464,7 @@ export async function fetchChessComCompanion(
       weeklyDelta,
       eloGoal,
       scouting,
+      recentGames,
       fetchedAt,
     };
 

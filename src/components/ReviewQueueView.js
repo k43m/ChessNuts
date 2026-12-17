@@ -15,18 +15,20 @@ const TYPE_ICONS = Object.freeze({
 });
 
 const VALID_STEP_TYPES = new Set(['reflex', 'cct', 'opening', 'revenge', 'endgame']);
+const MASTERY_TARGET = 3;
 
 /**
- * Create the Mistake Review Queue ("Revenge Queue") view component (Spec 06).
+ * Create the Mistake Review Queue ("Revenge Queue") view component (Spec 06 + V3.2 CN-068).
  *
  * @param {object} [options]
  * @param {HTMLElement} [options.container]
  * @param {(key: string, params?: Record<string, string | number>) => string} [options.t]
- * @param {Array<{ id: string, type?: string, titleKey?: string, cleanStreak?: number, isDue?: boolean }>} [options.items=[]]
+ * @param {Array<{ id: string, type?: string, titleKey?: string, meta?: Record<string, string | number>, source?: string, cleanStreak?: number, isDue?: boolean }>} [options.items=[]]
  * @param {string} [options.assetBasePath='../mobile/']
  * @param {Record<string, string>} [options.assets]
  * @param {(items: Array<object>) => void} [options.onStartRevenge]
  * @param {(item: object) => void} [options.onRetryItem]
+ * @param {(item: object) => void} [options.onSparItem]
  * @param {() => void} [options.onGoTrain]
  */
 export function createReviewQueueView(options = {}) {
@@ -37,6 +39,7 @@ export function createReviewQueueView(options = {}) {
     assets: options.assets ?? {},
     onStartRevenge: typeof options.onStartRevenge === 'function' ? options.onStartRevenge : () => {},
     onRetryItem: typeof options.onRetryItem === 'function' ? options.onRetryItem : () => {},
+    onSparItem: typeof options.onSparItem === 'function' ? options.onSparItem : null,
     onGoTrain: typeof options.onGoTrain === 'function' ? options.onGoTrain : () => {},
   };
 
@@ -111,16 +114,28 @@ export function createReviewQueueView(options = {}) {
 
     const itemNodes = state.items.map((item) => {
       const stepType = VALID_STEP_TYPES.has(item.type) ? item.type : 'revenge';
-      const done = Math.min(2, Math.max(0, Math.trunc(Number(item.cleanStreak ?? 0) || 0)));
+      const done = Math.min(MASTERY_TARGET, Math.max(0, Math.trunc(Number(item.cleanStreak ?? 0) || 0)));
       const isDue = item.isDue !== false;
-      const titleText = item.titleKey ? t(item.titleKey) : t('session.step_types.revenge');
+      const titleMeta = item.meta && typeof item.meta === 'object' ? item.meta : {};
+      const titleText = item.titleKey ? t(item.titleKey, titleMeta) : t('session.step_types.revenge');
 
-      const badges = [
+      const leftBadges = [
         createEl('span', { className: 'cn-review__type-pill' }, [
           createEl('span', { attrs: { 'aria-hidden': 'true' }, text: TYPE_ICONS[stepType] ?? '🔁' }),
           createEl('span', { text: t(`session.step_types.${stepType}`) }),
         ]),
       ];
+
+      if (item.source === 'chesscom') {
+        leftBadges.push(
+          createEl('span', { className: 'cn-review__source-pill is-chesscom' }, [
+            createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '♟️' }),
+            createEl('span', { text: t('chesscom.blunder_source_badge') }),
+          ])
+        );
+      }
+
+      const badges = [createEl('div', { className: 'cn-review__card-badges-left' }, leftBadges)];
 
       if (isDue) {
         badges.push(
@@ -134,13 +149,37 @@ export function createReviewQueueView(options = {}) {
       const pips = createEl('span', { className: 'cn-review__pips', attrs: { 'aria-hidden': 'true' } }, [
         createEl('span', { className: `cn-review__pip${done >= 1 ? ' is-filled' : ''}` }),
         createEl('span', { className: `cn-review__pip${done >= 2 ? ' is-filled' : ''}` }),
+        createEl('span', { className: `cn-review__pip${done >= 3 ? ' is-filled' : ''}` }),
       ]);
+
+      const actionButtons = [];
+      if (state.onSparItem) {
+        actionButtons.push(
+          createEl('button', {
+            type: 'button',
+            className: 'cn-review__spar-btn',
+            dataset: { sparId: item.id },
+            text: t('review.spar_from_here'),
+            on: { click: () => state.onSparItem(item) },
+          })
+        );
+      }
+
+      actionButtons.push(
+        createEl('button', {
+          type: 'button',
+          className: 'cn-review__retry-btn',
+          dataset: { retryId: item.id },
+          text: t('review.item_retry_cta'),
+          on: { click: () => state.onRetryItem(item) },
+        })
+      );
 
       return createEl(
         'article',
         {
-          className: 'cn-review__card',
-          dataset: { itemId: item.id },
+          className: `cn-review__card${item.source === 'chesscom' ? ' is-chesscom' : ''}`,
+          dataset: { itemId: item.id, source: item.source ?? 'drill' },
         },
         [
           createEl('div', { className: 'cn-review__card-badges' }, badges),
@@ -150,16 +189,10 @@ export function createReviewQueueView(options = {}) {
               pips,
               createEl('span', {
                 className: 'cn-review__mastery-text',
-                text: t('review.mastered_progress', { done, total: 2 }),
+                text: t('review.mastered_progress', { done, total: MASTERY_TARGET }),
               }),
             ]),
-            createEl('button', {
-              type: 'button',
-              className: 'cn-review__retry-btn',
-              dataset: { retryId: item.id },
-              text: t('review.item_retry_cta'),
-              on: { click: () => state.onRetryItem(item) },
-            }),
+            createEl('div', { className: 'cn-review__card-actions' }, actionButtons),
           ]),
         ]
       );
@@ -193,6 +226,9 @@ export function createReviewQueueView(options = {}) {
     }
     if (typeof nextProps.onRetryItem === 'function') {
       state.onRetryItem = nextProps.onRetryItem;
+    }
+    if (nextProps.onSparItem !== undefined) {
+      state.onSparItem = typeof nextProps.onSparItem === 'function' ? nextProps.onSparItem : null;
     }
     if (typeof nextProps.onGoTrain === 'function') {
       state.onGoTrain = nextProps.onGoTrain;

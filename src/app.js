@@ -21,10 +21,15 @@ import {
 } from './chess/boardController.js';
 import {
   SPARRING_LEVELS,
+  evaluatePosition,
   pickBotMove,
   evaluatePlayerMoveDelta,
   getLineEndingFen,
+  moveToSan,
+  computeMaterialSummary,
+  findKingCheckSquare,
 } from './chess/sparringBot.js';
+import { scanGamesForBlunders } from './chess/blunderScanner.js';
 import { createCctDrill } from './drills/cctEngine.js';
 import {
   createDailySession,
@@ -512,6 +517,10 @@ export function createChessNutsApp({
         loading: false,
         errorCode: null,
         snapshot: loadChessComCache(resolvedStorage),
+        scanningBlunders: false,
+        scanCurrent: 0,
+        scanTotal: 0,
+        lastScanResult: null,
       };
       const restoredLocale = resolvedStorage.getItem('chessnuts_locale');
       if (restoredLocale === 'en' || restoredLocale === 'fr') {
@@ -541,7 +550,12 @@ export function createChessNutsApp({
     loading: false,
     errorCode: null,
     snapshot: loadChessComCache(resolvedStorage),
+    scanningBlunders: false,
+    scanCurrent: 0,
+    scanTotal: 0,
+    lastScanResult: null,
   };
+  let activeBlunderWorker = null;
   let pendingSwReload = false;
   let lastReactionIndex = { blunder: -1, brilliant: -1, thinking: -1 };
   let activeSession = null;
@@ -813,7 +827,7 @@ export function createChessNutsApp({
         highlights: [],
         cctBadges: [],
         coachState: 'idle',
-        coachMessage: i18n.t(rawDrill.promptKey || 'reflex.ready_prompt'),
+        coachMessage: i18n.t(rawDrill.promptKey || 'reflex.ready_prompt', rawDrill.meta || {}),
         stepDone: false,
         stepResult: null,
       };
@@ -830,6 +844,7 @@ export function createChessNutsApp({
         mistakeQueue.recordMistake({
           id: rawDrill.id,
           drillId: rawDrill.id,
+          source: rawDrill.source || 'drill',
           type: drillType,
           tier: rawDrill.tier || null,
           fen: rawDrill.fen,
@@ -844,13 +859,14 @@ export function createChessNutsApp({
           explainBestKey: rawDrill.explainBestKey || '',
           explainBlunderKey: rawDrill.explainBlunderKey || '',
           wrongMove: mistake.playedMove,
+          meta: rawDrill.meta || null,
         });
       },
     });
 
     const initialCoachMessage = activeSession.runner.isFirstGuided
       ? i18n.t('onboarding.first_move_tip.coach_prompt')
-      : i18n.t(rawDrill.promptKey || 'cct.prompt');
+      : i18n.t(rawDrill.promptKey || 'cct.prompt', rawDrill.meta || {});
 
     const hasOpeningPreAnim =
       drillType === 'opening' &&
@@ -996,9 +1012,174 @@ export function createChessNutsApp({
       weeklyDelta: snap?.weeklyDelta ?? 0,
       eloGoal: snap?.eloGoal ?? null,
       scouting: snap?.scouting ?? null,
+      recentGames: Array.isArray(snap?.recentGames) ? snap.recentGames : [],
       fetchedAt: snap?.fetchedAt ?? null,
       snapshot: snap || null,
+      scanningBlunders: Boolean(chessComState.scanningBlunders),
+      scanCurrent: chessComState.scanCurrent || 0,
+      scanTotal: chessComState.scanTotal || 0,
+      lastScanResult: chessComState.lastScanResult || null,
     };
+  }
+
+  function terminateBlunderWorker() {
+    if (activeBlunderWorker && typeof activeBlunderWorker.terminate === 'function') {
+      try {
+        activeBlunderWorker.terminate();
+      } catch {
+        // Ignore worker termination errors.
+      }
+    }
+    activeBlunderWorker = null;
+  }
+
+  function finalizeBlunderScanResults(blunders) {
+    const list = Array.isArray(blunders) ? blunders : [];
+    for (const blunder of list) {
+      mistakeQueue.recordMistake(blunder);
+    }
+    chessComState = {
+      ...chessComState,
+      scanningBlunders: false,
+      lastScanResult: { count: list.length },
+    };
+    render();
+    return { ok: true, count: list.length, blunders: list };
+  }
+
+  async function scanChessComBlunders(options = {}) {
+    const profile = profileStore.getState();
+    const snap = chessComState.snapshot;
+    const username = sanitizeUsername(
+      options.username !== undefined && options.username !== null
+        ? String(options.username)
+        : profile.chessComUsername || snap?.username || ''
+    );
+    if (!username) {
+      chessComState = {
+        ...chessComState,
+        scanningBlunders: false,
+        lastScanResult: { count: 0 },
+      };
+      render();
+      return { ok: false, count: 0, blunders: [], error: 'no_username' };
+    }
+
+    let games = Array.isArray(options.games)
+      ? options.games
+      : Array.isArray(snap?.recentGames)
+        ? snap.recentGames
+        : [];
+
+    if (games.length === 0 && resolvedFetch && !options.skipSync) {
+      await syncChessCom(username);
+      const refreshed = chessComState.snapshot;
+      games = Array.isArray(refreshed?.recentGames) ? refreshed.recentGames : [];
+    }
+
+    const scanOptions = {
+      maxGames: options.maxGames ?? 8,
+      maxBlunders: options.maxBlunders ?? 6,
+      dropThresholdCp: options.dropThresholdCp ?? 260,
+    };
+
+    if (games.length === 0) {
+      return finalizeBlunderScanResults([]);
+    }
+
+    terminateBlunderWorker();
+    const initialTotal = Math.min(games.length, scanOptions.maxGames);
+    chessComState = {
+      ...chessComState,
+      scanningBlunders: true,
+      scanCurrent: 0,
+      scanTotal: initialTotal,
+      lastScanResult: null,
+    };
+    render();
+
+    const runSyncFallback = () => {
+      const blunders = scanGamesForBlunders(username, games, {
+        ...scanOptions,
+        onProgress: ({ current, total }) => {
+          chessComState = {
+            ...chessComState,
+            scanningBlunders: true,
+            scanCurrent: current,
+            scanTotal: total,
+          };
+          render();
+        },
+      });
+      return finalizeBlunderScanResults(blunders);
+    };
+
+    const WorkerCtor =
+      options.WorkerCtor !== undefined
+        ? options.WorkerCtor
+        : typeof Worker === 'function'
+          ? Worker
+          : null;
+
+    if (typeof WorkerCtor === 'function' && !options.forceSync) {
+      return new Promise((resolve) => {
+        let settled = false;
+        let worker;
+        try {
+          worker = new WorkerCtor(new URL('./chess/blunderWorker.js', import.meta.url), {
+            type: 'module',
+          });
+        } catch {
+          resolve(runSyncFallback());
+          return;
+        }
+
+        activeBlunderWorker = worker;
+
+        worker.onmessage = (event) => {
+          if (settled) return;
+          const msg = event && event.data ? event.data : {};
+          if (msg.type === 'progress') {
+            chessComState = {
+              ...chessComState,
+              scanningBlunders: true,
+              scanCurrent: Number(msg.current) || 0,
+              scanTotal: Number(msg.total) || initialTotal,
+            };
+            render();
+            return;
+          }
+          if (msg.type === 'done') {
+            settled = true;
+            terminateBlunderWorker();
+            resolve(finalizeBlunderScanResults(msg.blunders));
+            return;
+          }
+          if (msg.type === 'error') {
+            settled = true;
+            terminateBlunderWorker();
+            resolve(runSyncFallback());
+          }
+        };
+
+        worker.onerror = () => {
+          if (settled) return;
+          settled = true;
+          terminateBlunderWorker();
+          resolve(runSyncFallback());
+        };
+
+        try {
+          worker.postMessage({ username, games, options: scanOptions });
+        } catch {
+          settled = true;
+          terminateBlunderWorker();
+          resolve(runSyncFallback());
+        }
+      });
+    }
+
+    return runSyncFallback();
   }
 
   async function syncChessCom(rawUsername) {
@@ -1037,18 +1218,21 @@ export function createChessNutsApp({
         profileStore.setEloEstimate(liveRating);
       }
       chessComState = {
+        ...chessComState,
         loading: false,
         errorCode: null,
         snapshot: res.snapshot,
       };
     } else if (res.errorCode === 'not_found') {
       chessComState = {
+        ...chessComState,
         loading: false,
         errorCode: 'not_found',
         snapshot: chessComState.snapshot,
       };
     } else {
       chessComState = {
+        ...chessComState,
         loading: false,
         errorCode: res.errorCode || 'network',
         snapshot: res.snapshot || chessComState.snapshot,
@@ -1060,12 +1244,17 @@ export function createChessNutsApp({
   }
 
   function unlinkChessCom() {
+    terminateBlunderWorker();
     profileStore.setChessComUsername(null);
     clearChessComCache(resolvedStorage);
     chessComState = {
       loading: false,
       errorCode: null,
       snapshot: null,
+      scanningBlunders: false,
+      scanCurrent: 0,
+      scanTotal: 0,
+      lastScanResult: null,
     };
     render();
   }
@@ -1205,11 +1394,38 @@ export function createChessNutsApp({
     return activeSession;
   }
 
+  function getSparringDisplayState(session) {
+    const snapshots = Array.isArray(session.snapshots) ? session.snapshots : [];
+    const maxPly = Math.max(0, snapshots.length - 1);
+    const viewPly = Math.max(0, Math.min(Number(session.viewPly ?? maxPly) || 0, maxPly));
+    const snap = snapshots[viewPly] || {
+      fen: session.fen,
+      lastMove: session.lastMove,
+      evalCp: 0,
+    };
+    const isScrubbing = viewPly < maxPly;
+    const material = computeMaterialSummary(snap.fen, session.playerSide);
+    const checkSquare = findKingCheckSquare(snap.fen);
+    return {
+      displayFen: snap.fen,
+      displayLastMove: snap.lastMove || null,
+      evalCp: typeof snap.evalCp === 'number' ? snap.evalCp : 0,
+      viewPly,
+      maxPly,
+      isScrubbing,
+      checkSquare,
+      capturedByPlayer: material.capturedByPlayer,
+      capturedByBot: material.capturedByBot,
+      materialDiff: material.materialDiff,
+    };
+  }
+
   function startSparringSession({
     fen = INITIAL_FEN,
     playerSide = 'white',
     level = 'squirrel_1050',
     titleKey = null,
+    titleParams = null,
     returnToCourseId = null,
   } = {}) {
     clearTimers();
@@ -1221,11 +1437,16 @@ export function createChessNutsApp({
     const playerColor = resolvedSide === 'black' ? 'b' : 'w';
     const startFen = typeof fen === 'string' && fen.trim() ? fen : INITIAL_FEN;
     const pos = parseFen(startFen);
+    const initialEvalCp = evaluatePosition(pos);
 
     const session = {
       startFen,
       fen: startFen,
       history: [],
+      moveHistorySan: [],
+      snapshots: [{ fen: startFen, lastMove: null, evalCp: initialEvalCp }],
+      viewPly: 0,
+      showEvalBar: false,
       playerSide: resolvedSide,
       level: resolvedLevel,
       moveCount: 0,
@@ -1235,12 +1456,14 @@ export function createChessNutsApp({
       legalTargets: [],
       lastMove: null,
       animateLastMove: false,
+      arrows: [],
       highlights: [],
       titleKey: titleKey || 'sparring.title',
+      titleParams: titleParams && typeof titleParams === 'object' ? { ...titleParams } : null,
       returnToCourseId,
       coachState: 'idle',
       coachMessage: tWithFallback(
-        'sparring.welcome',
+        'sparring.your_turn',
         'Time to spar! Check Checks, Captures & Threats before every move.'
       ),
       boardComponent: null,
@@ -1260,6 +1483,45 @@ export function createChessNutsApp({
     return session;
   }
 
+  function handleSparringScrubPly(session, targetPly) {
+    if (!session || activeSparringSession !== session) return null;
+    const maxPly = Math.max(0, (session.snapshots?.length || 1) - 1);
+    const nextPly = Math.max(0, Math.min(Math.trunc(Number(targetPly) || 0), maxPly));
+    session.viewPly = nextPly;
+    session.selectedSquare = null;
+    session.legalTargets = [];
+    session.arrows = [];
+    session.animateLastMove = false;
+    syncSparringView(session);
+    return nextPly;
+  }
+
+  function handleSparringToggleEvalBar(session) {
+    if (!session || activeSparringSession !== session) return false;
+    session.showEvalBar = !session.showEvalBar;
+    syncSparringView(session);
+    return session.showEvalBar;
+  }
+
+  function handleSparringHint(session) {
+    if (!session || activeSparringSession !== session) return null;
+    if (session.gameOver || session.botThinking) return null;
+    const maxPly = Math.max(0, (session.snapshots?.length || 1) - 1);
+    session.viewPly = maxPly;
+    const best = pickBotMove(session.fen, 'oak_1350', { random: () => 0.5 });
+    if (!best) return null;
+    const san = moveToSan(session.fen, best) || best.uci;
+    session.arrows = [{ from: best.from, to: best.to, type: 'best' }];
+    session.coachState = 'thinking';
+    session.coachMessage = tWithFallback(
+      'sparring.hint_msg',
+      `Coach hint: try ${san}!`,
+      { move: san }
+    );
+    syncSparringView(session);
+    return { ...best, san };
+  }
+
   function syncSparringView(session) {
     if (!session || activeSparringSession !== session) return;
     if (!isComponentMounted(session.boardComponent)) {
@@ -1268,16 +1530,20 @@ export function createChessNutsApp({
     }
 
     const profile = profileStore.getState();
+    const disp = getSparringDisplayState(session);
+
     session.boardComponent.update({
-      fen: session.fen,
+      fen: disp.displayFen,
       orientation: session.playerSide,
-      selectedSquare: session.selectedSquare,
-      lastMove: session.lastMove,
-      animateLastMove: Boolean(session.animateLastMove),
-      legalTargets: session.legalTargets,
-      arrows: [],
-      highlights: session.highlights,
-      disabled: Boolean(session.gameOver) || session.botThinking,
+      selectedSquare: disp.isScrubbing ? null : session.selectedSquare,
+      lastMove: disp.displayLastMove,
+      animateLastMove: !disp.isScrubbing && Boolean(session.animateLastMove),
+      legalTargets: disp.isScrubbing ? [] : session.legalTargets,
+      arrows: mapArrowsForBoard(disp.isScrubbing ? [] : session.arrows),
+      highlights: disp.isScrubbing ? [] : session.highlights,
+      checkSquare: disp.checkSquare,
+      disabled: Boolean(session.gameOver) || session.botThinking || disp.isScrubbing,
+      allowPreselect: Boolean(session.botThinking && !session.gameOver && !disp.isScrubbing),
     });
 
     if (session.coachBarComponent && typeof session.coachBarComponent.update === 'function') {
@@ -1296,6 +1562,15 @@ export function createChessNutsApp({
         playerSide: session.playerSide,
         canTakeback: session.history.length > 0 && !session.botThinking,
         moveCount: session.moveCount,
+        moveHistorySan: [...session.moveHistorySan],
+        viewPly: disp.viewPly,
+        totalPlies: disp.maxPly,
+        isScrubbing: disp.isScrubbing,
+        showEvalBar: Boolean(session.showEvalBar),
+        evalCp: disp.evalCp,
+        capturedByPlayer: disp.capturedByPlayer,
+        capturedByBot: disp.capturedByBot,
+        materialDiff: disp.materialDiff,
         gameOver: session.gameOver,
         disabled: session.botThinking,
       });
@@ -1303,7 +1578,7 @@ export function createChessNutsApp({
 
     if (session.moveBadgeEl) {
       session.moveBadgeEl.textContent = tWithFallback(
-        'sparring.move_counter',
+        'sparring.moves_count',
         `Move ${session.moveCount}`,
         { count: session.moveCount }
       );
@@ -1312,22 +1587,23 @@ export function createChessNutsApp({
 
   function executeBotSparringMove(session) {
     if (!session || activeSparringSession !== session || session.gameOver) return;
-    const botMove = pickBotMove(session.fen, session.level);
+    const fenBeforeBot = session.fen;
+    const botMove = pickBotMove(fenBeforeBot, session.level);
     session.botThinking = false;
 
     if (!botMove) {
-      const pos = parseFen(session.fen);
+      const pos = parseFen(fenBeforeBot);
       if (isCheckmate(pos)) {
         session.gameOver = 'win';
         session.coachState = 'happy';
-        session.coachMessage = tWithFallback('sparring.win', 'Checkmate! You crushed the bot! +40 🌰');
+        session.coachMessage = tWithFallback('sparring.win_checkmate', 'Checkmate! You crushed the bot! +40 🌰');
         progressionEngine.recordSessionComplete({ flawless: false, bonusNuts: 10 });
         sfxEngine.playSessionComplete();
         triggerHaptic([20, 30, 45]);
       } else {
         session.gameOver = 'draw';
         session.coachState = 'thinking';
-        session.coachMessage = tWithFallback('sparring.draw', 'Stalemate! A hard-fought draw! +15 🌰');
+        session.coachMessage = tWithFallback('sparring.draw_stalemate', 'Stalemate! A hard-fought draw! +15 🌰');
         progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
         sfxEngine.playMove();
       }
@@ -1335,24 +1611,31 @@ export function createChessNutsApp({
       return;
     }
 
-    const controller = createBoardController({ fen: session.fen });
+    const botSan = moveToSan(fenBeforeBot, botMove) || botMove.uci;
+    const controller = createBoardController({ fen: fenBeforeBot });
     const botRes = controller.makeMove(botMove);
     if (!botRes.ok) {
       syncSparringView(session);
       return;
     }
 
+    const botLastMove = { from: botRes.move.from, to: botRes.move.to };
+    const botEvalCp = typeof botMove.evalCp === 'number' ? botMove.evalCp : evaluatePosition(botRes.fen);
+    session.moveHistorySan.push(botSan);
+    session.snapshots.push({ fen: botRes.fen, lastMove: botLastMove, evalCp: botEvalCp });
+    session.viewPly = session.snapshots.length - 1;
     session.fen = botRes.fen;
-    session.lastMove = { from: botRes.move.from, to: botRes.move.to };
+    session.lastMove = botLastMove;
     session.animateLastMove = true;
     session.selectedSquare = null;
     session.legalTargets = [];
+    session.arrows = [];
 
     if (botRes.isCheckmate) {
       session.gameOver = 'loss';
       session.coachState = 'shocked';
       session.coachMessage = tWithFallback(
-        'sparring.loss',
+        'sparring.loss_checkmate',
         'Checkmate! Hit Takeback or New Game to strike back!'
       );
       sfxEngine.playBlunder();
@@ -1360,7 +1643,7 @@ export function createChessNutsApp({
     } else if (botRes.isStalemate) {
       session.gameOver = 'draw';
       session.coachState = 'thinking';
-      session.coachMessage = tWithFallback('sparring.draw', 'Stalemate! A hard-fought draw! +15 🌰');
+      session.coachMessage = tWithFallback('sparring.draw_stalemate', 'Stalemate! A hard-fought draw! +15 🌰');
       progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
       sfxEngine.playMove();
     } else if (botRes.isCheck) {
@@ -1395,6 +1678,10 @@ export function createChessNutsApp({
     if (session.history.length === 0) return;
     clearPendingAnimations();
     const prev = session.history.pop();
+    const snapLen = Math.max(1, Number(prev.snapshotLength) || 1);
+    session.snapshots = session.snapshots.slice(0, snapLen);
+    session.moveHistorySan = session.moveHistorySan.slice(0, Math.max(0, snapLen - 1));
+    session.viewPly = session.snapshots.length - 1;
     session.fen = prev.fen;
     session.lastMove = prev.lastMove || null;
     session.moveCount = Math.max(0, session.moveCount - 1);
@@ -1402,6 +1689,7 @@ export function createChessNutsApp({
     session.botThinking = false;
     session.selectedSquare = null;
     session.legalTargets = [];
+    session.arrows = [];
     session.highlights = [];
     session.animateLastMove = false;
     session.coachState = 'thinking';
@@ -1418,8 +1706,14 @@ export function createChessNutsApp({
       return { ok: false };
     }
     const session = activeSparringSession;
+    const maxPly = Math.max(0, (session.snapshots?.length || 1) - 1);
+    if (session.viewPly < maxPly) {
+      return { ok: false };
+    }
     const fenBefore = session.fen;
     const prevLastMove = session.lastMove ? { ...session.lastMove } : null;
+    const prevSnapshotLength = session.snapshots.length;
+    const playerSan = moveToSan(fenBefore, { from, to, promotion });
     const controller = createBoardController({ fen: fenBefore });
     const moveRes = controller.makeMove({ from, to, promotion });
 
@@ -1430,19 +1724,33 @@ export function createChessNutsApp({
       return { ok: false };
     }
 
-    session.history.push({ fen: fenBefore, lastMove: prevLastMove });
+    const playerLastMove = { from: moveRes.move.from, to: moveRes.move.to };
+    const evalAfterPlayer = evaluatePosition(moveRes.fen);
+    session.history.push({
+      fen: fenBefore,
+      lastMove: prevLastMove,
+      snapshotLength: prevSnapshotLength,
+    });
+    session.moveHistorySan.push(playerSan || moveRes.move.uci);
+    session.snapshots.push({
+      fen: moveRes.fen,
+      lastMove: playerLastMove,
+      evalCp: evalAfterPlayer,
+    });
+    session.viewPly = session.snapshots.length - 1;
     session.fen = moveRes.fen;
-    session.lastMove = { from: moveRes.move.from, to: moveRes.move.to };
+    session.lastMove = playerLastMove;
     session.moveCount += 1;
     session.selectedSquare = null;
     session.legalTargets = [];
+    session.arrows = [];
     session.animateLastMove = true;
 
     if (moveRes.isCheckmate) {
       session.gameOver = 'win';
       session.highlights = [{ square: to, type: 'brilliant' }];
       session.coachState = 'happy';
-      session.coachMessage = tWithFallback('sparring.win', 'Checkmate! You won! +40 🌰');
+      session.coachMessage = tWithFallback('sparring.win_checkmate', 'Checkmate! You won! +40 🌰');
       progressionEngine.recordSessionComplete({ flawless: false, bonusNuts: 10 });
       sfxEngine.playSessionComplete();
       triggerHaptic([20, 30, 45]);
@@ -1455,7 +1763,7 @@ export function createChessNutsApp({
       session.gameOver = 'draw';
       session.highlights = [];
       session.coachState = 'thinking';
-      session.coachMessage = tWithFallback('sparring.draw', 'Stalemate! Draw game! +15 🌰');
+      session.coachMessage = tWithFallback('sparring.draw_stalemate', 'Stalemate! Draw game! +15 🌰');
       progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
       sfxEngine.playMove();
       syncSparringView(session);
@@ -1543,7 +1851,7 @@ export function createChessNutsApp({
 
       const titleEl = doc.createElement('span');
       titleEl.className = 'cn-opening-line-meta__title';
-      titleEl.textContent = tWithFallback(session.titleKey, 'Sparring Bot');
+      titleEl.textContent = tWithFallback(session.titleKey, 'Sparring Bot', session.titleParams || {});
 
       const moveBadge = doc.createElement('span');
       moveBadge.className = 'cn-opening-line-meta__step';
@@ -1571,24 +1879,29 @@ export function createChessNutsApp({
     session.coachBarComponent = coachBar;
     currentMainComponents.push(coachBar);
 
+    const disp = getSparringDisplayState(session);
+
     const board = Components.createChessBoard({
       container: boardSlot,
       t: i18n.t,
-      fen: session.fen,
+      fen: disp.displayFen,
       orientation: session.playerSide,
       boardTheme: profile.settings.boardTheme,
-      selectedSquare: session.selectedSquare,
-      lastMove: session.lastMove,
-      animateLastMove: Boolean(session.animateLastMove),
-      legalTargets: session.legalTargets,
-      arrows: [],
+      selectedSquare: disp.isScrubbing ? null : session.selectedSquare,
+      lastMove: disp.displayLastMove,
+      animateLastMove: !disp.isScrubbing && Boolean(session.animateLastMove),
+      legalTargets: disp.isScrubbing ? [] : session.legalTargets,
+      arrows: mapArrowsForBoard(disp.isScrubbing ? [] : session.arrows),
       cctBadges: [],
-      highlights: session.highlights,
-      disabled: Boolean(session.gameOver) || session.botThinking,
+      highlights: disp.isScrubbing ? [] : session.highlights,
+      checkSquare: disp.checkSquare,
+      disabled: Boolean(session.gameOver) || session.botThinking || disp.isScrubbing,
+      allowPreselect: Boolean(session.botThinking && !session.gameOver && !disp.isScrubbing),
       allowFreeMove: false,
       assetBasePath: resolvedAssetBase,
       onSquareSelect: (square) => {
-        if (session.gameOver || session.botThinking) return;
+        const currentDisp = getSparringDisplayState(session);
+        if (session.gameOver || session.botThinking || currentDisp.isScrubbing) return;
         session.selectedSquare = square;
         if (square) {
           const ctrl = createBoardController({ fen: session.fen });
@@ -1607,7 +1920,8 @@ export function createChessNutsApp({
         });
       },
       onMove: ({ from, to, promotion }) => {
-        if (session.gameOver || session.botThinking) return;
+        const currentDisp = getSparringDisplayState(session);
+        if (session.gameOver || session.botThinking || currentDisp.isScrubbing) return;
         handleSparringPlayerMove({ from, to, promotion });
       },
     });
@@ -1627,6 +1941,7 @@ export function createChessNutsApp({
         playerSide: normalized,
         level: session.level,
         titleKey: session.titleKey,
+        titleParams: session.titleParams,
         returnToCourseId: session.returnToCourseId,
       });
     };
@@ -1639,6 +1954,7 @@ export function createChessNutsApp({
         playerSide: session.playerSide,
         level: session.level,
         titleKey: session.titleKey,
+        titleParams: session.titleParams,
         returnToCourseId: session.returnToCourseId,
       });
     };
@@ -1652,6 +1968,9 @@ export function createChessNutsApp({
       }
       render();
     };
+    const onScrubPly = (ply) => handleSparringScrubPly(session, ply);
+    const onToggleEvalBar = () => handleSparringToggleEvalBar(session);
+    const onHint = () => handleSparringHint(session);
 
     if (hasSparringControls) {
       const controls = Components.createSparringControls({
@@ -1663,6 +1982,15 @@ export function createChessNutsApp({
         playerSide: session.playerSide,
         canTakeback: session.history.length > 0 && !session.botThinking,
         moveCount: session.moveCount,
+        moveHistorySan: [...session.moveHistorySan],
+        viewPly: disp.viewPly,
+        totalPlies: disp.maxPly,
+        isScrubbing: disp.isScrubbing,
+        showEvalBar: Boolean(session.showEvalBar),
+        evalCp: disp.evalCp,
+        capturedByPlayer: disp.capturedByPlayer,
+        capturedByBot: disp.capturedByBot,
+        materialDiff: disp.materialDiff,
         gameOver: session.gameOver,
         disabled: session.botThinking,
         onLevelChange,
@@ -1670,6 +1998,9 @@ export function createChessNutsApp({
         onTakeback,
         onNewGame,
         onBack,
+        onScrubPly,
+        onToggleEvalBar,
+        onHint,
       });
       session.controlsComponent = controls;
       currentMainComponents.push(controls);
@@ -2349,6 +2680,7 @@ export function createChessNutsApp({
       onSyncChessCom: (username) => syncChessCom(username),
       onUnlinkChessCom: () => unlinkChessCom(),
       onTrainScoutLeak: (courseId) => trainScoutLeak(courseId),
+      onScanChessComBlunders: () => scanChessComBlunders(),
       onResumeCourse: (courseId) => {
         const targetId = courseId || profileStore.getState().lastCourseId;
         if (!targetId) return;
@@ -2573,8 +2905,9 @@ export function createChessNutsApp({
           ? [state.guidedArrow]
           : [];
 
+    const openingDisplayFen = session.displayFen || state.fen;
     session.boardComponent.update({
-      fen: session.displayFen || state.fen,
+      fen: openingDisplayFen,
       orientation: state.orientation,
       selectedSquare: session.selectedSquare,
       lastMove: session.displayLastMove !== undefined ? session.displayLastMove : state.lastMove,
@@ -2582,6 +2915,7 @@ export function createChessNutsApp({
       legalTargets: session.legalTargets,
       arrows: mapArrowsForBoard(boardArrows),
       highlights: session.highlights,
+      checkSquare: findKingCheckSquare(openingDisplayFen),
       disabled: session.lineDone || session.animating,
     });
 
@@ -2885,10 +3219,11 @@ export function createChessNutsApp({
           ? [state.guidedArrow]
           : [];
 
+    const openingRenderFen = session.displayFen || state.fen;
     const board = Components.createChessBoard({
       container: boardSlot,
       t: i18n.t,
-      fen: session.displayFen || state.fen,
+      fen: openingRenderFen,
       orientation: state.orientation,
       boardTheme: profile.settings.boardTheme,
       selectedSquare: session.selectedSquare,
@@ -2898,6 +3233,7 @@ export function createChessNutsApp({
       arrows: mapArrowsForBoard(boardArrows),
       cctBadges: [],
       highlights: session.highlights,
+      checkSquare: findKingCheckSquare(openingRenderFen),
       disabled: session.lineDone || session.animating,
       allowFreeMove: false,
       assetBasePath: resolvedAssetBase,
@@ -2997,6 +3333,18 @@ export function createChessNutsApp({
     }
   }
 
+  function sparReviewItem(item) {
+    if (!item || typeof item !== 'object' || !item.fen) return null;
+    sfxEngine.unlock();
+    return startSparringSession({
+      fen: item.fen,
+      playerSide: item.orientation === 'black' ? 'black' : 'white',
+      level: 'squirrel_1050',
+      titleKey: item.titleKey || 'sparring.title',
+      titleParams: item.meta || null,
+    });
+  }
+
   function renderReviewView() {
     renderBottomNav(true);
     if (typeof Components.createReviewQueueView === 'function') {
@@ -3017,6 +3365,9 @@ export function createChessNutsApp({
         onRetryItem: (itemOrId) => {
           sfxEngine.unlock();
           startRevengeSession(itemOrId);
+        },
+        onSparItem: (item) => {
+          sparReviewItem(item);
         },
         onGoTrain: () => {
           profileStore.setActiveTab('train');
@@ -3052,7 +3403,7 @@ export function createChessNutsApp({
         rt.arrows = hint.arrows;
         rt.coachState = 'thinking';
         rt.coachMessage = rt.drill.hintKey
-          ? i18n.t(rt.drill.hintKey)
+          ? i18n.t(rt.drill.hintKey, rt.drill.meta || {})
           : pickCoachLine('mascot.reactions.thinking', 'thinking');
         syncActiveDrillBoard();
       });
@@ -3110,6 +3461,7 @@ export function createChessNutsApp({
       arrows: mapArrowsForBoard(rt.arrows),
       cctBadges: rt.cctBadges,
       highlights: rt.highlights,
+      checkSquare: findKingCheckSquare(currentFen),
       disabled:
         rt.stepDone ||
         Boolean(rt.openingPreAnimating) ||
@@ -3301,6 +3653,7 @@ export function createChessNutsApp({
       arrows: mapArrowsForBoard(rt.arrows),
       cctBadges: rt.cctBadges,
       highlights: rt.highlights,
+      checkSquare: findKingCheckSquare(currentFen),
       disabled:
         rt.stepDone ||
         Boolean(rt.openingPreAnimating) ||
@@ -3368,7 +3721,7 @@ export function createChessNutsApp({
     sfxEngine.playMove();
     rt.reflexSession.startRound();
     rt.coachState = 'thinking';
-    rt.coachMessage = i18n.t(rt.drill.promptKey || 'reflex.ready_prompt');
+    rt.coachMessage = i18n.t(rt.drill.promptKey || 'reflex.ready_prompt', rt.drill.meta || {});
     rt.animateLastMove = true;
     syncActiveDrillBoard();
     rt.animateLastMove = false;
@@ -3447,6 +3800,7 @@ export function createChessNutsApp({
       mistakeQueue.recordMistake({
         id: rt.drill.id,
         drillId: rt.drill.id,
+        source: rt.drill.source || 'drill',
         type: 'reflex',
         fen: rt.drill.fen,
         preFen: rt.drill.preFen,
@@ -3460,6 +3814,7 @@ export function createChessNutsApp({
         explainBestKey: rt.drill.explainBestKey || '',
         explainBlunderKey: rt.drill.explainBlunderKey || '',
         wrongMove: outcome.status === 'timeout' ? 'timeout' : 'miss',
+        meta: rt.drill.meta || null,
       });
       if (rt.step.fromMistakeQueue) {
         mistakeQueue.recordReviewOutcome(rt.drill.id, { cleanFirstTry: false });
@@ -3469,7 +3824,9 @@ export function createChessNutsApp({
       const bannerText = i18n.t(
         outcome.status === 'timeout' ? 'reflex.timeout_banner' : 'reflex.miss_banner'
       );
-      const explain = rt.drill.explainBlunderKey ? i18n.t(rt.drill.explainBlunderKey) : '';
+      const explain = rt.drill.explainBlunderKey
+        ? i18n.t(rt.drill.explainBlunderKey, rt.drill.meta || {})
+        : '';
       rt.coachMessage = explain || bannerText;
       rt.highlights = targetSq ? [{ square: targetSq, type: 'best' }] : [];
       rt.stepDone = true;
@@ -3539,7 +3896,9 @@ export function createChessNutsApp({
         }
       }
 
-      const explain = rt.drill.explainBestKey ? i18n.t(rt.drill.explainBestKey) : '';
+      const explain = rt.drill.explainBestKey
+        ? i18n.t(rt.drill.explainBestKey, rt.drill.meta || {})
+        : '';
       rt.coachState = 'happy';
       rt.coachMessage = explain || pickCoachLine('mascot.reactions.brilliant', 'brilliant');
       rt.arrows = evaluation.arrows;
@@ -3570,7 +3929,7 @@ export function createChessNutsApp({
       sfxEngine.playMove();
       rt.coachState = 'thinking';
       rt.coachMessage = rt.drill.hintKey
-        ? i18n.t(rt.drill.hintKey)
+        ? i18n.t(rt.drill.hintKey, rt.drill.meta || {})
         : pickCoachLine('mascot.reactions.thinking', 'thinking');
       rt.selectedSquare = null;
       rt.legalTargets = [];
@@ -3584,7 +3943,9 @@ export function createChessNutsApp({
     if (rt.step.fromMistakeQueue) {
       mistakeQueue.recordReviewOutcome(rt.drill.id, { cleanFirstTry: false });
     }
-    const explain = rt.drill.explainBlunderKey ? i18n.t(rt.drill.explainBlunderKey) : '';
+    const explain = rt.drill.explainBlunderKey
+      ? i18n.t(rt.drill.explainBlunderKey, rt.drill.meta || {})
+      : '';
     rt.coachState = 'shocked';
     rt.coachMessage = explain || pickCoachLine('mascot.reactions.blunder', 'blunder');
     rt.arrows = evaluation.arrows;
@@ -3697,6 +4058,7 @@ export function createChessNutsApp({
 
   function destroy() {
     clearTimers();
+    terminateBlunderWorker();
     destroyMainComponents();
     if (bottomTabComponent) {
       bottomTabComponent.destroy();
@@ -3734,6 +4096,8 @@ export function createChessNutsApp({
     syncChessCom,
     unlinkChessCom,
     trainScoutLeak,
+    scanChessComBlunders,
+    sparReviewItem,
     getChessComState: () => getChessComProp(),
     getActiveVictoryModal: () => activeVictoryModal,
     openSettings: () => {
@@ -3749,6 +4113,9 @@ export function createChessNutsApp({
     getActiveSparringSession: () => activeSparringSession,
     handleSparringPlayerMove,
     handleSparringTakeback: () => handleSparringTakeback(activeSparringSession),
+    handleSparringScrubPly: (ply) => handleSparringScrubPly(activeSparringSession, ply),
+    handleSparringToggleEvalBar: () => handleSparringToggleEvalBar(activeSparringSession),
+    handleSparringHint: () => handleSparringHint(activeSparringSession),
     exportBackupJson,
     importBackupJson,
     triggerHaptic,

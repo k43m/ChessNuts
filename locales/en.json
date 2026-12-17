@@ -306,6 +306,11 @@
       "label": "Opening track",
       "under_1000": "<1000 Anti-Chaos",
       "1000_to_1400": "1000–1400 Repertoire"
+    },
+    "tabs": {
+      "drills": "Drills",
+      "courses": "Courses",
+      "arena": "Arena"
     }
   },
   "progression": {
@@ -510,7 +515,8 @@
     "empty_cta": "Crack a Fresh Workout",
     "item_retry_cta": "Revenge",
     "mastered_progress": "{done}/{total} clean",
-    "due_badge": "Due now"
+    "due_badge": "Due now",
+    "spar_from_here": "⚔️ Spar"
   },
   "drills": {
     "cct_back_rank_mate": {
@@ -3355,7 +3361,15 @@
     "win_checkmate": "CHECKMATE! You beat the bot! (+40 🌰)",
     "loss_checkmate": "Checkmate! Tough battle — hit Takeback or New Game to bounce back!",
     "draw_stalemate": "Draw by stalemate or insufficient material! (+15 🌰)",
-    "moves_count": "Move {count}"
+    "moves_count": "Move {count}",
+    "eval_toggle": "Eval",
+    "more_options": "More",
+    "prev_move": "Previous move",
+    "next_move": "Next move",
+    "live_position": "Live",
+    "hint_cta": "💡 Hint",
+    "you_label": "You",
+    "material_even": "Even"
   },
   "chesscom": {
     "card_title": "Chess.com Companion",
@@ -3380,6 +3394,16 @@
     "warmup_cta": "🔥 90s Warmup Before Chess.com",
     "warmup_subtitle": "1 Reflex + 1 C.C.T. + 1 Opening — wake up your board vision!",
     "warmup_ready_title": "Brain Awake — Go Take Their Elo!",
-    "warmup_open_chesscom": "Open Chess.com ♟️"
+    "warmup_open_chesscom": "Open Chess.com ♟️",
+    "import_blunders_cta": "🔍 Scan My Last Games for Blunders",
+    "scanning_blunders": "Scanning game {current}/{total} for blunders…",
+    "scan_found": "Found {count} personal blunder(s) — added to Review Queue!",
+    "scan_none": "Clean chess! Zero major blunders found in your recent games.",
+    "blunder_source_badge": "Chess.com",
+    "blunder_title": "vs. {opponent} — Move {moveNum}",
+    "blunder_prompt": "In your Chess.com game vs. {opponent}, you played {playedSan} — find the winning / safe move instead!",
+    "blunder_hint": "Scan Checks, Captures & Threats — look closely at {bestSan}!",
+    "blunder_explain_best": "Revenge complete! {bestSan} keeps you winning instead of {playedSan}!",
+    "blunder_explain_blunder": "Careful! In the real game {playedSan} dropped material — try {bestSan} instead."
   }
 }

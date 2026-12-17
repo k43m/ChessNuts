@@ -189,9 +189,51 @@ export function createOpeningCourseView(options = {}) {
     philosophyExpanded: false,
     hasManualPhilosophyToggle: false,
     chapterLessonExpanded: false,
+    lastSwipeDir: null,
   };
 
   const root = createEl('section', { className: 'cn-course' });
+  let swipeStart = null;
+
+  function onTouchStart(event) {
+    if (!event.touches || event.touches.length !== 1) {
+      swipeStart = null;
+      return;
+    }
+    swipeStart = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+    };
+  }
+
+  function onTouchEnd(event) {
+    if (!swipeStart || !event.changedTouches || event.changedTouches.length === 0) {
+      swipeStart = null;
+      return;
+    }
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipeStart.x;
+    const dy = touch.clientY - swipeStart.y;
+    swipeStart = null;
+
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) {
+        changeChapter(1);
+      } else {
+        changeChapter(-1);
+      }
+    }
+  }
+
+  function onTouchCancel() {
+    swipeStart = null;
+  }
+
+  if (typeof root.addEventListener === 'function') {
+    root.addEventListener('touchstart', onTouchStart, { passive: true });
+    root.addEventListener('touchend', onTouchEnd, { passive: true });
+    root.addEventListener('touchcancel', onTouchCancel, { passive: true });
+  }
 
   function clampChapterIndex() {
     const chapters = getChapters(state.course);
@@ -239,6 +281,7 @@ export function createOpeningCourseView(options = {}) {
     if (chapters.length <= 1) return;
     const nextIndex = Math.max(0, Math.min(chapters.length - 1, targetIndex));
     if (nextIndex === state.activeChapterIndex) return;
+    state.lastSwipeDir = nextIndex > state.activeChapterIndex ? 'next' : 'prev';
     state.activeChapterIndex = nextIndex;
     state.hasManualToggle = false;
     state.chapterLessonExpanded = false;
@@ -948,6 +991,14 @@ export function createOpeningCourseView(options = {}) {
     }
 
     if (activeChapter) {
+      const swipeClass =
+        state.lastSwipeDir === 'next'
+          ? ' is-swipe-next'
+          : state.lastSwipeDir === 'prev'
+            ? ' is-swipe-prev'
+            : '';
+      state.lastSwipeDir = null;
+
       shellChildren.push(buildChapterHeader(activeChapter, chapters, t));
 
       const { evaluatedStudies, currentStudyKey, currentNodeItem } = evaluateChapterNodes(
@@ -955,11 +1006,6 @@ export function createOpeningCourseView(options = {}) {
         state.completedSet,
         state.unlockAll
       );
-
-      const continueCta = buildContinueCta(currentNodeItem, t);
-      if (continueCta) {
-        shellChildren.push(continueCta);
-      }
 
       const chapterPhilosophy = getChapterPhilosophy(activeChapter);
       if (chapterPhilosophy) {
@@ -969,7 +1015,14 @@ export function createOpeningCourseView(options = {}) {
       syncDefaultExpandedStudy(evaluatedStudies, currentStudyKey);
 
       const studyCards = evaluatedStudies.map((entry) => buildStudyAccordion(entry, t));
-      shellChildren.push(createEl('div', { className: 'cn-course__studies' }, studyCards));
+      shellChildren.push(
+        createEl('div', { className: `cn-course__studies${swipeClass}` }, studyCards)
+      );
+
+      const continueCta = buildContinueCta(currentNodeItem, t);
+      if (continueCta) {
+        shellChildren.push(continueCta);
+      }
     }
 
     root.appendChild(createEl('div', { className: 'cn-course__shell' }, shellChildren));
@@ -1003,6 +1056,12 @@ export function createOpeningCourseView(options = {}) {
   }
 
   function destroy() {
+    if (typeof root.removeEventListener === 'function') {
+      root.removeEventListener('touchstart', onTouchStart);
+      root.removeEventListener('touchend', onTouchEnd);
+      root.removeEventListener('touchcancel', onTouchCancel);
+    }
+    swipeStart = null;
     state.expandedStudies.clear();
     root.remove();
   }

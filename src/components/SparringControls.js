@@ -14,6 +14,22 @@ export const SPARRING_SIDES = Object.freeze(['white', 'black']);
 
 const SIDE_GLYPHS = Object.freeze({ white: '♔', black: '♚' });
 
+const PIECE_ORDER = Object.freeze({
+  q: 5,
+  r: 4,
+  b: 3,
+  n: 2,
+  p: 1,
+});
+
+const CAPTURED_GLYPHS = Object.freeze({
+  white: Object.freeze({ q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' }),
+  black: Object.freeze({ q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }),
+});
+
+const EVAL_CLAMP_CP = 600;
+const MATE_THRESHOLD_CP = 9000;
+
 function noop() {}
 
 function fnOr(value, fallback = noop) {
@@ -34,17 +50,71 @@ function normalizeMoveCount(value) {
   return Math.trunc(num);
 }
 
+function normalizeCapturedList(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((entry) => {
+      if (typeof entry !== 'string') return null;
+      const trimmed = entry.trim();
+      if (!trimmed) return null;
+      let explicitColor = null;
+      let typeChar = trimmed.toLowerCase();
+      if (trimmed.length === 2 && (trimmed[0] === 'w' || trimmed[0] === 'b')) {
+        explicitColor = trimmed[0] === 'w' ? 'white' : 'black';
+        typeChar = trimmed[1].toLowerCase();
+      }
+      if (!Object.prototype.hasOwnProperty.call(PIECE_ORDER, typeChar)) return null;
+      return { type: typeChar, color: explicitColor, rank: PIECE_ORDER[typeChar] };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.rank - a.rank);
+}
+
+function normalizeMaterialDiff(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.trunc(num);
+}
+
+function normalizeEvalCp(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  return Math.round(num);
+}
+
+function normalizeMoveHistory(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((san) => typeof san === 'string' && san.trim().length > 0);
+}
+
+function formatEvalScore(cp) {
+  if (cp === null) return '0.0';
+  if (Math.abs(cp) >= MATE_THRESHOLD_CP) {
+    return cp > 0 ? '+M' : '-M';
+  }
+  const pawns = cp / 100;
+  if (pawns > 0.04) return `+${pawns.toFixed(1)}`;
+  if (pawns < -0.04) return pawns.toFixed(1);
+  return '0.0';
+}
+
+function stripLeadingSymbol(text) {
+  if (typeof text !== 'string') return '';
+  return text.replace(/^[\u21A9\uFE0F\u{1F4A1}\u2694\s]+/u, '').trim() || text.trim();
+}
+
 /**
- * Create the SparringControls HUD component (V2.0 Wave 3B — CN-062).
+ * Create the Match-Grade SparringControls HUD component (V2.0 Wave 3B + V3.2 CN-068).
  *
  * Renders two coordinated bars:
- *  - `topBarEl`: Back button, Move N counter, and 3 Elo level pills (750 / 1050 / 1350)
- *  - `bottomBarEl`: Takeback, New Game, and optional Play White / Black switcher
+ *  - `topBarEl`: Compact Exit button + opponent strip (bot label, captured pieces,
+ *    material diff) + slim toggleable horizontal Eval Bar (`±600cp`)
+ *  - `bottomBarEl`: Player strip (You, captured pieces, `+N`) + 1-row horizontally
+ *    scrollable SAN move strip + single-row 5-button thumb bar (`‹`, `›`, `↩`, `💡`, `⋯`)
+ *    with inline compact options drawer (New Game, Bot Level, Side Switch, Eval toggle)
  *
- * Mounts flexibly:
- *  - Pass `topContainer` and/or `bottomContainer` to mount each bar independently
- *    (e.g., `topBarEl` above Coach+Board and `bottomBarEl` below Board).
- *  - Or pass `container` to mount the combined `element` containing both bars.
+ * 100% backwards-compatible if Match-Grade props are omitted.
  *
  * @param {object} [options]
  * @param {HTMLElement} [options.container]
@@ -57,6 +127,17 @@ function normalizeMoveCount(value) {
  * @param {boolean} [options.canTakeback=false]
  * @param {boolean} [options.disabled=false]
  * @param {boolean} [options.showSideSwitch=true]
+ * @param {string[]} [options.capturedByPlayer=[]]
+ * @param {string[]} [options.capturedByBot=[]]
+ * @param {number} [options.materialDiff=0]
+ * @param {string | null} [options.botLabel=null]
+ * @param {number | null} [options.evalCp=null]
+ * @param {boolean} [options.showEvalBar=false]
+ * @param {() => void} [options.onToggleEvalBar]
+ * @param {string[]} [options.moveHistorySan=[]]
+ * @param {number | null} [options.viewPly=null]
+ * @param {(ply: number) => void} [options.onScrubPly]
+ * @param {() => void} [options.onHint]
  * @param {() => void} [options.onBack]
  * @param {(level: 'acorn_750' | 'squirrel_1050' | 'oak_1350') => void} [options.onLevelChange]
  * @param {(side: 'white' | 'black') => void} [options.onSideChange]
@@ -72,16 +153,41 @@ export function createSparringControls(options = {}) {
     canTakeback: Boolean(options.canTakeback),
     disabled: Boolean(options.disabled),
     showSideSwitch: options.showSideSwitch !== undefined ? Boolean(options.showSideSwitch) : true,
+    capturedByPlayer: normalizeCapturedList(options.capturedByPlayer),
+    capturedByBot: normalizeCapturedList(options.capturedByBot),
+    materialDiff: normalizeMaterialDiff(options.materialDiff),
+    botLabel:
+      typeof options.botLabel === 'string' && options.botLabel.trim().length > 0
+        ? options.botLabel.trim()
+        : null,
+    evalCp: normalizeEvalCp(options.evalCp),
+    showEvalBar: Boolean(options.showEvalBar),
+    moveHistorySan: normalizeMoveHistory(options.moveHistorySan),
+    viewPly:
+      options.viewPly !== undefined && options.viewPly !== null && Number.isFinite(Number(options.viewPly))
+        ? Math.max(0, Math.trunc(Number(options.viewPly)))
+        : null,
+    drawerOpen: false,
     onBack: fnOr(options.onBack),
     onLevelChange: fnOr(options.onLevelChange),
     onSideChange: fnOr(options.onSideChange),
     onTakeback: fnOr(options.onTakeback),
     onNewGame: fnOr(options.onNewGame),
+    onToggleEvalBar:
+      typeof options.onToggleEvalBar === 'function' ? options.onToggleEvalBar : null,
+    onScrubPly: typeof options.onScrubPly === 'function' ? options.onScrubPly : null,
+    onHint: typeof options.onHint === 'function' ? options.onHint : null,
   };
 
   const topBarEl = createEl('div', { className: 'cn-sparring-top' });
   const bottomBarEl = createEl('div', { className: 'cn-sparring-bottom' });
   const root = createEl('div', { className: 'cn-sparring-controls' });
+
+  function getEffectiveViewPly() {
+    const total = state.moveHistorySan.length;
+    if (state.viewPly === null) return total;
+    return Math.max(0, Math.min(total, state.viewPly));
+  }
 
   function focusOption(containerEl, selector) {
     const next = containerEl.querySelector(selector);
@@ -94,10 +200,10 @@ export function createSparringControls(options = {}) {
     if (state.level !== normalized) {
       state.level = normalized;
       state.onLevelChange(normalized);
-      renderTopBar();
+      render();
     }
     if (focusAfter) {
-      focusOption(topBarEl, `.cn-sparring-top__level-pill[data-level="${normalized}"]`);
+      focusOption(bottomBarEl, `.cn-sparring-drawer__level-pill[data-level="${normalized}"]`);
     }
   }
 
@@ -107,11 +213,105 @@ export function createSparringControls(options = {}) {
     if (state.playerSide !== normalized) {
       state.playerSide = normalized;
       state.onSideChange(normalized);
-      renderBottomBar();
+      render();
     }
     if (focusAfter) {
       focusOption(bottomBarEl, `.cn-sparring-bottom__side-pill[data-side="${normalized}"]`);
     }
+  }
+
+  function toggleEvalBar() {
+    state.showEvalBar = !state.showEvalBar;
+    if (state.onToggleEvalBar) {
+      state.onToggleEvalBar();
+    }
+    render();
+  }
+
+  function scrubToPly(nextPly) {
+    if (!state.onScrubPly) return;
+    const total = state.moveHistorySan.length;
+    const clamped = Math.max(0, Math.min(total, Math.trunc(nextPly)));
+    state.viewPly = clamped;
+    state.onScrubPly(clamped);
+    renderBottomBar();
+  }
+
+  function buildCapturedNodes(capturedItems, defaultPieceColor, advantagePoints) {
+    const children = [];
+
+    if (capturedItems.length > 0) {
+      const pieceGlyphs = capturedItems.map((item) => {
+        const pieceColor = item.color ?? defaultPieceColor;
+        const glyph = CAPTURED_GLYPHS[pieceColor][item.type] ?? '';
+        return createEl('span', {
+          className: `cn-sparring-captured__piece is-${pieceColor}`,
+          text: glyph,
+        });
+      });
+
+      children.push(
+        createEl(
+          'span',
+          {
+            className: 'cn-sparring-captured__pieces',
+            attrs: { 'aria-hidden': 'true' },
+          },
+          pieceGlyphs
+        )
+      );
+    }
+
+    if (advantagePoints > 0) {
+      children.push(
+        createEl('span', {
+          className: 'cn-sparring-captured__diff',
+          text: `+${advantagePoints}`,
+        })
+      );
+    }
+
+    if (children.length === 0) return null;
+    return createEl('span', { className: 'cn-sparring-captured' }, children);
+  }
+
+  function buildEvalBar() {
+    if (!state.showEvalBar) return null;
+
+    const cp = state.evalCp ?? 0;
+    const clamped = Math.max(-EVAL_CLAMP_CP, Math.min(EVAL_CLAMP_CP, cp));
+    const whitePct = Math.max(4, Math.min(96, Math.round(((clamped + EVAL_CLAMP_CP) / (EVAL_CLAMP_CP * 2)) * 100)));
+    const scoreText = formatEvalScore(state.evalCp);
+    const whiteLeading = cp >= 0;
+
+    return createEl(
+      'div',
+      {
+        className: `cn-sparring-eval${whiteLeading ? ' is-white-lead' : ' is-black-lead'}`,
+        attrs: {
+          role: 'meter',
+          'aria-label': state.t('sparring.eval_toggle'),
+          'aria-valuemin': String(-EVAL_CLAMP_CP),
+          'aria-valuemax': String(EVAL_CLAMP_CP),
+          'aria-valuenow': String(clamped),
+          'aria-valuetext': scoreText,
+        },
+      },
+      [
+        createEl('div', {
+          className: 'cn-sparring-eval__white-fill',
+          style: { width: `${whitePct}%` },
+        }),
+        createEl('span', {
+          className: 'cn-sparring-eval__midline',
+          attrs: { 'aria-hidden': 'true' },
+        }),
+        createEl('span', {
+          className: `cn-sparring-eval__score ${whiteLeading ? 'is-left' : 'is-right'}`,
+          text: scoreText,
+        }),
+      ]
+    );
   }
 
   function renderTopBar() {
@@ -139,6 +339,40 @@ export function createSparringControls(options = {}) {
       ]
     );
 
+    const botSide = state.playerSide === 'white' ? 'black' : 'white';
+    const resolvedBotName = state.botLabel ?? t(`sparring.levels.${state.level}`);
+    const botAdvantage = state.materialDiff < 0 ? Math.abs(state.materialDiff) : 0;
+    const botCapturedEl = buildCapturedNodes(state.capturedByBot, state.playerSide, botAdvantage);
+
+    const opponentLeft = [
+      createEl('span', {
+        className: `cn-sparring-strip__badge is-${botSide}`,
+        attrs: { 'aria-hidden': 'true' },
+        text: '🤖',
+      }),
+      createEl('span', {
+        className: 'cn-sparring-strip__name',
+        text: resolvedBotName,
+      }),
+    ];
+
+    const opponentChildren = [
+      createEl('div', { className: 'cn-sparring-strip__identity' }, opponentLeft),
+    ];
+
+    if (botCapturedEl) {
+      opponentChildren.push(botCapturedEl);
+    }
+
+    const opponentStrip = createEl(
+      'div',
+      {
+        className: 'cn-sparring-strip is-bot',
+        dataset: { level: state.level },
+      },
+      opponentChildren
+    );
+
     const moveBadge = createEl('span', {
       className: 'cn-sparring-top__move-pill',
       dataset: { moveCount: String(state.moveCount) },
@@ -146,11 +380,215 @@ export function createSparringControls(options = {}) {
       text: t('sparring.moves_count', { count: state.moveCount }),
     });
 
+    topBarEl.appendChild(
+      createEl('div', { className: 'cn-sparring-top__row' }, [
+        backBtn,
+        opponentStrip,
+        moveBadge,
+      ])
+    );
+
+    const evalBar = buildEvalBar();
+    if (evalBar) {
+      topBarEl.appendChild(evalBar);
+    }
+  }
+
+  function buildPlayerStrip(t, isViewingHistory, totalPlies) {
+    const botSide = state.playerSide === 'white' ? 'black' : 'white';
+    const playerAdvantage = state.materialDiff > 0 ? state.materialDiff : 0;
+    const playerCapturedEl = buildCapturedNodes(state.capturedByPlayer, botSide, playerAdvantage);
+
+    const left = createEl('div', { className: 'cn-sparring-strip__identity' }, [
+      createEl('span', {
+        className: `cn-sparring-strip__badge is-${state.playerSide}`,
+        attrs: { 'aria-hidden': 'true' },
+        text: SIDE_GLYPHS[state.playerSide],
+      }),
+      createEl('span', {
+        className: 'cn-sparring-strip__name',
+        text: t('sparring.you_label'),
+      }),
+    ]);
+
+    const children = [left];
+    if (playerCapturedEl) {
+      children.push(playerCapturedEl);
+    }
+
+    if (isViewingHistory && state.onScrubPly) {
+      children.push(
+        createEl('button', {
+          type: 'button',
+          className: 'cn-sparring-strip__live-btn',
+          dataset: { action: 'jump_live' },
+          text: t('sparring.live_position'),
+          on: { click: () => scrubToPly(totalPlies) },
+        })
+      );
+    }
+
+    return createEl('div', { className: 'cn-sparring-strip is-you' }, children);
+  }
+
+  function buildMoveHistoryStrip(effectiveViewPly) {
+    const moves = state.moveHistorySan;
+    if (moves.length === 0) return null;
+
+    const nodes = [];
+    moves.forEach((san, index) => {
+      const ply = index + 1;
+      if (index % 2 === 0) {
+        nodes.push(
+          createEl('span', {
+            className: 'cn-sparring-moves__num',
+            attrs: { 'aria-hidden': 'true' },
+            text: `${Math.floor(index / 2) + 1}.`,
+          })
+        );
+      }
+      const isActive = ply === effectiveViewPly;
+      nodes.push(
+        createEl('button', {
+          type: 'button',
+          className: `cn-sparring-moves__chip${isActive ? ' is-active' : ''}`,
+          disabled: !state.onScrubPly,
+          dataset: { ply: String(ply) },
+          attrs: {
+            'aria-current': isActive ? 'step' : null,
+          },
+          text: san,
+          on: {
+            click: () => scrubToPly(ply),
+          },
+        })
+      );
+    });
+
+    const strip = createEl(
+      'div',
+      {
+        className: 'cn-sparring-moves',
+        attrs: { role: 'navigation', 'aria-label': state.t('sparring.title') },
+      },
+      nodes
+    );
+
+    const activeChip = strip.querySelector('.cn-sparring-moves__chip.is-active');
+    if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+      try {
+        activeChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } catch {
+        // Ignore in headless/non-layout environments.
+      }
+    }
+
+    return strip;
+  }
+
+  function buildThumbBar(t, effectiveViewPly, totalPlies) {
+    const canPrev = Boolean(state.onScrubPly) && totalPlies > 0 && effectiveViewPly > 0;
+    const canNext = Boolean(state.onScrubPly) && totalPlies > 0 && effectiveViewPly < totalPlies;
+    const canTakeback = !state.disabled && state.canTakeback;
+    const canHint = !state.disabled && Boolean(state.onHint);
+
+    const makeThumbBtn = ({ action, icon, caption, ariaLabel, disabled, active, onClick, attrs = {} }) =>
+      createEl(
+        'button',
+        {
+          type: 'button',
+          className: `cn-sparring-thumb__btn is-${action}${active ? ' is-active' : ''}`,
+          disabled: Boolean(disabled),
+          dataset: { action },
+          attrs: {
+            'aria-label': ariaLabel,
+            title: ariaLabel,
+            ...attrs,
+          },
+          on: { click: onClick },
+        },
+        [
+          createEl('span', {
+            className: 'cn-sparring-thumb__icon',
+            attrs: { 'aria-hidden': 'true' },
+            text: icon,
+          }),
+          createEl('span', {
+            className: 'cn-sparring-thumb__label',
+            attrs: { 'aria-hidden': 'true' },
+            text: caption,
+          }),
+        ]
+      );
+
+    const prevLabel = t('sparring.prev_move');
+    const nextLabel = t('sparring.next_move');
+    const takebackLabel = t('sparring.takeback');
+    const hintLabel = t('sparring.hint_cta');
+    const moreLabel = t('sparring.more_options');
+
+    return createEl('div', { className: 'cn-sparring-thumb' }, [
+      makeThumbBtn({
+        action: 'prev_move',
+        icon: '‹',
+        caption: prevLabel,
+        ariaLabel: prevLabel,
+        disabled: !canPrev,
+        onClick: () => scrubToPly(effectiveViewPly - 1),
+      }),
+      makeThumbBtn({
+        action: 'next_move',
+        icon: '›',
+        caption: nextLabel,
+        ariaLabel: nextLabel,
+        disabled: !canNext,
+        onClick: () => scrubToPly(effectiveViewPly + 1),
+      }),
+      makeThumbBtn({
+        action: 'takeback',
+        icon: '↩',
+        caption: stripLeadingSymbol(takebackLabel),
+        ariaLabel: takebackLabel,
+        disabled: !canTakeback,
+        onClick: () => state.onTakeback(),
+      }),
+      makeThumbBtn({
+        action: 'hint',
+        icon: '💡',
+        caption: stripLeadingSymbol(hintLabel),
+        ariaLabel: hintLabel,
+        disabled: !canHint,
+        onClick: () => {
+          if (state.onHint) state.onHint();
+        },
+      }),
+      makeThumbBtn({
+        action: 'more',
+        icon: '⋯',
+        caption: moreLabel,
+        ariaLabel: moreLabel,
+        disabled: false,
+        active: state.drawerOpen,
+        attrs: { 'aria-expanded': String(state.drawerOpen) },
+        onClick: () => {
+          state.drawerOpen = !state.drawerOpen;
+          renderBottomBar();
+        },
+      }),
+    ]);
+  }
+
+  function buildOptionsDrawer(t) {
+    if (!state.drawerOpen) return null;
+
+    const drawerChildren = [];
+
+    // 1. Bot Level radiogroup (750 / 1050 / 1350)
     const levelPills = SPARRING_LEVELS.map((levelId, index) => {
       const active = state.level === levelId;
       return createEl('button', {
         type: 'button',
-        className: `cn-sparring-top__level-pill${active ? ' is-active' : ''}`,
+        className: `cn-sparring-drawer__level-pill${active ? ' is-active' : ''}`,
         disabled: state.disabled,
         dataset: { level: levelId },
         attrs: {
@@ -182,82 +620,21 @@ export function createSparringControls(options = {}) {
       });
     });
 
-    const levelGroup = createEl(
-      'div',
-      {
-        className: 'cn-sparring-top__levels',
-        attrs: {
-          role: 'radiogroup',
-          'aria-label': t('sparring.difficulty_label'),
+    drawerChildren.push(
+      createEl(
+        'div',
+        {
+          className: 'cn-sparring-drawer__levels',
+          attrs: {
+            role: 'radiogroup',
+            'aria-label': t('sparring.difficulty_label'),
+          },
         },
-      },
-      levelPills
+        levelPills
+      )
     );
 
-    topBarEl.appendChild(
-      createEl('div', { className: 'cn-sparring-top__row' }, [
-        backBtn,
-        levelGroup,
-        moveBadge,
-      ])
-    );
-  }
-
-  function renderBottomBar() {
-    const t = state.t;
-    bottomBarEl.replaceChildren();
-
-    const takebackBtn = createEl(
-      'button',
-      {
-        type: 'button',
-        className: 'cn-sparring-bottom__action-btn is-takeback',
-        disabled: state.disabled || !state.canTakeback,
-        dataset: { action: 'takeback' },
-        on: { click: () => state.onTakeback() },
-      },
-      [
-        createEl('span', {
-          className: 'cn-sparring-bottom__action-icon',
-          attrs: { 'aria-hidden': 'true' },
-          text: '↩',
-        }),
-        createEl('span', {
-          className: 'cn-sparring-bottom__action-label',
-          text: t('sparring.takeback'),
-        }),
-      ]
-    );
-
-    const newGameBtn = createEl(
-      'button',
-      {
-        type: 'button',
-        className: 'cn-sparring-bottom__action-btn is-new-game',
-        disabled: state.disabled,
-        dataset: { action: 'new_game' },
-        on: { click: () => state.onNewGame() },
-      },
-      [
-        createEl('span', {
-          className: 'cn-sparring-bottom__action-icon',
-          attrs: { 'aria-hidden': 'true' },
-          text: '↻',
-        }),
-        createEl('span', {
-          className: 'cn-sparring-bottom__action-label',
-          text: t('sparring.new_game'),
-        }),
-      ]
-    );
-
-    const children = [
-      createEl('div', { className: 'cn-sparring-bottom__actions' }, [
-        takebackBtn,
-        newGameBtn,
-      ]),
-    ];
-
+    // 2. Play White / Black switcher
     if (state.showSideSwitch) {
       const sidePills = SPARRING_SIDES.map((sideId, index) => {
         const active = state.playerSide === sideId;
@@ -302,7 +679,7 @@ export function createSparringControls(options = {}) {
         );
       });
 
-      children.push(
+      drawerChildren.push(
         createEl(
           'div',
           {
@@ -315,6 +692,97 @@ export function createSparringControls(options = {}) {
           sidePills
         )
       );
+    }
+
+    // 3. New Game + Eval Bar toggle row
+    const newGameBtn = createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-sparring-drawer__action-btn is-new-game',
+        disabled: state.disabled,
+        dataset: { action: 'new_game' },
+        on: {
+          click: () => {
+            state.drawerOpen = false;
+            state.onNewGame();
+            renderBottomBar();
+          },
+        },
+      },
+      [
+        createEl('span', {
+          className: 'cn-sparring-drawer__action-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '↻',
+        }),
+        createEl('span', { text: t('sparring.new_game') }),
+      ]
+    );
+
+    const evalToggleBtn = createEl(
+      'button',
+      {
+        type: 'button',
+        className: `cn-sparring-drawer__action-btn is-eval${state.showEvalBar ? ' is-active' : ''}`,
+        dataset: { action: 'toggle_eval' },
+        attrs: {
+          role: 'switch',
+          'aria-checked': String(state.showEvalBar),
+        },
+        on: { click: () => toggleEvalBar() },
+      },
+      [
+        createEl('span', {
+          className: 'cn-sparring-drawer__action-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '📊',
+        }),
+        createEl('span', { text: t('sparring.eval_toggle') }),
+        createEl('span', {
+          className: `cn-sparring-drawer__switch-dot${state.showEvalBar ? ' is-on' : ''}`,
+          attrs: { 'aria-hidden': 'true' },
+        }),
+      ]
+    );
+
+    drawerChildren.push(
+      createEl('div', { className: 'cn-sparring-drawer__actions' }, [
+        newGameBtn,
+        evalToggleBtn,
+      ])
+    );
+
+    return createEl(
+      'div',
+      {
+        className: 'cn-sparring-drawer',
+        dataset: { open: 'true' },
+      },
+      drawerChildren
+    );
+  }
+
+  function renderBottomBar() {
+    const t = state.t;
+    bottomBarEl.replaceChildren();
+
+    const totalPlies = state.moveHistorySan.length;
+    const effectiveViewPly = getEffectiveViewPly();
+    const isViewingHistory = totalPlies > 0 && effectiveViewPly < totalPlies;
+
+    const children = [buildPlayerStrip(t, isViewingHistory, totalPlies)];
+
+    const movesStrip = buildMoveHistoryStrip(effectiveViewPly);
+    if (movesStrip) {
+      children.push(movesStrip);
+    }
+
+    children.push(buildThumbBar(t, effectiveViewPly, totalPlies));
+
+    const drawer = buildOptionsDrawer(t);
+    if (drawer) {
+      children.push(drawer);
     }
 
     for (const child of children) {
@@ -337,6 +805,36 @@ export function createSparringControls(options = {}) {
     if (nextProps.showSideSwitch !== undefined) {
       state.showSideSwitch = Boolean(nextProps.showSideSwitch);
     }
+    if (nextProps.capturedByPlayer !== undefined) {
+      state.capturedByPlayer = normalizeCapturedList(nextProps.capturedByPlayer);
+    }
+    if (nextProps.capturedByBot !== undefined) {
+      state.capturedByBot = normalizeCapturedList(nextProps.capturedByBot);
+    }
+    if (nextProps.materialDiff !== undefined) {
+      state.materialDiff = normalizeMaterialDiff(nextProps.materialDiff);
+    }
+    if (nextProps.botLabel !== undefined) {
+      state.botLabel =
+        typeof nextProps.botLabel === 'string' && nextProps.botLabel.trim().length > 0
+          ? nextProps.botLabel.trim()
+          : null;
+    }
+    if (nextProps.evalCp !== undefined) {
+      state.evalCp = normalizeEvalCp(nextProps.evalCp);
+    }
+    if (nextProps.showEvalBar !== undefined) {
+      state.showEvalBar = Boolean(nextProps.showEvalBar);
+    }
+    if (nextProps.moveHistorySan !== undefined) {
+      state.moveHistorySan = normalizeMoveHistory(nextProps.moveHistorySan);
+    }
+    if (nextProps.viewPly !== undefined) {
+      state.viewPly =
+        nextProps.viewPly !== null && Number.isFinite(Number(nextProps.viewPly))
+          ? Math.max(0, Math.trunc(Number(nextProps.viewPly)))
+          : null;
+    }
     if (typeof nextProps.onBack === 'function') state.onBack = nextProps.onBack;
     if (typeof nextProps.onLevelChange === 'function') {
       state.onLevelChange = nextProps.onLevelChange;
@@ -344,6 +842,16 @@ export function createSparringControls(options = {}) {
     if (typeof nextProps.onSideChange === 'function') state.onSideChange = nextProps.onSideChange;
     if (typeof nextProps.onTakeback === 'function') state.onTakeback = nextProps.onTakeback;
     if (typeof nextProps.onNewGame === 'function') state.onNewGame = nextProps.onNewGame;
+    if (nextProps.onToggleEvalBar !== undefined) {
+      state.onToggleEvalBar =
+        typeof nextProps.onToggleEvalBar === 'function' ? nextProps.onToggleEvalBar : null;
+    }
+    if (nextProps.onScrubPly !== undefined) {
+      state.onScrubPly = typeof nextProps.onScrubPly === 'function' ? nextProps.onScrubPly : null;
+    }
+    if (nextProps.onHint !== undefined) {
+      state.onHint = typeof nextProps.onHint === 'function' ? nextProps.onHint : null;
+    }
     render();
   }
 

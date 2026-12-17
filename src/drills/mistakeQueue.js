@@ -29,6 +29,11 @@ function getGlobalStorage() {
 function cloneEntry(entry) {
   return Object.freeze({
     ...entry,
+    source: typeof entry.source === 'string' && entry.source ? entry.source : 'drill',
+    meta:
+      entry.meta && typeof entry.meta === 'object' && !Array.isArray(entry.meta)
+        ? Object.freeze({ ...entry.meta })
+        : null,
     bestMoves: Object.freeze([...(entry.bestMoves || [])]),
     safeAlts: Object.freeze([...(entry.safeAlts || [])]),
     opponentMove: entry.opponentMove ? Object.freeze({ ...entry.opponentMove }) : null,
@@ -49,6 +54,7 @@ function hydrateQueue(storage) {
       .map((item) => ({
         id: item.id,
         drillId: typeof item.drillId === 'string' ? item.drillId : item.id,
+        source: typeof item.source === 'string' && item.source ? item.source : 'drill',
         type: typeof item.type === 'string' ? item.type : 'cct',
         fen: typeof item.fen === 'string' ? item.fen : '',
         preFen: typeof item.preFen === 'string' ? item.preFen : null,
@@ -66,6 +72,10 @@ function hydrateQueue(storage) {
         explainBestKey: typeof item.explainBestKey === 'string' ? item.explainBestKey : '',
         explainBlunderKey: typeof item.explainBlunderKey === 'string' ? item.explainBlunderKey : '',
         wrongMove: typeof item.wrongMove === 'string' ? item.wrongMove : null,
+        meta:
+          item.meta && typeof item.meta === 'object' && !Array.isArray(item.meta)
+            ? { ...item.meta }
+            : null,
         mistakeCount: Math.max(1, Number(item.mistakeCount) || 1),
         cleanStreak: Math.max(0, Number(item.cleanStreak) || 0),
         mastered: Boolean(item.mastered),
@@ -218,6 +228,10 @@ export function createMistakeQueue({
         existing.orientation = item.orientation;
       }
       if (typeof item.type === 'string' && item.type) existing.type = item.type;
+      if (typeof item.source === 'string' && item.source) existing.source = item.source;
+      if (item.meta && typeof item.meta === 'object' && !Array.isArray(item.meta)) {
+        existing.meta = { ...item.meta };
+      }
 
       persist();
       notify();
@@ -227,6 +241,7 @@ export function createMistakeQueue({
     const created = {
       id,
       drillId: (typeof item.drillId === 'string' && item.drillId.trim()) || id,
+      source: typeof item.source === 'string' && item.source ? item.source : 'drill',
       type: typeof item.type === 'string' && item.type ? item.type : 'cct',
       fen: typeof item.fen === 'string' ? item.fen : '',
       preFen: typeof item.preFen === 'string' ? item.preFen : null,
@@ -249,6 +264,10 @@ export function createMistakeQueue({
           : typeof item.playedMove === 'string'
             ? item.playedMove
             : null,
+      meta:
+        item.meta && typeof item.meta === 'object' && !Array.isArray(item.meta)
+          ? { ...item.meta }
+          : null,
       mistakeCount: 1,
       cleanStreak: 0,
       mastered: false,

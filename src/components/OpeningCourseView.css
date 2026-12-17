@@ -10,7 +10,8 @@
   padding: var(--cn-space-4) var(--cn-space-4) calc(88px + env(safe-area-inset-bottom, 0px));
   font-family: var(--cn-font-body);
   color: var(--cn-text-primary);
-  overflow-x: hidden;
+  overflow-x: clip;
+  touch-action: pan-y;
 }
 
 .cn-course *,
@@ -557,12 +558,15 @@
   box-shadow: none;
 }
 
-/* ---- Continue Next Step Primary CTA ---- */
+/* ---- Continue Next Step Primary CTA (Thumb-Zone Sticky) ---- */
 .cn-course__continue-cta {
+  position: sticky;
+  bottom: calc(var(--cn-tabbar-height, 64px) + 10px);
+  z-index: 10;
   width: 100%;
   min-height: var(--cn-touch-large);
   padding: 12px var(--cn-space-4);
-  border: none;
+  border: 1.5px solid var(--cn-acorn-300);
   border-radius: var(--cn-radius-lg);
   background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-action-primary-bg) 100%);
   color: var(--cn-action-primary-text);
@@ -574,11 +578,15 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: var(--cn-shadow-tactile-primary), 0 8px 20px rgba(232, 184, 90, 0.22);
+  box-shadow: var(--cn-shadow-tactile-primary), 0 10px 26px rgba(18, 14, 11, 0.52);
   cursor: pointer;
   transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
     box-shadow var(--cn-dur-instant) var(--cn-ease-snap),
     filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-course__continue-cta {
+  box-shadow: var(--cn-shadow-tactile-primary), 0 10px 24px rgba(31, 24, 19, 0.22);
 }
 
 .cn-course__continue-cta:hover {
@@ -771,6 +779,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--cn-space-3);
+}
+
+.cn-course__studies.is-swipe-next {
+  animation: cn-course-swipe-next 200ms var(--cn-ease-standard) 1;
+}
+
+.cn-course__studies.is-swipe-prev {
+  animation: cn-course-swipe-prev 200ms var(--cn-ease-standard) 1;
 }
 
 .cn-course__study {
@@ -1269,6 +1285,28 @@
   }
 }
 
+@keyframes cn-course-swipe-next {
+  from {
+    opacity: 0.5;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cn-course-swipe-prev {
+  from {
+    opacity: 0.5;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 /* ---- Narrow Mobile (360px safe) ---- */
 @media (max-width: 390px) {
   .cn-course {
@@ -1302,6 +1340,8 @@
 /* ---- Reduced Motion Compliance ---- */
 @media (prefers-reduced-motion: reduce) {
   .cn-course__here-pill,
+  .cn-course__studies.is-swipe-next,
+  .cn-course__studies.is-swipe-prev,
   .cn-course__diamond-btn.is-current .cn-course__diamond-shell {
     animation: none;
   }

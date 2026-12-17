@@ -49,6 +49,72 @@
   line-height: 1.45;
 }
 
+/* ---- Segmented 3-Pill Tab Bar (Drills · Courses · Arena) ---- */
+.cn-train-hub__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1.5px solid var(--cn-border-default);
+  box-shadow: var(--cn-shadow-card);
+}
+
+.cn-train-hub__tab-pill {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 6px 8px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-train-hub__tab-pill:hover:not(.is-active) {
+  color: var(--cn-text-primary);
+  background: var(--cn-bg-surface-elevated);
+}
+
+.cn-train-hub__tab-pill.is-active {
+  background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-acorn-500) 100%);
+  border-color: var(--cn-acorn-300);
+  color: var(--cn-wood-950);
+  box-shadow: 0 2px 0 var(--cn-acorn-700);
+}
+
+.cn-train-hub__tab-pill:active {
+  transform: scale(0.97);
+}
+
+.cn-train-hub__tab-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-train-hub__tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cn-train-hub__grid {
   display: flex;
   flex-direction: column;
@@ -330,6 +396,16 @@
 }
 
 @media (max-width: 390px) {
+  .cn-train-hub__tab-pill {
+    padding: 6px 4px;
+    font-size: var(--cn-text-xs);
+    gap: 3px;
+  }
+
+  .cn-train-hub__tab-icon {
+    font-size: 0.85rem;
+  }
+
   .cn-train-hub__tier-pill {
     padding: 6px;
     font-size: var(--cn-text-xs);
@@ -343,11 +419,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cn-train-hub__card,
-  .cn-train-hub__cta {
+  .cn-train-hub__cta,
+  .cn-train-hub__tab-pill {
     transition: none;
   }
 
-  .cn-train-hub__cta:active {
+  .cn-train-hub__cta:active,
+  .cn-train-hub__tab-pill:active {
     transform: none;
   }
 

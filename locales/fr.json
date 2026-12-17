@@ -306,6 +306,11 @@
       "label": "Parcours ouvertures",
       "under_1000": "<1000 Anti-Chaos",
       "1000_to_1400": "1000–1400 Répertoire"
+    },
+    "tabs": {
+      "drills": "Drills",
+      "courses": "Cours",
+      "arena": "Arène"
     }
   },
   "progression": {
@@ -510,7 +515,8 @@
     "empty_cta": "Faire une nouvelle séance",
     "item_retry_cta": "Revanche",
     "mastered_progress": "{done}/{total} réussis",
-    "due_badge": "À réviser"
+    "due_badge": "À réviser",
+    "spar_from_here": "⚔️ Jouer"
   },
   "drills": {
     "cct_back_rank_mate": {
@@ -3355,7 +3361,15 @@
     "win_checkmate": "ÉCHEC ET MAT ! Vous avez battu le bot ! (+40 🌰)",
     "loss_checkmate": "Échec et mat ! Belle bataille — Annulez ou relancez pour prendre votre revanche !",
     "draw_stalemate": "Partie nulle (pat ou matériel insuffisant) ! (+15 🌰)",
-    "moves_count": "Coup {count}"
+    "moves_count": "Coup {count}",
+    "eval_toggle": "Éval",
+    "more_options": "Plus",
+    "prev_move": "Coup précédent",
+    "next_move": "Coup suivant",
+    "live_position": "En direct",
+    "hint_cta": "💡 Indice",
+    "you_label": "Vous",
+    "material_even": "Égal"
   },
   "chesscom": {
     "card_title": "Binôme Chess.com",
@@ -3380,6 +3394,16 @@
     "warmup_cta": "🔥 Échauffement 90s avant Chess.com",
     "warmup_subtitle": "1 Reflex + 1 C.C.T. + 1 Ouverture — réveillez votre vision !",
     "warmup_ready_title": "Cerveau chaud — allez prendre leur Elo !",
-    "warmup_open_chesscom": "Ouvrir Chess.com ♟️"
+    "warmup_open_chesscom": "Ouvrir Chess.com ♟️",
+    "import_blunders_cta": "🔍 Scanner mes gaffes Chess.com",
+    "scanning_blunders": "Analyse de la partie {current}/{total}…",
+    "scan_found": "{count} gaffe(s) trouvée(s) et ajoutée(s) à votre file de révision !",
+    "scan_none": "Jeu super propre ! Aucune grosse gaffe détectée récemment.",
+    "blunder_source_badge": "Chess.com",
+    "blunder_title": "vs {opponent} — Coup {moveNum}",
+    "blunder_prompt": "Dans votre partie contre {opponent}, vous avez joué {playedSan} — trouvez le bon coup à la place !",
+    "blunder_hint": "Scannez Échecs, Captures et Menaces — regardez de près {bestSan} !",
+    "blunder_explain_best": "Revanche réussie ! {bestSan} évite la gaffe {playedSan} !",
+    "blunder_explain_blunder": "Attention ! Dans la partie, {playedSan} perdait du matériel — essayez {bestSan}."
   }
 }

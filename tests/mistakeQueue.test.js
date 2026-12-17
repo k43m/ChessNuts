@@ -166,3 +166,49 @@ test('sorts due items by dueDate ascending then mistakeCount descending, and sup
   unsub();
   assert.ok(events.length >= 4);
 });
+
+test('CN-067: persists optional source (default drill) and frozen meta across storage reloads', () => {
+  const storage = createMemoryStorage();
+  const queue = createMistakeQueue({ storage, now: () => makeDate('2026-12-17') });
+
+  const defaultItem = queue.recordMistake({
+    id: 'standard_drill_1',
+    fen: '6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1',
+    bestMoves: ['e1e8'],
+  });
+  assert.equal(defaultItem.source, 'drill');
+  assert.equal(defaultItem.meta, null);
+
+  const chessComItem = queue.recordMistake({
+    id: 'chesscom_98765_m5',
+    source: 'chesscom',
+    type: 'cct',
+    fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5',
+    orientation: 'white',
+    bestMoves: ['c2c3'],
+    wrongMove: 'd1g4',
+    titleKey: 'chesscom.blunder_title',
+    meta: {
+      opponent: 'KnightCrusher',
+      moveNum: 5,
+      playedSan: 'Qg4',
+      bestSan: 'c3',
+      dropCp: 890,
+      openingName: 'Italian Game',
+      gameId: '98765',
+    },
+  });
+
+  assert.equal(chessComItem.source, 'chesscom');
+  assert.equal(chessComItem.meta.opponent, 'KnightCrusher');
+  assert.equal(chessComItem.meta.playedSan, 'Qg4');
+  assert.equal(Object.isFrozen(chessComItem.meta), true, 'meta must be frozen in cloneEntry');
+
+  // Rehydrate from storage and verify both source and meta survive intact
+  const reloaded = createMistakeQueue({ storage, now: () => makeDate('2026-12-17') });
+  const hydrated = reloaded.getAll().find((e) => e.id === 'chesscom_98765_m5');
+  assert.ok(hydrated);
+  assert.equal(hydrated.source, 'chesscom');
+  assert.equal(hydrated.meta.dropCp, 890);
+  assert.equal(Object.isFrozen(hydrated.meta), true);
+});

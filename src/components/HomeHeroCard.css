@@ -985,6 +985,101 @@
   color: var(--cn-text-secondary);
 }
 
+/* ---- Chess.com Personal Blunder Scanner CTA & Live Progress ---- */
+.cn-home__chesscom-scanner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cn-home__chesscom-scan-btn {
+  width: 100%;
+  min-height: var(--cn-touch-comfort);
+  padding: 10px 14px;
+  border: 1.5px solid rgba(91, 180, 125, 0.55);
+  border-radius: var(--cn-radius-md);
+  background: linear-gradient(180deg, var(--cn-forest-500) 0%, var(--cn-action-forest-bg) 100%);
+  color: var(--cn-action-forest-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: var(--cn-shadow-tactile-forest), 0 6px 16px rgba(45, 117, 84, 0.25);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-home__chesscom-scan-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.cn-home__chesscom-scan-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--cn-forest-800);
+}
+
+.cn-home__chesscom-scan-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.cn-home__chesscom-scan-btn.is-scanning {
+  background: linear-gradient(180deg, var(--cn-teal-600) 0%, var(--cn-teal-700) 100%);
+  border-color: var(--cn-teal-400);
+  box-shadow: 0 3px 0 var(--cn-teal-900);
+}
+
+.cn-home__chesscom-scan-progress {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-subtle);
+  overflow: hidden;
+}
+
+.cn-home__chesscom-scan-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cn-teal-400), var(--cn-acorn-400));
+  transition: width var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-home__chesscom-scan-result {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--cn-radius-sm);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.38;
+}
+
+.cn-home__chesscom-scan-result.is-found {
+  background: rgba(232, 184, 90, 0.14);
+  border: 1px solid rgba(232, 184, 90, 0.48);
+  color: var(--cn-text-accent);
+}
+
+.cn-home__chesscom-scan-result.is-clean {
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-500);
+  color: var(--cn-forest-200);
+}
+
+[data-theme='light'] .cn-home__chesscom-scan-result.is-found {
+  background: var(--cn-wood-50);
+  border-color: var(--cn-acorn-500);
+  color: var(--cn-acorn-700);
+}
+
+[data-theme='light'] .cn-home__chesscom-scan-result.is-clean {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
 /* ---- Resume Last Course 1-Thumb Pill ---- */
 .cn-home__resume-course {
   width: 100%;
@@ -1249,6 +1344,19 @@
   gap: 10px;
 }
 
+.cn-home__quick-shelf.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cn-home__quick-shelf.is-single .cn-home__quick-card {
+  min-height: 54px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px var(--cn-space-4);
+}
+
 .cn-home__quick-card {
   min-height: 76px;
   padding: var(--cn-space-3);
@@ -1343,6 +1451,7 @@
   .cn-home__chesscom-sync-btn:active:not(:disabled),
   .cn-home__chesscom-action-btn:active:not(:disabled),
   .cn-home__scouting-fix-btn:active,
+  .cn-home__chesscom-scan-btn:active:not(:disabled),
   .cn-home__resume-course:active,
   .cn-home__quest-claim-btn:active,
   .cn-home__quick-card:hover,

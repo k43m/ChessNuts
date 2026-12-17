@@ -185,12 +185,24 @@
   gap: 8px;
 }
 
+.cn-review__card.is-chesscom {
+  border-color: var(--cn-border-forest);
+}
+
 .cn-review__card-badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+
+.cn-review__card-badges-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .cn-review__type-pill {
@@ -204,6 +216,26 @@
   color: var(--cn-text-teal);
   font-size: 0.72rem;
   font-weight: 800;
+}
+
+.cn-review__source-pill.is-chesscom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .cn-review__source-pill.is-chesscom {
+  background: var(--cn-forest-100);
+  border-color: var(--cn-forest-500);
+  color: var(--cn-forest-800);
 }
 
 .cn-review__due-pill {
@@ -232,9 +264,18 @@
 
 .cn-review__card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--cn-space-2);
+}
+
+.cn-review__card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .cn-review__mastery {
@@ -269,6 +310,34 @@
   color: var(--cn-text-secondary);
 }
 
+.cn-review__spar-btn {
+  min-height: var(--cn-touch-min);
+  padding: 8px 11px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-forest);
+  background: var(--cn-bg-surface-forest);
+  color: var(--cn-forest-200);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-review__spar-btn {
+  color: var(--cn-forest-800);
+}
+
+.cn-review__spar-btn:hover {
+  filter: brightness(1.08);
+}
+
+.cn-review__spar-btn:active {
+  transform: translateY(2px);
+}
+
 .cn-review__retry-btn {
   min-height: var(--cn-touch-min);
   padding: 8px 14px;
@@ -301,6 +370,7 @@
 
   .cn-review__empty-cta:active,
   .cn-review__revenge-cta:active,
+  .cn-review__spar-btn:active,
   .cn-review__retry-btn:active {
     transform: none;
   }

@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v13 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v14 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v13'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v14'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -581,9 +581,9 @@ test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Openi
   app.destroy();
 });
 
-test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v13', async () => {
+test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v14', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v13'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v14'/);
   assert.ok(swSource.includes("'./chess/pgnParser.js'"), 'sw.js must precache pgnParser.js');
   assert.ok(swSource.includes("'./integrations/chessComApi.js'"), 'sw.js must precache chessComApi.js');
 
@@ -689,6 +689,143 @@ test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup sessio
     warmupState.items.map((item) => item.type),
     ['reflex', 'cct', 'opening']
   );
+
+  app.destroy();
+});
+
+test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v14', async () => {
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v14'/);
+  assert.ok(swSource.includes("'./chess/blunderScanner.js'"), 'sw.js must precache blunderScanner.js');
+  assert.ok(swSource.includes("'./chess/blunderWorker.js'"), 'sw.js must precache blunderWorker.js');
+
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /onScanChessComBlunders:/);
+  assert.match(appJs, /onSparItem:/);
+  assert.match(appJs, /checkSquare:/);
+  assert.match(appJs, /allowPreselect:/);
+
+  const storage = createMemoryStorage();
+  const dictionaries = loadDictionaries();
+  const blunderPgn = [
+    '[White "acorn_scanner"]',
+    '[Black "TacticRival"]',
+    '[ECO "C50"]',
+    '[ECOUrl "https://www.chess.com/openings/Italian-Game"]',
+    '1. e4 e5 2. Nc3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. Qg4 Nxg4 6. Nf3 O-O 0-1',
+  ].join('\n');
+
+  const mockFetch = async (url) => {
+    if (url.endsWith('/stats')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ chess_rapid: { last: { rating: 960 } } }),
+      };
+    }
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: ['https://api.chess.com/pub/player/acorn_scanner/games/2026/12'],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        games: [
+          {
+            url: 'https://www.chess.com/game/live/777888',
+            time_class: 'rapid',
+            end_time: 1700000300,
+            eco: 'https://www.chess.com/openings/Italian-Game',
+            white: { username: 'acorn_scanner', result: 'resigned' },
+            black: { username: 'TacticRival', result: 'win' },
+            pgn: blunderPgn,
+          },
+        ],
+      }),
+    };
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage,
+    dictionaries,
+    fetchFn: mockFetch,
+  });
+  await app.start();
+
+  // 1. Sync caches compact recentGames offline
+  const syncRes = await app.syncChessCom('acorn_scanner');
+  assert.equal(syncRes.ok, true);
+  assert.equal(syncRes.snapshot.recentGames.length, 1);
+  assert.equal(syncRes.snapshot.recentGames[0].url, 'https://www.chess.com/game/live/777888');
+  assert.ok(syncRes.snapshot.recentGames[0].pgn.includes('5. Qg4'));
+
+  // 2. Scan blunders (headless fallback) -> injects into mistakeQueue and sets lastScanResult
+  const scanRes = await app.scanChessComBlunders();
+  assert.equal(scanRes.ok, true);
+  assert.ok(scanRes.count >= 1);
+  assert.deepEqual(app.getChessComState().lastScanResult, { count: scanRes.count });
+  assert.equal(app.getChessComState().scanningBlunders, false);
+
+  const queued = app.mistakeQueue.getAll().find((item) => item.source === 'chesscom');
+  assert.ok(queued, 'Scanned Chess.com blunder must be stored in mistakeQueue');
+  assert.equal(queued.meta.opponent, 'TacticRival');
+  assert.equal(queued.meta.playedSan, 'Qg4');
+
+  // 3. Starting a Revenge session on the Chess.com blunder interpolates meta into coachMessage
+  app.startRevengeSession(queued.id);
+  const revenge = app.getActiveSession();
+  assert.ok(revenge && revenge.stepRuntime);
+  assert.ok(
+    revenge.stepRuntime.coachMessage.includes('TacticRival') &&
+      revenge.stepRuntime.coachMessage.includes('Qg4'),
+    `Expected parameterized coach prompt with opponent & playedSan, got: ${revenge.stepRuntime.coachMessage}`
+  );
+
+  // 4. sparReviewItem opens Sparring Arena from item.fen with item.orientation
+  const sparFromMistake = app.sparReviewItem(queued);
+  assert.ok(sparFromMistake);
+  assert.equal(sparFromMistake.fen, queued.fen);
+  assert.equal(sparFromMistake.playerSide, queued.orientation);
+  assert.equal(sparFromMistake.snapshots.length, 1);
+  assert.equal(sparFromMistake.viewPly, 0);
+
+  // 5. Match-Grade Sparring: Hint draws green 'best' arrow, Eval Bar toggles, moves record SAN & snapshots, scrub works, Takeback trims snapshots
+  const hint = app.handleSparringHint();
+  assert.ok(hint && hint.from && hint.to && hint.san);
+  assert.equal(sparFromMistake.arrows.length, 1);
+  assert.equal(sparFromMistake.arrows[0].type, 'best');
+
+  assert.equal(sparFromMistake.showEvalBar, false);
+  assert.equal(app.handleSparringToggleEvalBar(), true);
+  assert.equal(sparFromMistake.showEvalBar, true);
+
+  const moveRes = app.handleSparringPlayerMove({ from: 'g1', to: 'f3' });
+  assert.equal(moveRes.ok, true);
+  assert.equal(sparFromMistake.moveHistorySan[0], 'Nf3');
+  assert.ok(sparFromMistake.snapshots.length >= 2);
+  assert.equal(sparFromMistake.viewPly, sparFromMistake.snapshots.length - 1);
+
+  // Scrub back to ply 0 (start of sparring) and back to live
+  assert.equal(app.handleSparringScrubPly(0), 0);
+  assert.equal(sparFromMistake.viewPly, 0);
+  // Moves are blocked while scrubbing historical plies
+  assert.equal(app.handleSparringPlayerMove({ from: 'e1', to: 'g1' }).ok, false);
+  assert.equal(app.handleSparringScrubPly(99), sparFromMistake.snapshots.length - 1);
+
+  // Takeback trims snapshots and moveHistorySan cleanly back to ply 0
+  app.handleSparringTakeback();
+  assert.equal(sparFromMistake.snapshots.length, 1);
+  assert.equal(sparFromMistake.moveHistorySan.length, 0);
+  assert.equal(sparFromMistake.viewPly, 0);
 
   app.destroy();
 });

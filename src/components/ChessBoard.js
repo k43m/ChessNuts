@@ -151,12 +151,14 @@ function isPawnPromotionMove(pieceCode, toSquare) {
  * @param {'white' | 'black'} [options.orientation='white']
  * @param {'woodland' | 'oakWood' | 'tealClub'} [options.boardTheme='woodland']
  * @param {string | null} [options.selectedSquare=null]
+ * @param {string | null} [options.checkSquare=null]
  * @param {{ from: string, to: string } | null} [options.lastMove=null]
  * @param {Array<string | { square: string, isCapture?: boolean, isPromotion?: boolean }>} [options.legalTargets=[]]
  * @param {Array<{ from: string, to: string, type?: 'hint' | 'best' | 'blunder' | 'threat' }>} [options.arrows=[]]
  * @param {Array<{ square: string, category: 'check' | 'capture' | 'threat' | 'checks' | 'captures' | 'threats' }>} [options.cctBadges=[]]
  * @param {Array<{ square: string, type: 'best' | 'blunder' | 'brilliant' }>} [options.highlights=[]]
  * @param {boolean} [options.disabled=false]
+ * @param {boolean} [options.allowPreselect=false]
  * @param {boolean} [options.allowFreeMove=false]
  * @param {string} [options.assetBasePath='./']
  * @param {Record<string, string>} [options.assets]
@@ -175,12 +177,17 @@ export function createChessBoard(options = {}) {
     orientation: options.orientation === 'black' ? 'black' : 'white',
     boardTheme: boardThemes[options.boardTheme] ? options.boardTheme : 'woodland',
     selectedSquare: options.selectedSquare ?? null,
+    checkSquare:
+      typeof options.checkSquare === 'string' && options.checkSquare.length === 2
+        ? options.checkSquare
+        : null,
     lastMove: options.lastMove ?? null,
     legalTargets: Array.isArray(options.legalTargets) ? options.legalTargets : [],
     arrows: Array.isArray(options.arrows) ? options.arrows : [],
     cctBadges: Array.isArray(options.cctBadges) ? options.cctBadges : [],
     highlights: Array.isArray(options.highlights) ? options.highlights : [],
     disabled: Boolean(options.disabled),
+    allowPreselect: Boolean(options.allowPreselect),
     allowFreeMove: Boolean(options.allowFreeMove),
     assetBasePath: options.assetBasePath ?? './',
     assets: options.assets ?? {},
@@ -851,7 +858,20 @@ export function createChessBoard(options = {}) {
   }
 
   function handleSquareClick(square) {
-    if (state.disabled || state.pendingPromotion) return;
+    if (state.pendingPromotion) return;
+
+    if (state.disabled) {
+      if (!state.allowPreselect) return;
+      if (state.selectedSquare === square) {
+        state.selectedSquare = null;
+        state.onSquareSelect(null);
+      } else {
+        state.selectedSquare = square;
+        state.onSquareSelect(square);
+      }
+      render();
+      return;
+    }
 
     if (state.selectedSquare && square !== state.selectedSquare) {
       const moved = attemptMove(state.selectedSquare, square);
@@ -1054,6 +1074,12 @@ export function createChessBoard(options = {}) {
       const toCoords = squareToGridCoords(arrow.to, state.orientation);
       if (!fromCoords || !toCoords) return;
 
+      const dc = toCoords.col - fromCoords.col;
+      const dr = toCoords.row - fromCoords.row;
+      const isKnightHop =
+        (Math.abs(dc) === 1 && Math.abs(dr) === 2) ||
+        (Math.abs(dc) === 2 && Math.abs(dr) === 1);
+
       const x1 = fromCoords.col * 100 + 50;
       const y1 = fromCoords.row * 100 + 50;
       const x2Raw = toCoords.col * 100 + 50;
@@ -1064,12 +1090,47 @@ export function createChessBoard(options = {}) {
       const len = Math.hypot(dx, dy);
       if (len < 1) return;
 
+      const kind = arrowColors[arrow.type] ? arrow.type : 'hint';
       // Shorten endpoint slightly so the arrowhead sits cleanly on square center
       const shorten = 20;
+
+      if (isKnightHop) {
+        // Long leg first (2 squares), crisp rounded 90-degree elbow, clean terminal leg (1 square)
+        const elbowX = Math.abs(dc) === 2 ? x2Raw : x1;
+        const elbowY = Math.abs(dc) === 2 ? y1 : y2Raw;
+
+        const ux1 = Math.sign(elbowX - x1);
+        const uy1 = Math.sign(elbowY - y1);
+        const ux2 = Math.sign(x2Raw - elbowX);
+        const uy2 = Math.sign(y2Raw - elbowY);
+
+        const cornerRadius = 18;
+        const c1x = elbowX - ux1 * cornerRadius;
+        const c1y = elbowY - uy1 * cornerRadius;
+        const c2x = elbowX + ux2 * cornerRadius;
+        const c2y = elbowY + uy2 * cornerRadius;
+        const endX = x2Raw - ux2 * shorten;
+        const endY = y2Raw - uy2 * shorten;
+
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('class', `cn-board__arrow is-${kind} is-knight`);
+        path.setAttribute(
+          'd',
+          `M ${x1} ${y1} L ${c1x} ${c1y} Q ${elbowX} ${elbowY} ${c2x} ${c2y} L ${endX} ${endY}`
+        );
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', arrowColors[kind]);
+        path.setAttribute('stroke-width', '14');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('marker-end', `url(#cn-arrow-head-${kind})`);
+        svg.appendChild(path);
+        return;
+      }
+
       const x2 = x2Raw - (dx / len) * shorten;
       const y2 = y2Raw - (dy / len) * shorten;
 
-      const kind = arrowColors[arrow.type] ? arrow.type : 'hint';
       const line = document.createElementNS(svgNS, 'line');
       line.setAttribute('class', `cn-board__arrow is-${kind}`);
       line.setAttribute('x1', String(x1));
@@ -1220,7 +1281,7 @@ export function createChessBoard(options = {}) {
               'aria-label': square,
               'aria-pressed': 'false',
             },
-            disabled: state.disabled,
+            disabled: state.disabled && !state.allowPreselect,
             on: {
               pointerdown: (event) => handleSquarePointerDown(event, square),
               click: () => {
@@ -1275,6 +1336,7 @@ export function createChessBoard(options = {}) {
       const sqBtn = meta.btn;
       const classes = ['cn-board__square', meta.isLight ? 'is-light' : 'is-dark'];
       if (state.selectedSquare === square) classes.push('is-selected');
+      if (state.checkSquare === square) classes.push('is-in-check');
       if (state.lastMove && state.lastMove.from === square) classes.push('is-last-from');
       if (state.lastMove && state.lastMove.to === square) classes.push('is-last-to');
 
@@ -1295,8 +1357,9 @@ export function createChessBoard(options = {}) {
         sqBtn.className = nextClassName;
       }
 
-      if (sqBtn.disabled !== state.disabled) {
-        sqBtn.disabled = state.disabled;
+      const nextDisabled = state.disabled && !state.allowPreselect;
+      if (sqBtn.disabled !== nextDisabled) {
+        sqBtn.disabled = nextDisabled;
       }
 
       const nextPressed = String(state.selectedSquare === square);
@@ -1451,12 +1514,21 @@ export function createChessBoard(options = {}) {
       state.boardTheme = nextProps.boardTheme;
     }
     if (nextProps.selectedSquare !== undefined) state.selectedSquare = nextProps.selectedSquare;
+    if (nextProps.checkSquare !== undefined) {
+      state.checkSquare =
+        typeof nextProps.checkSquare === 'string' && nextProps.checkSquare.length === 2
+          ? nextProps.checkSquare
+          : null;
+    }
     if (nextProps.lastMove !== undefined) state.lastMove = nextProps.lastMove;
     if (Array.isArray(nextProps.legalTargets)) state.legalTargets = nextProps.legalTargets;
     if (Array.isArray(nextProps.arrows)) state.arrows = nextProps.arrows;
     if (Array.isArray(nextProps.cctBadges)) state.cctBadges = nextProps.cctBadges;
     if (Array.isArray(nextProps.highlights)) state.highlights = nextProps.highlights;
     if (nextProps.disabled !== undefined) state.disabled = Boolean(nextProps.disabled);
+    if (nextProps.allowPreselect !== undefined) {
+      state.allowPreselect = Boolean(nextProps.allowPreselect);
+    }
     if (nextProps.allowFreeMove !== undefined) state.allowFreeMove = Boolean(nextProps.allowFreeMove);
     if (typeof nextProps.assetBasePath === 'string') state.assetBasePath = nextProps.assetBasePath;
     if (nextProps.assets && typeof nextProps.assets === 'object') state.assets = nextProps.assets;

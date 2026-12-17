@@ -62,9 +62,41 @@ function normalizeChessCom(raw) {
       }
     : null;
 
+  const rawScanProg =
+    raw.scanProgress && typeof raw.scanProgress === 'object' ? raw.scanProgress : null;
+  const scanCurrent = Math.max(
+    0,
+    Math.trunc(Number(rawScanProg?.current ?? raw.scanCurrent ?? 0) || 0)
+  );
+  const scanTotal = Math.max(
+    0,
+    Math.trunc(Number(rawScanProg?.total ?? raw.scanTotal ?? 0) || 0)
+  );
+
+  let lastScanResult = null;
+  if (typeof raw.lastScanResult === 'number' && Number.isFinite(raw.lastScanResult)) {
+    lastScanResult = { count: Math.max(0, Math.trunc(raw.lastScanResult)), games: 0 };
+  } else if (raw.lastScanResult && typeof raw.lastScanResult === 'object') {
+    const rawCount =
+      raw.lastScanResult.count ??
+      raw.lastScanResult.found ??
+      raw.lastScanResult.added ??
+      raw.lastScanResult.blundersFound ??
+      0;
+    const count = Math.max(0, Math.trunc(Number(rawCount) || 0));
+    const games = Math.max(
+      0,
+      Math.trunc(Number(raw.lastScanResult.games ?? raw.lastScanResult.gamesScanned ?? 0) || 0)
+    );
+    lastScanResult = { count, games };
+  }
+
   return {
     username,
     syncing: Boolean(raw.syncing),
+    scanningBlunders: Boolean(raw.scanningBlunders),
+    scanProgress: { current: scanCurrent, total: scanTotal },
+    lastScanResult,
     errorCode:
       typeof raw.errorCode === 'string' && raw.errorCode.trim().length > 0
         ? raw.errorCode.trim()
@@ -169,6 +201,7 @@ const DEFAULT_QUESTS = Object.freeze([
  * @param {(username: string) => void} [options.onSyncChessCom]
  * @param {() => void} [options.onUnlinkChessCom]
  * @param {(courseId: string) => void} [options.onTrainScoutLeak]
+ * @param {() => void} [options.onScanChessComBlunders]
  */
 export function createHomeHeroCard(options = {}) {
   const initialGreetingSeed =
@@ -212,6 +245,10 @@ export function createHomeHeroCard(options = {}) {
       typeof options.onUnlinkChessCom === 'function' ? options.onUnlinkChessCom : null,
     onTrainScoutLeak:
       typeof options.onTrainScoutLeak === 'function' ? options.onTrainScoutLeak : null,
+    onScanChessComBlunders:
+      typeof options.onScanChessComBlunders === 'function'
+        ? options.onScanChessComBlunders
+        : null,
   };
 
   const root = createEl('section', {
@@ -797,6 +834,78 @@ export function createHomeHeroCard(options = {}) {
       linkedChildren.push(createEl('div', { className: 'cn-home__scouting' }, scoutingChildren));
     }
 
+    if (state.onScanChessComBlunders || cc.scanningBlunders || cc.lastScanResult) {
+      const scanBlockChildren = [];
+      const prog = cc.scanProgress ?? { current: 0, total: 0 };
+      const scanBtnLabel = cc.scanningBlunders
+        ? t('chesscom.scanning_blunders', { current: prog.current, total: prog.total })
+        : t('chesscom.import_blunders_cta');
+
+      scanBlockChildren.push(
+        createEl('button', {
+          type: 'button',
+          className: `cn-home__chesscom-scan-btn${cc.scanningBlunders ? ' is-scanning' : ''}`,
+          disabled: cc.syncing || cc.scanningBlunders || !state.onScanChessComBlunders,
+          dataset: { action: 'scan-chesscom-blunders' },
+          text: scanBtnLabel,
+          on: {
+            click: () => {
+              if (!cc.syncing && !cc.scanningBlunders && state.onScanChessComBlunders) {
+                state.onScanChessComBlunders();
+              }
+            },
+          },
+        })
+      );
+
+      if (cc.scanningBlunders && prog.total > 0) {
+        const pct = Math.min(100, Math.max(4, Math.round((prog.current / prog.total) * 100)));
+        scanBlockChildren.push(
+          createEl(
+            'div',
+            {
+              className: 'cn-home__chesscom-scan-progress',
+              attrs: {
+                role: 'progressbar',
+                'aria-valuemin': '0',
+                'aria-valuemax': String(prog.total),
+                'aria-valuenow': String(prog.current),
+              },
+            },
+            [
+              createEl('span', {
+                className: 'cn-home__chesscom-scan-fill',
+                style: { width: `${pct}%` },
+              }),
+            ]
+          )
+        );
+      }
+
+      if (!cc.scanningBlunders && cc.lastScanResult) {
+        const foundCount = cc.lastScanResult.count;
+        const resultText =
+          foundCount > 0
+            ? t('chesscom.scan_found', {
+                count: foundCount,
+                found: foundCount,
+                games: cc.lastScanResult.games,
+              })
+            : t('chesscom.scan_none');
+        scanBlockChildren.push(
+          createEl('p', {
+            className: `cn-home__chesscom-scan-result ${foundCount > 0 ? 'is-found' : 'is-clean'}`,
+            attrs: { role: 'status', 'aria-live': 'polite' },
+            text: resultText,
+          })
+        );
+      }
+
+      linkedChildren.push(
+        createEl('div', { className: 'cn-home__chesscom-scanner' }, scanBlockChildren)
+      );
+    }
+
     return createEl(
       'section',
       {
@@ -952,50 +1061,62 @@ export function createHomeHeroCard(options = {}) {
 
   function buildQuickLaunchShelf() {
     const t = state.t;
+    const showOpening = !(state.lastCourse && state.lastCourse.id);
+    const cards = [];
 
-    const openingCard = createEl(
-      'button',
-      {
-        type: 'button',
-        className: 'cn-home__quick-card is-opening',
-        dataset: { quickLaunch: 'opening' },
-        on: { click: () => state.onQuickLaunch('opening') },
-      },
-      [
-        createEl('span', {
-          className: 'cn-home__quick-icon',
-          attrs: { 'aria-hidden': 'true' },
-          text: '📖',
-        }),
-        createEl('span', {
-          className: 'cn-home__quick-label',
-          text: t('home.quick_launch.resume_opening'),
-        }),
-      ]
+    if (showOpening) {
+      cards.push(
+        createEl(
+          'button',
+          {
+            type: 'button',
+            className: 'cn-home__quick-card is-opening',
+            dataset: { quickLaunch: 'opening' },
+            on: { click: () => state.onQuickLaunch('opening') },
+          },
+          [
+            createEl('span', {
+              className: 'cn-home__quick-icon',
+              attrs: { 'aria-hidden': 'true' },
+              text: '📖',
+            }),
+            createEl('span', {
+              className: 'cn-home__quick-label',
+              text: t('home.quick_launch.resume_opening'),
+            }),
+          ]
+        )
+      );
+    }
+
+    cards.push(
+      createEl(
+        'button',
+        {
+          type: 'button',
+          className: 'cn-home__quick-card is-reflex',
+          dataset: { quickLaunch: 'blunder_reflex' },
+          on: { click: () => state.onQuickLaunch('blunder_reflex') },
+        },
+        [
+          createEl('span', {
+            className: 'cn-home__quick-icon',
+            attrs: { 'aria-hidden': 'true' },
+            text: '⚡',
+          }),
+          createEl('span', {
+            className: 'cn-home__quick-label',
+            text: t('home.quick_launch.blunder_reflex'),
+          }),
+        ]
+      )
     );
 
-    const reflexCard = createEl(
-      'button',
-      {
-        type: 'button',
-        className: 'cn-home__quick-card is-reflex',
-        dataset: { quickLaunch: 'blunder_reflex' },
-        on: { click: () => state.onQuickLaunch('blunder_reflex') },
-      },
-      [
-        createEl('span', {
-          className: 'cn-home__quick-icon',
-          attrs: { 'aria-hidden': 'true' },
-          text: '⚡',
-        }),
-        createEl('span', {
-          className: 'cn-home__quick-label',
-          text: t('home.quick_launch.blunder_reflex'),
-        }),
-      ]
+    return createEl(
+      'div',
+      { className: `cn-home__quick-shelf${cards.length === 1 ? ' is-single' : ''}` },
+      cards
     );
-
-    return createEl('div', { className: 'cn-home__quick-shelf' }, [openingCard, reflexCard]);
   }
 
   function render() {
@@ -1090,6 +1211,12 @@ export function createHomeHeroCard(options = {}) {
     if (nextProps.onTrainScoutLeak !== undefined) {
       state.onTrainScoutLeak =
         typeof nextProps.onTrainScoutLeak === 'function' ? nextProps.onTrainScoutLeak : null;
+    }
+    if (nextProps.onScanChessComBlunders !== undefined) {
+      state.onScanChessComBlunders =
+        typeof nextProps.onScanChessComBlunders === 'function'
+          ? nextProps.onScanChessComBlunders
+          : null;
     }
     render();
   }

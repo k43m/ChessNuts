@@ -51,12 +51,37 @@ export const TRAIN_TRACKS = Object.freeze([
 
 export const OPENING_TIERS = Object.freeze(['under_1000', '1000_to_1400']);
 
+export const TRAIN_HUB_TABS = Object.freeze(['drills', 'courses', 'arena']);
+
+const TAB_TRACK_IDS = Object.freeze({
+  drills: Object.freeze(['blunder_radar', 'skills_lab']),
+  courses: Object.freeze(['capablanca_classics', 'tactics_calc']),
+  arena: Object.freeze(['sparring_bot']),
+});
+
+const TAB_ICONS = Object.freeze({
+  drills: '🎯',
+  courses: '👑',
+  arena: '⚔️',
+});
+
+const TRACK_BY_ID = Object.freeze(
+  TRAIN_TRACKS.reduce((acc, track) => {
+    acc[track.id] = track;
+    return acc;
+  }, {})
+);
+
 function normalizeTier(value) {
   return OPENING_TIERS.includes(value) ? value : 'under_1000';
 }
 
+function normalizeTab(value) {
+  return TRAIN_HUB_TABS.includes(value) ? value : 'drills';
+}
+
 /**
- * Create the 6-card TrainHub view component (Spec 03, Spec 05, V1.6 Capablanca, V2.0 Calculation & Sparring Bot).
+ * Create the Segmented 3-Tab TrainHub view component (Spec 03, Spec 05, V3.2 CN-068).
  *
  * @param {object} [options]
  * @param {HTMLElement} [options.container]
@@ -65,6 +90,8 @@ function normalizeTier(value) {
  * @param {(trackId: 'blunder_radar' | 'opening_survival' | 'skills_lab' | 'capablanca_classics' | 'tactics_calc' | 'sparring_bot') => void} [options.onSelectTrack]
  * @param {'under_1000' | '1000_to_1400'} [options.openingTier='under_1000']
  * @param {(tierId: 'under_1000' | '1000_to_1400') => void} [options.onOpeningTierChange]
+ * @param {'drills' | 'courses' | 'arena'} [options.activeTab='drills']
+ * @param {(tabId: 'drills' | 'courses' | 'arena') => void} [options.onTabChange]
  */
 export function createTrainHub(options = {}) {
   const state = {
@@ -74,7 +101,85 @@ export function createTrainHub(options = {}) {
     openingTier: normalizeTier(options.openingTier),
     onOpeningTierChange:
       typeof options.onOpeningTierChange === 'function' ? options.onOpeningTierChange : () => {},
+    activeTab: normalizeTab(options.activeTab ?? options.initialTab),
+    onTabChange: typeof options.onTabChange === 'function' ? options.onTabChange : () => {},
   };
+
+  function selectTab(tabId, focusAfter) {
+    const normalized = normalizeTab(tabId);
+    if (state.activeTab !== normalized) {
+      state.activeTab = normalized;
+      state.onTabChange(normalized);
+      render();
+    }
+    if (focusAfter) {
+      const next = root.querySelector(`.cn-train-hub__tab-pill[data-train-tab="${normalized}"]`);
+      if (next) next.focus();
+    }
+  }
+
+  function buildSegmentedTabs(t) {
+    const pills = TRAIN_HUB_TABS.map((tabId, index) => {
+      const active = state.activeTab === tabId;
+      return createEl(
+        'button',
+        {
+          type: 'button',
+          id: `cn-train-tab-${tabId}`,
+          className: `cn-train-hub__tab-pill${active ? ' is-active' : ''}`,
+          dataset: { trainTab: tabId },
+          attrs: {
+            role: 'tab',
+            'aria-selected': String(active),
+            'aria-controls': `cn-train-panel-${tabId}`,
+            tabindex: active ? '0' : '-1',
+          },
+          on: {
+            click: () => selectTab(tabId, false),
+            keydown: (event) => {
+              let nextIndex = -1;
+              if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                nextIndex = (index - 1 + TRAIN_HUB_TABS.length) % TRAIN_HUB_TABS.length;
+              } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                nextIndex = (index + 1) % TRAIN_HUB_TABS.length;
+              } else if (event.key === 'Home') {
+                nextIndex = 0;
+              } else if (event.key === 'End') {
+                nextIndex = TRAIN_HUB_TABS.length - 1;
+              }
+              if (nextIndex !== -1) {
+                event.preventDefault();
+                selectTab(TRAIN_HUB_TABS[nextIndex], true);
+              }
+            },
+          },
+        },
+        [
+          createEl('span', {
+            className: 'cn-train-hub__tab-icon',
+            attrs: { 'aria-hidden': 'true' },
+            text: TAB_ICONS[tabId],
+          }),
+          createEl('span', {
+            className: 'cn-train-hub__tab-label',
+            text: t(`train_hub.tabs.${tabId}`),
+          }),
+        ]
+      );
+    });
+
+    return createEl(
+      'div',
+      {
+        className: 'cn-train-hub__tabs',
+        attrs: {
+          role: 'tablist',
+          'aria-label': t('train_hub.title'),
+        },
+      },
+      pills
+    );
+  }
 
   function selectTier(tierId, focusAfter) {
     if (state.openingTier !== tierId) {
@@ -142,7 +247,10 @@ export function createTrainHub(options = {}) {
       createEl('p', { className: 'cn-train-hub__subtitle', text: t('train_hub.subtitle') }),
     ]);
 
-    const cards = TRAIN_TRACKS.map((track) => {
+    const visibleTrackIds = TAB_TRACK_IDS[state.activeTab] ?? TAB_TRACK_IDS.drills;
+    const visibleTracks = visibleTrackIds.map((id) => TRACK_BY_ID[id]).filter(Boolean);
+
+    const cards = visibleTracks.map((track) => {
       const rawCount = state.counts[track.id];
       const hasCount = typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount > 0;
 
@@ -197,7 +305,19 @@ export function createTrainHub(options = {}) {
 
     const shell = createEl('div', { className: 'cn-train-hub__shell' }, [
       header,
-      createEl('div', { className: 'cn-train-hub__grid' }, cards),
+      buildSegmentedTabs(t),
+      createEl(
+        'div',
+        {
+          id: `cn-train-panel-${state.activeTab}`,
+          className: 'cn-train-hub__grid',
+          attrs: {
+            role: 'tabpanel',
+            'aria-labelledby': `cn-train-tab-${state.activeTab}`,
+          },
+        },
+        cards
+      ),
     ]);
 
     root.appendChild(shell);
@@ -216,6 +336,12 @@ export function createTrainHub(options = {}) {
     }
     if (typeof nextProps.onOpeningTierChange === 'function') {
       state.onOpeningTierChange = nextProps.onOpeningTierChange;
+    }
+    if (nextProps.activeTab !== undefined) {
+      state.activeTab = normalizeTab(nextProps.activeTab);
+    }
+    if (typeof nextProps.onTabChange === 'function') {
+      state.onTabChange = nextProps.onTabChange;
     }
     render();
   }
