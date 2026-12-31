@@ -13,7 +13,7 @@
  */
 
 const CACHE_PREFIX = 'chessnuts-pwa-';
-const CACHE_NAME = 'chessnuts-pwa-v14';
+const CACHE_NAME = 'chessnuts-pwa-v16';
 
 const PRECACHE_URLS = [
   // App shell
@@ -37,6 +37,7 @@ const PRECACHE_URLS = [
   './chess/blunderScanner.js',
   './chess/blunderWorker.js',
   './integrations/chessComApi.js',
+  './integrations/careerAnalyzer.js',
   './drills/cctEngine.js',
   './drills/dailySession.js',
   './drills/mistakeQueue.js',
@@ -47,11 +48,13 @@ const PRECACHE_URLS = [
   './data/openingLibrary.js',
   './data/capablancaStudies.js',
   './data/tacticsPack.js',
+  './data/middlegamePack.js',
 
   // Components (JS)
   './components/index.js',
   './components/domUtils.js',
   './components/BottomTabBar.js',
+  './components/CareerAnalyzerView.js',
   './components/CctRadarBar.js',
   './components/ChessBoard.js',
   './components/HomeHeroCard.js',
@@ -71,6 +74,7 @@ const PRECACHE_URLS = [
   './components/components.css',
   './components/AppShell.css',
   './components/BottomTabBar.css',
+  './components/CareerAnalyzerView.css',
   './components/CctRadarBar.css',
   './components/ChessBoard.css',
   './components/HomeHeroCard.css',

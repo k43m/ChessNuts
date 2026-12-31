@@ -47,6 +47,20 @@ export const TRAIN_TRACKS = Object.freeze([
     titleKey: 'train_hub.sparring_bot.title',
     descKey: 'train_hub.sparring_bot.desc',
   }),
+  Object.freeze({
+    id: 'middlegame_lab',
+    icon: '🧠',
+    accent: 'teal',
+    titleKey: 'train_hub.middlegame_lab.title',
+    descKey: 'train_hub.middlegame_lab.desc',
+  }),
+  Object.freeze({
+    id: 'career_analyzer',
+    icon: '📊',
+    accent: 'gold',
+    titleKey: 'train_hub.career_analyzer.title',
+    descKey: 'train_hub.career_analyzer.desc',
+  }),
 ]);
 
 export const OPENING_TIERS = Object.freeze(['under_1000', '1000_to_1400']);
@@ -55,8 +69,8 @@ export const TRAIN_HUB_TABS = Object.freeze(['drills', 'courses', 'arena']);
 
 const TAB_TRACK_IDS = Object.freeze({
   drills: Object.freeze(['blunder_radar', 'skills_lab']),
-  courses: Object.freeze(['capablanca_classics', 'tactics_calc']),
-  arena: Object.freeze(['sparring_bot']),
+  courses: Object.freeze(['capablanca_classics', 'tactics_calc', 'middlegame_lab']),
+  arena: Object.freeze(['sparring_bot', 'career_analyzer']),
 });
 
 const TAB_ICONS = Object.freeze({
@@ -87,7 +101,7 @@ function normalizeTab(value) {
  * @param {HTMLElement} [options.container]
  * @param {(key: string, params?: Record<string, string | number>) => string} [options.t]
  * @param {Record<string, number>} [options.counts={}]
- * @param {(trackId: 'blunder_radar' | 'opening_survival' | 'skills_lab' | 'capablanca_classics' | 'tactics_calc' | 'sparring_bot') => void} [options.onSelectTrack]
+ * @param {(trackId: 'blunder_radar' | 'opening_survival' | 'skills_lab' | 'capablanca_classics' | 'tactics_calc' | 'sparring_bot' | 'middlegame_lab' | 'career_analyzer') => void} [options.onSelectTrack]
  * @param {'under_1000' | '1000_to_1400'} [options.openingTier='under_1000']
  * @param {(tierId: 'under_1000' | '1000_to_1400') => void} [options.onOpeningTierChange]
  * @param {'drills' | 'courses' | 'arena'} [options.activeTab='drills']

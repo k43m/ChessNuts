@@ -202,6 +202,7 @@ const DEFAULT_QUESTS = Object.freeze([
  * @param {() => void} [options.onUnlinkChessCom]
  * @param {(courseId: string) => void} [options.onTrainScoutLeak]
  * @param {() => void} [options.onScanChessComBlunders]
+ * @param {() => void} [options.onOpenCareerAnalyzer]
  */
 export function createHomeHeroCard(options = {}) {
   const initialGreetingSeed =
@@ -249,6 +250,8 @@ export function createHomeHeroCard(options = {}) {
       typeof options.onScanChessComBlunders === 'function'
         ? options.onScanChessComBlunders
         : null,
+    onOpenCareerAnalyzer:
+      typeof options.onOpenCareerAnalyzer === 'function' ? options.onOpenCareerAnalyzer : null,
   };
 
   const root = createEl('section', {
@@ -528,8 +531,43 @@ export function createHomeHeroCard(options = {}) {
     );
   }
 
+  function buildCareerAnalyzerBtn(t) {
+    if (!state.onOpenCareerAnalyzer) return null;
+    const label = t('chesscom.open_full_analyzer');
+    const hasIcon = typeof label === 'string' && label.includes('📊');
+    const children = [];
+    if (!hasIcon) {
+      children.push(
+        createEl('span', {
+          className: 'cn-home__chesscom-analyzer-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '📊',
+        })
+      );
+    }
+    children.push(createEl('span', { className: 'cn-home__chesscom-analyzer-label', text: label }));
+    children.push(
+      createEl('span', {
+        className: 'cn-home__chesscom-analyzer-arrow',
+        attrs: { 'aria-hidden': 'true' },
+        text: '→',
+      })
+    );
+
+    return createEl(
+      'button',
+      {
+        type: 'button',
+        className: 'cn-home__chesscom-analyzer-btn',
+        dataset: { action: 'open-career-analyzer' },
+        on: { click: () => state.onOpenCareerAnalyzer() },
+      },
+      children
+    );
+  }
+
   function buildChessComCard() {
-    if (!state.chessCom && !state.onSyncChessCom) return null;
+    if (!state.chessCom && !state.onSyncChessCom && !state.onOpenCareerAnalyzer) return null;
     const t = state.t;
     const cc = state.chessCom ?? {
       username: null,
@@ -631,6 +669,11 @@ export function createHomeHeroCard(options = {}) {
             text: errorText,
           })
         );
+      }
+
+      const analyzerBtnUnlinked = buildCareerAnalyzerBtn(t);
+      if (analyzerBtnUnlinked) {
+        children.push(analyzerBtnUnlinked);
       }
 
       return createEl(
@@ -904,6 +947,11 @@ export function createHomeHeroCard(options = {}) {
       linkedChildren.push(
         createEl('div', { className: 'cn-home__chesscom-scanner' }, scanBlockChildren)
       );
+    }
+
+    const analyzerBtnLinked = buildCareerAnalyzerBtn(t);
+    if (analyzerBtnLinked) {
+      linkedChildren.push(analyzerBtnLinked);
     }
 
     return createEl(
@@ -1216,6 +1264,12 @@ export function createHomeHeroCard(options = {}) {
       state.onScanChessComBlunders =
         typeof nextProps.onScanChessComBlunders === 'function'
           ? nextProps.onScanChessComBlunders
+          : null;
+    }
+    if (nextProps.onOpenCareerAnalyzer !== undefined) {
+      state.onOpenCareerAnalyzer =
+        typeof nextProps.onOpenCareerAnalyzer === 'function'
+          ? nextProps.onOpenCareerAnalyzer
           : null;
     }
     render();

@@ -302,6 +302,14 @@
       "title": "Bot d'Entraînement (<1400)",
       "desc": "Jouez de vraies parties contre des bots 750–1350 Elo avec Radar à Gaffes"
     },
+    "middlegame_lab": {
+      "title": "Lab Stratégie Milieu de Jeu",
+      "desc": "Plans en 5 secondes, sécurité du Roi & transitions Londres/Caro-Kann"
+    },
+    "career_analyzer": {
+      "title": "Analyseur Complet Chess.com",
+      "desc": "Compilez TOUTES vos parties Chess.com : chrono, roque & conseils milieu de jeu"
+    },
     "opening_tier": {
       "label": "Parcours ouvertures",
       "under_1000": "<1000 Anti-Chaos",
@@ -868,6 +876,48 @@
       "hint": "Glisse ta Tour d8 tout droit en a8 — juste derrière ton pion passé a4 pour le propulser à chaque pas !",
       "explain_best": "D'ÉCOLE ! Ta8 place ta Tour derrière ton pion passé — chaque avance vers a1 rend ta Tour plus forte tandis que celle des Blancs reste passive !",
       "explain_blunder": "Souviens-toi de la règle d'or de Tarrasch : place d'abord ta Tour DERRIÈRE le pion passé avec Ta8 !"
+    },
+    "mid_london_ne5_plan": {
+      "title": "Pilote auto Londres : plante Ce5 !",
+      "prompt": "10e coup dans le Londres — NE FIGE PAS au chrono ! Ton dispositif est prêt, envoie ton Cavalier sur l'avant-poste n° 1 du Londres dès maintenant !",
+      "hint": "Fais bondir ton Cavalier f3 droit en e5 ! Les Noirs ne peuvent même pas prendre par Cxe5 car dxe5 fourchette leur Fou d6 et leur Cavalier f6 !",
+      "explain_best": "PLAN INSTANTANÉ ! Ce5 s'empare d'un avant-poste central monstrueux en 2 secondes chrono, réveille ton attaque à l'aile roi et prépare f4 !",
+      "explain_blunder": "Ne brûle jamais 30 secondes à hésiter dans le Londres ! Une fois développé, fonce droit sur l'avant-poste e5 avec Ce5 !"
+    },
+    "mid_castle_before_attack": {
+      "title": "Roque d'abord, attaque ensuite !",
+      "prompt": "Les Noirs ont déjà roqué et aligné leur Tour sur la colonne e droit sur ton Roi ! Suis la règle Blitz n° 1 et mets ton Roi à l'abri AVANT d'attaquer !",
+      "hint": "Roque côté roi tout de suite (O-O) ! Glisse ton Roi e1 en g1 pour quitter la colonne e et relier tes Tours !",
+      "explain_best": "SÉCURITÉ DU ROI D'ÉCOLE ! Roquer avant le 10e coup t'évite les embuscades sur la colonne e et fait entrer ta Tour h1 dans la bataille !",
+      "explain_blunder": "Laisser ton Roi en e1 face à la Tour e8 noire est ultra dangereux ! Mets ton Roi au chaud avec O-O avant toute fantaisie !"
+    },
+    "mid_connect_rooks_open_file": {
+      "title": "Règle de la pire pièce : prends la colonne d !",
+      "prompt": "Pas de tactique immédiate ? Utilise le raccourci Blitz en 3 secondes : trouve ta pièce la plus paresseuse et glisse-la sur la colonne centrale grande ouverte !",
+      "hint": "Regarde ta Tour a1 qui somnole ! Envoie-la en d1 (Tad1!) pour prendre la colonne d ouverte et relier tes deux Tours !",
+      "explain_best": "ZÉRO HÉSITATION ! Tad1 réveille ta moins bonne pièce en un clic et prend le contrôle de l'autoroute centrale en d !",
+      "explain_blunder": "Quand tu ne sais pas quoi jouer en Blitz, réveille ta pire pièce ! Ta Tour a1 dort — glisse-la sur la colonne d ouverte avec Tad1 !"
+    },
+    "mid_carokann_c5_break": {
+      "title": "Contre-attaque Caro-Kann : ...c5 !",
+      "prompt": "Tu as roqué tranquillement dans la Caro-Kann, et les Blancs ont bâti un gros mur c3–d4–e5. Ne reste pas passif — déclenche la rupture n° 1 de la Caro-Kann !",
+      "hint": "Pousse ton pion c6 en c5 (...c5!) pour frapper droit dans la base de la chaîne blanche en d4 !",
+      "explain_best": "BOUM ! ...c5! est le cœur battant de tout milieu de jeu Caro-Kann — tu attaques d4, ouvres la colonne c pour ta Tour et ne restes jamais à l'étroit !",
+      "explain_blunder": "Ne reste jamais immobile face à la chaîne de pions blanche ! Frappe d4 immédiatement avec la poussée signature ...c5 !"
+    },
+    "mid_carokann_trade_bad_bishop": {
+      "title": "Échange ton mauvais Fou !",
+      "prompt": "Les Blancs ont aligné une batterie effrayante Dc2 + Fd3 visant ton Roi, pendant que ton Fou d7 reste coincé derrière tes pions. Neutralise leur attaque en UN coup malin !",
+      "hint": "Glisse ton Fou d7 coincé en b5 (...Fb5!) — protégé par ton pion a6, il force l'échange du dangereux Fou d3 blanc !",
+      "explain_best": "STRATÉGIE DE GRAND MAÎTRE ! ...Fb5! troque ta pire pièce contre le Fou attaquant n° 1 des Blancs ET ouvre la colonne a pour ta Tour après Fxb5 axb5 !",
+      "explain_blunder": "Ne laisse pas les Blancs monter une attaque à l'aile roi pendant que ton Fou d7 moisit ! Joue ...Fb5! pour échanger proprement leur Fou d3 !"
+    },
+    "mid_spot_queen_mate_blitz": {
+      "title": "Instinct tueur Blitz : les Échecs d'abord !",
+      "prompt": "Plus que 10 secondes au chrono ! Les pions c5 et b7 noirs ont l'air gratuits, MAIS stoppe et scanne tes ÉCHECS d'abord — le Cavalier noir vient d'abandonner son Roi !",
+      "hint": "Ignore les pions en prise ! Ton Fou d3 et ta Dame e4 forment une batterie mortelle — fracasse h7 avec Dxh7# pour un MAT INSTANTANÉ !",
+      "explain_best": "ÉCHEC ET MAT SUR-LE-CHAMP ! Dxh7# clôt la partie sur place — voilà pourquoi l'E.P.M. (Échecs AVANT Prises) fait gagner des centaines d'Elo en Blitz !",
+      "explain_blunder": "Alerte vision tunnel ! Ne croque jamais un pion au hasard quand tu as mat en 1 — ton Fou d3 protège h7, donc Dxh7# gagne tout de suite !"
     }
   },
   "openings": {
@@ -3404,6 +3454,303 @@
     "blunder_prompt": "Dans votre partie contre {opponent}, vous avez joué {playedSan} — trouvez le bon coup à la place !",
     "blunder_hint": "Scannez Échecs, Captures et Menaces — regardez de près {bestSan} !",
     "blunder_explain_best": "Revanche réussie ! {bestSan} évite la gaffe {playedSan} !",
-    "blunder_explain_blunder": "Attention ! Dans la partie, {playedSan} perdait du matériel — essayez {bestSan}."
+    "blunder_explain_blunder": "Attention ! Dans la partie, {playedSan} perdait du matériel — essayez {bestSan}.",
+    "open_full_analyzer": "📊 Analyseur Complet"
+  },
+  "analyzer": {
+    "title": "Analyseur Complet de Carrière",
+    "subtitle": "Compilez toutes vos parties Chess.com : chrono, hygiène du roque et conseils personnalisés de milieu de jeu.",
+    "back": "Retour",
+    "username_label": "Pseudo Chess.com",
+    "analyze_cta": "Analyser tout l'historique",
+    "analyzing_progress": "Chargement de l'archive {current} sur {total}…",
+    "filters": {
+      "all": "Toutes",
+      "blitz": "Blitz",
+      "rapid": "Rapide"
+    },
+    "summary_games": "{count} parties · {winRate} % de victoires",
+    "summary_record": "{wins}V · {draws}N · {losses}D",
+    "summary_sides": "Blancs {whitePct} % · Noirs {blackPct} %",
+    "section_advice": "Diagnostic de Maître Noisette",
+    "section_clock": "Temps brûlé par phase",
+    "clock_opening": "Ouverture (Coups 1–10)",
+    "clock_early_mid": "Début milieu de jeu (11–20)",
+    "clock_late_mid": "Fin milieu de jeu (21–30)",
+    "clock_low_time": "{pct} % de défaites sous 30 s ({timeouts} au temps)",
+    "section_phases": "Où surviennent vos défaites",
+    "phase_opening": "Ouverture (1–10)",
+    "phase_early_mid": "Début milieu (11–20)",
+    "phase_late_mid": "Fin milieu (21–32)",
+    "phase_endgame": "Finale (33+)",
+    "section_castling": "Roque & Sécurité du Roi",
+    "castling_stats": "Roqué dans {rate} % des parties · Coup moyen {avgMove}",
+    "castling_winrate": "Victoires : {castledPct} % roqué vs {notCastledPct} % sans roque",
+    "section_openings": "Meilleures ouvertures par couleur",
+    "white_label": "Avec les Blancs",
+    "black_label": "Avec les Noirs",
+    "section_routine": "Routine Blitz hebdo en 3 étapes",
+    "routine_step_1": "Lun / Mer / Ven (6 min) — Lab Milieu de Jeu : répétez la check-list 5s au 10e coup (roqué ? pire pièce ? rupture ?) pour stopper la panne au chrono.",
+    "routine_step_2": "Avant chaque session (3 min) — Échauffement 90s + Radar à Gaffes : imposez un scan E.P.M. d'1 seconde (Échecs, Prises, Menaces) avant de jouer.",
+    "routine_step_3": "Mar / Jeu / Dim (5 min) — Classiques de Capablanca + 1 partie Bot : échangez les Dames quand vous menez, activez vos Tours et avancez le Roi.",
+    "empty_prompt": "Entrez votre pseudo Chess.com ci-dessus pour compiler tout votre historique de parties et débloquer le plan sur mesure de Maître Noisette !",
+    "no_games_filter": "Aucune partie trouvée pour ce filtre de cadence — passez sur Toutes pour voir tout votre historique !",
+    "scope": {
+      "full": "Tout l'historique",
+      "last20": "20 dernières parties"
+    },
+    "priority_badge": "Priorité n°{rank}",
+    "strength_badge": "Point fort",
+    "off_app_label": "Réflexe hors appli",
+    "categories": {
+      "strategy": "Stratégie",
+      "psychology": "Mental",
+      "clock": "Chrono",
+      "king_safety": "Sécurité du Roi",
+      "tactics": "Tactique",
+      "opening": "Ouverture",
+      "endgame": "Finale",
+      "color": "Par couleur"
+    },
+    "progression": {
+      "section_title": "20 dernières parties vs ta moyenne",
+      "subtitle": "Tes {recentCount} dernières parties comparées aux {baselineCount} précédentes",
+      "insufficient_baseline": "Joue encore {needed} parties dans cette cadence pour débloquer la tendance des 20 dernières parties !",
+      "verdict": {
+        "improving_title": "En hausse ! Ton entraînement porte ses noisettes !",
+        "improving_body": "Tu as progressé sur {improvedCount} réflexes clés lors de tes {recentCount} dernières parties — continue d'empiler les bons coups !",
+        "steady_title": "Cap stable — attaque la Priorité n°1 pour franchir un palier",
+        "steady_body": "Tes {recentCount} dernières parties suivent ta moyenne habituelle. Mise toute la semaine sur la Priorité n°1 ci-dessous pour déclencher ton prochain bond d'Elo !",
+        "warning_title": "Petit coup de mou repéré — l'heure d'un reset éclair",
+        "warning_body": "{regressedCount} réflexes clés ont glissé sur tes {recentCount} dernières parties. Ralentis, corrige la Priorité n°1 d'abord et rebondis aussitôt !"
+      },
+      "kpi": {
+        "elo_delta": "Tendance Elo",
+        "win_rate": "Taux de victoires",
+        "clock_mid": "Chrono coups 11–20",
+        "castle_rate": "Taux de roque",
+        "low_time_loss": "Défaites en zeitnot",
+        "white_win": "Victoires Blancs",
+        "black_win": "Victoires Noirs"
+      },
+      "color_dip_alert": "Alerte couleur : {side} a reculé de {delta} % récemment (pendant que {otherSide} a évolué de {otherDelta} %). Offre une petite révision rapide à ton jeu côté {side} !",
+      "status_improved": "Hausse",
+      "status_regressed": "Baisse",
+      "status_steady": "Stable"
+    },
+    "advice": {
+      "middlegame_clock_freeze": {
+        "title": "Panne au chrono en milieu de jeu (Coups 11–20)",
+        "body": "Tu dépenses en moyenne {midSec} s sur les coups 11–20 (contre {openSec} s dans l'ouverture). L'ouverture se termine, le plan s'évapore et la pendule fond ! Mémorise 3 plans automatiques en 5 secondes pour ne plus jamais figer au 12e coup.",
+        "action": "Travailler les plans milieu de jeu",
+        "off_app": "Réflexe hors appli : Au 10e coup de chaque partie, lance la check-list en 10 secondes — (1) Suis-je roqué ? (2) Quelle est ma pire pièce ? (3) Où est ma rupture de pion ? — puis joue sans attendre."
+      },
+      "late_or_missed_castling": {
+        "title": "Fuite sécurité du Roi : roque plus vite !",
+        "body": "Tu ne roques que dans {castleRate} % des parties (coup moyen {avgCastleMove}). Laisser ton Roi au centre passé le 9e coup attire les tactiques faciles et brûle ton chrono en défense ! Fais de « Roquer avant le 9e coup » un réflexe automatique.",
+        "action": "Corriger sécurité du Roi & plans",
+        "off_app": "Réflexe hors appli : Joue 5 parties Rapides (10+0) avec un seul défi strict — roquer avant le 9e coup à chaque partie, sauf si tu gagnes une Dame gratuite."
+      },
+      "time_trouble_flagging": {
+        "title": "Zeitnot & défaites au temps en Blitz",
+        "body": "{lowTimePct} % de tes défaites surviennent sous 30 secondes (dont {timeoutPct} % au temps). Arrête de chercher le coup « parfait » en Blitz 5 minutes — entraîne des scans Radar à Gaffes en 5 secondes pour jouer vite et solide !",
+        "action": "Lancer Réflexe Anti-Gaffe 5s",
+        "off_app": "Réflexe hors appli : Passe en cadence avec incrément (5+3 ou 10+5) sur Chess.com pendant 7 jours pour forger des réflexes propres et rapides — puis reviens en 5+0 avec 30 secondes de marge."
+      },
+      "endgame_scramble_collapse": {
+        "title": "Fuites en finale après le 32e coup",
+        "body": "{endgameLossPct} % de tes défaites arrivent après le 32e coup. Quand les Dames disparaissent et que le chrono file, les règles simples battent le calcul profond : échange quand tu mènes, active ton Roi et place tes Tours derrière les pions passés !",
+        "action": "Maîtriser les finales Capablanca",
+        "off_app": "Réflexe hors appli : Passe 2 minutes à répéter les mats R+T vs R et R+D vs R sur Lichess ou Chess.com Pratique jusqu'à mater en moins de 15 secondes sans aucun pat."
+      },
+      "white_opening_conversion": {
+        "title": "Transition blanche bloquée ({openingName})",
+        "body": "Tu obtiens des positions jouables dans {openingName} ({games} parties), mais tes {winPct} % de victoires montrent que tu cales juste après le développement. Travaille le plan exact des coups 10–15 pour transformer ton avantage blanc en vraies victoires !",
+        "action": "Travailler les plans {openingName}",
+        "off_app": "Réflexe hors appli : Après tes 3 prochaines parties avec les Blancs, arrête-toi au 12e coup dans le bilan de partie et repère UN meilleur coup d'activation de pièce manqué avant de pousser des pions."
+      },
+      "strong_opening_foundation": {
+        "title": "Fondations d'ouverture en béton !",
+        "body": "Seulement {openingLossPct} % de tes défaites arrivent entre les coups 1 et 10 — tu NE perds PAS dans l'ouverture ! Arrête de perdre du temps sur de nouveaux pièges au 4e coup et mets 80 % de ton énergie sur des plans rapides de milieu de jeu et les tactiques E.P.M.",
+        "action": "Miser 80 % sur le milieu de jeu",
+        "off_app": "Réflexe hors appli : Zéro minute de théorie d'ouverture cette semaine ! Consacre 100 % de ton temps d'étude aux tactiques de milieu de jeu et aux parties Rapides 10+0."
+      },
+      "tilt_requeue_spiral": {
+        "title": "Alerte Tilt : la spirale de la revanche",
+        "body": "{tiltLossPct} % de tes défaites arrivent moins de 15 minutes après une autre défaite (plus longue série noire : {maxLossStreak} d'affilée). Jouer énervé, c'est offrir tes noisettes Elo à des inconnus ! Casse la boucle avec un reset éclair avant de relancer.",
+        "action": "Reset calme 90s (Radar à Gaffes)",
+        "off_app": "Réflexe hors appli — Règle des 2 défaites : Après 2 défaites de suite, coupe le Blitz classé pendant 15 minutes. Relis 1 seule partie ou bois un verre d'eau au lieu de relancer par rage !"
+      },
+      "checkmate_blindness": {
+        "title": "Angle mort du radar à mat",
+        "body": "Tu te fais mater directement dans {checkmatedPct} % de tes défaites ! Presque un tiers de tes revers finissent dans des réseaux de mat visibles en une seconde dès que ton cerveau scanne les échecs en premier.",
+        "action": "Travailler les Mats en 2 & réseaux",
+        "off_app": "Réflexe hors appli : Fais 3 minutes par jour de Puzzle Rush Survie (ou Mat en 1/2 sur Lichess) et demande-toi « Quel échec menace mon adversaire ? » pendant 1 seconde avant chaque coup."
+      },
+      "early_opening_blunders": {
+        "title": "K.-O. dès l'ouverture (Coups 1–10)",
+        "body": "{openingLossPct} % de tes défaites tombent avant le 11e coup ! Donner des pièces ou tomber dans des pièges précoces t'empêche même d'atteindre le milieu de jeu. Verrouille 2 schémas de survie en béton dès maintenant.",
+        "action": "Ouvrir la Bibliothèque d'ouvertures",
+        "off_app": "Réflexe hors appli — 3 règles d'or d'ouverture : Prends le centre, sors les Cavaliers avant les Fous et roque avant le 8e coup — NE joue JAMAIS deux fois la même pièce avant d'avoir roqué !"
+      },
+      "color_imbalance_black": {
+        "title": "Fuite Elo avec les Noirs ({blackWinPct} % victoires)",
+        "body": "Tu scores {whiteWinPct} % avec les Blancs mais tu chutes à {blackWinPct} % sur {blackGames} parties avec les Noirs ! Attendre passivement laisse les Blancs attaquer gratis — choisis UN plan de contre-attaque actif avec les Noirs et tiens-toi-y.",
+        "action": "Affûter mon contre-jeu Noir",
+        "off_app": "Réflexe hors appli : Joue 5 parties d'affilée en amical ou Rapide uniquement avec les Noirs, en visant des ruptures actives (...c5! ou ...e5!) plutôt que d'attendre passivement."
+      },
+      "early_resign_abandon": {
+        "title": "Abandon trop rapide : des arnaques laissées en route",
+        "body": "Tu as abandonné tôt (coup ≤20) dans {earlyResignPct} % de tes défaites (dont {abandonedLosses} parties quittées). Sous 1200 Elo, l'adversaire rend la Dame tout le temps — fais-le bosser pour la victoire !",
+        "action": "S'entraîner à résister face au Bot",
+        "off_app": "Réflexe hors appli — « Jamais d'abandon sous 1200 » : Oblige ton adversaire à vraiment te mater (ou jusqu'à Roi nu contre Dame). Tu vas retourner 10 à 15 % de tes Blitz « perdus » !"
+      }
+    }
+  },
+  "middlegame_pack": {
+    "course": {
+      "title": "Lab Stratégie Milieu de Jeu Blitz",
+      "tagline": "Ne fige plus jamais au 12e coup — 4 plans automatiques de milieu de jeu en 5 coups !",
+      "chapter_1": "Chapitre 1 : Plans de Londres & milieu de jeu blanc",
+      "chapter_2": "Chapitre 2 : Plans Caro-Kann & milieu de jeu noir"
+    },
+    "studies": {
+      "london_plan": {
+        "name": "Le plan d'attaque Londres en 5 coups",
+        "summary": "Zéro panne au chrono au 12e coup ! Exécute le pilote automatique du Londres : plante Ce5, bétonné par f4, garde ton Fou braqué sur h7 et lance l'ascenseur de Tour Tf3 !",
+        "step1": {
+          "prompt": "Étape 1 du plan Londres ! Ton développement est terminé — propulse ton Cavalier sur l'avant-poste central surpuissant dès maintenant !",
+          "hint": "Joue Ce5 ! Tu prends le centre, menaces l'aile roi, et les Noirs ne peuvent pas jouer Cxe5 car dxe5 fourchette d6 et f6 !",
+          "best": "BOUM ! Ce5! est le coup n° 1 du milieu de jeu Londres — joue-le en 2 secondes chrono à chaque fois !",
+          "blunder": "Ne cale pas au 10e coup ! Saute droit sur l'avant-poste de rêve du Londres avec Ce5 !"
+        },
+        "step2": {
+          "prompt": "Étape 2 : les Noirs lorgnent ton Cavalier e5 ! Scelle-le dans le béton ET ouvre la colonne f pour ta Tour en une seule poussée nette !",
+          "hint": "Pousse f4 ! Ton Cavalier e5 devient un monstre indéboulonnable et ta Tour f1 se réveille !",
+          "best": "DE L'OR MASSIF ! f4 verrouille ton Cavalier e5 et déclenche l'avalanche du Londres sur l'aile roi !",
+          "blunder": "Ne recule jamais ton Cavalier e5 quand tu peux le survolter ! Soutiens-le avec f4 !"
+        },
+        "step3": {
+          "prompt": "Étape 3 : les Noirs ont poussé c4 pour chasser ton Fou de cases blanches. Recule-le sur la case exacte qui garde le laser verrouillé sur le Roi noir en h7 !",
+          "hint": "Range ton Fou en c2 (Fc2!) — il reste pile sur la diagonale mortelle b1–h7 !",
+          "best": "PROPRE ! Fc2 esquive le pion tout en gardant ton sniper braqué droit sur h7 !",
+          "blunder": "Sauve ton Fou sans abandonner l'attaque ! Recule en c2 pour continuer à viser h7 !"
+        },
+        "step4": {
+          "prompt": "Étape 4 : le Cavalier f6 noir est l'UNIQUE défenseur de h7. Sors ton Fou de cases noires pour lui mettre la pression immédiatement !",
+          "hint": "Joue Fh4 ! Il attaque le défenseur f6 et dégage la colonne g et la 3e rangée pour tes pièces lourdes !",
+          "best": "IMPLACABLE ! Fh4 met le défenseur f6 sous pression et prépare un raid dévastateur à l'aile roi !",
+          "blunder": "Cible le défenseur du Roi noir ! Glisse ton Fou g3 en h4 pour presser f6 !"
+        },
+        "step5": {
+          "prompt": "Étape 5 — L'ascenseur de Tour signature du Londres ! Ta colonne f est ouverte — monte ta Tour sur la 3e rangée pour basculer droit en h3 au coup suivant !",
+          "hint": "Monte ta Tour f1 en f3 (Tf3!) — au coup suivant Th3 transforme ton attaque en K.-O. Blitz !",
+          "best": "LEÇON DE MAÎTRE LONDRES ! Ce5 → f4 → Fc2 → Fh4 → Tf3 ! Cinq coups automatiques, zéro panne au chrono, attaque imparable !",
+          "blunder": "Profite de la colonne f que tu viens d'ouvrir ! Monte ta Tour en f3 (Tf3!) pour basculer à l'assaut sur h3 !"
+        }
+      },
+      "center_break": {
+        "name": "Roquer, relier & doubler les Tours",
+        "summary": "Transforme n'importe quel milieu de jeu à centre ouvert en pilote auto Blitz : roque vite, prends la colonne e ouverte, relie tes Tours et double-les pour dominer l'échiquier !",
+        "step1": {
+          "prompt": "Étape 1 : la colonne e est grande ouverte et les Noirs ont déjà roqué ! Sécurise ton Roi immédiatement avant toute autre chose !",
+          "hint": "Roque côté roi (O-O!) — sors ton Roi de la colonne e ouverte et réveille ta Tour h1 !",
+          "best": "SÉCURITÉ EXPRESS ! O-O abrite ton Roi derrière trois pions intacts et prépare Te1 !",
+          "blunder": "Ne laisse jamais ton Roi posé sur une colonne centrale ouverte ! Roque tout de suite avec O-O !"
+        },
+        "step2": {
+          "prompt": "Étape 2 : les Tours adorent les colonnes ouvertes ! Empare-toi de la colonne e ouverte et mets aussitôt la pression sur le Fou e7 noir !",
+          "hint": "Glisse ta Tour f1 en e1 (Te1!) pour posséder l'unique autoroute centrale ouverte !",
+          "best": "D'ÉCOLE ! Te1 s'empare de la colonne e ouverte en une seconde — les pièces noires sentent déjà l'étau !",
+          "blunder": "Repère la colonne e grande ouverte ! Pose ta Tour dessus tout de suite avec Te1 !"
+        },
+        "step3": {
+          "prompt": "Étape 3 : relie tes Tours ! Sors doucement ta Dame de la dernière rangée pour que ta Tour a1 puisse rejoindre la fête au centre !",
+          "hint": "Joue Dd2 ! Tu relies proprement tes deux Tours, soutiens ton Fou g5 et évites toute fourchette ...Fg4 !",
+          "best": "FLUIDE ! Dd2 relie tes Tours proprement sans tomber dans le moindre piège !",
+          "blunder": "Ta Tour a1 est encore coincée dans son coin ! Avance ta Dame en d2 (Dd2!) pour relier tes Tours !"
+        },
+        "step4": {
+          "prompt": "Étape 4 : une Tour sur une colonne ouverte c'est bien — DEUX Tours, c'est imparable ! Monte ta Tour e1 d'une case pour libérer e1 pour sa jumelle !",
+          "hint": "Joue Te2 ! Tu fais de la place en e1 pour que ta Tour a1 glisse juste derrière au prochain coup !",
+          "best": "PLAN DE PRO ! Te2 met en place la célèbre batterie de Tours doublées sur la colonne e ouverte !",
+          "blunder": "Pense en batteries ! Monte ta Tour en e2 (Te2!) pour empiler tes deux Tours sur la colonne e !"
+        },
+        "step5": {
+          "prompt": "Étape 5 : complète la batterie ! Amène ta dernière pièce endormie sur la colonne e ouverte et prends le contrôle total du centre !",
+          "hint": "Glisse ta Tour a1 tout droit en e1 (Tae1!) pour doubler les Tours sur la colonne ouverte !",
+          "best": "DOMINATION TOTALE ! O-O → Te1 → Dd2 → Te2 → Tae1 ! Toutes tes pièces jouent et tu n'as même pas brûlé 5 secondes !",
+          "blunder": "Termine ta batterie de Tours doublées ! Fais entrer ta dernière Tour avec Tae1 !"
+        }
+      },
+      "carokann_plan": {
+        "name": "La contre-attaque Caro-Kann en 5 coups",
+        "summary": "Fini les milieux de jeu Caro-Kann passifs ! Lance ...c5 pour fissurer la chaîne blanche en d4, élimine le défenseur de d4, ouvre la colonne c et envahis par ...Tc8 !",
+        "step1": {
+          "prompt": "Étape 1 du plan Caro-Kann ! Tu es roqué et solide — attaque tout de suite la base de la chaîne blanche d4–e5 !",
+          "hint": "Pousse ...c5 ! Tout bon joueur de Caro-Kann joue ...c5 pour contester le centre blanc !",
+          "best": "DANS LE MILLE ! ...c5! met aussitôt d4 sous pression et ouvre des portes à toute ton aile dame !",
+          "blunder": "Ne dérive pas passivement dans la Caro-Kann ! Frappe la chaîne blanche en d4 avec ...c5 !"
+        },
+        "step2": {
+          "prompt": "Étape 2 — Radar à Gaffes ! Le Cavalier blanc vient d'attaquer ton Fou f5 ! Sauve-le activement en mettant la pression sur le Cavalier qui garde d4 !",
+          "hint": "Glisse ton Fou f5 en g4 (...Fg4!) — à l'abri du Cavalier g3 et braqué droit sur le Cavalier f3 blanc !",
+          "best": "TRANCHANT ! ...Fg4 sauve ton Fou ET cible le Cavalier f3 blanc — le défenseur clé de d4 !",
+          "blunder": "Attention — le Cavalier g3 blanc attaque ton Fou f5 ! Sauve-le activement avec ...Fg4 !"
+        },
+        "step3": {
+          "prompt": "Étape 3 : les Blancs chassent ton Fou ! Échange-le proprement pour supprimer le Cavalier qui protège le centre blanc en d4 !",
+          "hint": "Capture en f3 (...Fxf3!) — tu élimines le défenseur central des Blancs en un échange net !",
+          "best": "ÉCHANGE PROPRE ! ...Fxf3 supprime le Cavalier qui gardait d4 et donne plein d'air à tes pièces !",
+          "blunder": "Ne recule pas passivement quand tu peux détruire le défenseur de d4 ! Capture avec ...Fxf3 !"
+        },
+        "step4": {
+          "prompt": "Étape 4 : l'heure d'ouvrir l'autoroute ! Capture en d4 pour fissurer grand ouvert la colonne c pour ta Tour a8 endormie !",
+          "hint": "Prends le pion d4 blanc (...cxd4!) pour ouvrir toute la colonne c à ta Tour !",
+          "best": "COLONNE OUVERTE ! ...cxd4 crée une autoroute c limpide droit dans le camp blanc !",
+          "blunder": "Va au bout de ta rupture ...c5 ! Capture ...cxd4 pour ouvrir la colonne c !"
+        },
+        "step5": {
+          "prompt": "Étape 5 : empoche la récompense ! Envoie ta Tour a8 endormie droit sur la toute nouvelle colonne c ouverte !",
+          "hint": "Glisse ta Tour a8 en c8 (...Tc8!) pour régner sur la colonne c ouverte !",
+          "best": "CARO-KANN PARFAITE ! ...c5 → ...Fg4 → ...Fxf3 → ...cxd4 → ...Tc8 ! Rapide, logique, zéro panique au chrono !",
+          "blunder": "Place ta Tour sur l'autoroute ouverte que tu viens de construire ! Active-la avec ...Tc8 !"
+        }
+      },
+      "blitz_simplify": {
+        "name": "Une pièce d'avance en Blitz : conversion zéro panique",
+        "summary": "Quand tu mènes en Blitz, finis les coups compliqués ! Échange les Dames tout de suite pour tuer tout contre-jeu, envahis la 2e rangée, ramasse les pions faibles et active ton Roi !",
+        "step1": {
+          "prompt": "Étape 1 : tu as un CAVALIER ENTIER d'avance avec moins d'une minute au chrono ! Suis la règle de conversion Blitz n° 1 — tue TOUT contre-jeu blanc maintenant !",
+          "hint": "Échange les Dames tout de suite par ...Dxd4 ! Sans Dame adverse, zéro mat surprise !",
+          "best": "SANG-FROID GLACIAL ! ...Dxd4 efface la Dame blanche de l'échiquier — ton Cavalier d'avance gagne maintenant sans effort !",
+          "blunder": "Ne laisse jamais les Dames sur l'échiquier avec une pièce d'avance en Blitz ! Échange-les tout de suite par ...Dxd4 !"
+        },
+        "step2": {
+          "prompt": "Étape 2 : les Dames ont disparu ! Active ta Tour immédiatement — plonge-la sur la 2e rangée pour attaquer le pion b2 blanc et ligoter les Blancs !",
+          "hint": "Propulse ta Tour e8 en e2 (...Te2!) — les Tours sur la 2e rangée gagnent les finales Blitz en pilote auto !",
+          "best": "D'ÉCOLE ! ...Te2 envahit la 2e rangée et cloue la Tour blanche en défense misérable !",
+          "blunder": "Mets ta Tour au travail sur la colonne ouverte ! Envahis la 2e rangée blanche avec ...Te2 !"
+        },
+        "step3": {
+          "prompt": "Étape 3 : la Tour blanche est collée à b2 — fais maintenant coulisser ta Tour active sur le côté pour attaquer le faible pion d4 sans défense !",
+          "hint": "Glisse ta Tour d'une case à gauche en d2 (...Td2!) pour viser le pion isolé d4 !",
+          "best": "CHIRURGICAL ! ...Td2 attaque le pion d4 sans défense pendant que la Tour blanche fait la nounou en b2 !",
+          "blunder": "Acharnement sur la cible la plus faible ! Glisse en d2 (...Td2!) pour attaquer le pion isolé d4 !"
+        },
+        "step4": {
+          "prompt": "Étape 4 : encaisse proprement ! Ramasse le pion d4 sans défense avec zéro risque !",
+          "hint": "Capture en d4 (...Txd4!) — un pion central totalement gratuit !",
+          "best": "RÉCOLTE PROPRE ! ...Txd4 te met à un Cavalier ET un pion d'avance sans aucun contre-jeu blanc !",
+          "blunder": "Ne laisse pas traîner du matériel gratuit ! Ramasse le pion d4 sans défense avec ...Txd4 !"
+        },
+        "step5": {
+          "prompt": "Étape 5 — Règle d'or des finales : active ton Roi ! Quitte la dernière rangée vers le centre pour que ton Roi escorte tes pions à la victoire !",
+          "hint": "Avance ton Roi vers le centre avec ...Rf8 ! En finale, le Roi est un combattant !",
+          "best": "CONVERSION ZÉRO PANIQUE ! ...Dxd4 → ...Te2 → ...Td2 → ...Txd4 → ...Rf8 ! Voilà comment ne plus jamais craquer après le 32e coup en Blitz !",
+          "blunder": "Ne laisse pas ton Roi dormir dans son coin en finale ! Avance-le vers le centre avec ...Rf8 !"
+        }
+      }
+    }
   }
 }

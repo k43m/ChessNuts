@@ -1,9 +1,9 @@
 /**
- * ChessNuts Verified Starter Drill Pack (Spec 05 + V1.1 Two-Tier Openings + V1.5 + V1.6 Capablanca Pack)
+ * ChessNuts Verified Starter Drill Pack (Spec 05 + V1.1 + V1.5 + V1.6 + V2.0 + V3.3 Blitz Middlegame)
  *
- * 38 legally verified, under-1400-calibrated chess drills across C.C.T. / Strategy (14),
- * 5s Blunder Reflex (6), Two-Tier Opening Survival (10: 6 `under_1000` & 4 `1000_to_1400`),
- * and Essential & Capablanca Endgames (8).
+ * 54 legally verified, under-1400-calibrated chess drills across C.C.T. / Strategy / Blitz Middlegame (24),
+ * 5s Blunder Reflex (9), Two-Tier Opening Survival (10: 6 `under_1000` & 4 `1000_to_1400`),
+ * and Essential & Capablanca Endgames (11).
  * Zero hardcoded user-facing copy — all text resolves through i18n keys.
  */
 
@@ -657,6 +657,88 @@ export const MVP_DRILLS = Object.freeze([
     safeAlts: Object.freeze([]),
     dangerArrow: Object.freeze({ from: 'd8', to: 'a8' }),
     ...drillKeys('black_endgame_rook_cut'),
+  }),
+
+  // =========================================================================
+  // V3.3 — BLITZ 5-MIN MIDDLEGAME STRATEGY LAB (+6 DRILLS -> 54)
+  // =========================================================================
+
+  Object.freeze({
+    id: 'mid_london_ne5_plan',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 800,
+    orientation: 'white',
+    fen: 'r2q1rk1/pb3ppp/1pnbpn2/2pp4/3P4/2PBPNB1/PP1N1PPP/R2Q1RK1 w - - 2 10',
+    bestMoves: Object.freeze(['f3e5']),
+    safeAlts: Object.freeze(['d1e2', 'f1e1']),
+    dangerArrow: Object.freeze({ from: 'f3', to: 'e5' }),
+    ...drillKeys('mid_london_ne5_plan'),
+  }),
+
+  Object.freeze({
+    id: 'mid_castle_before_attack',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 700,
+    orientation: 'white',
+    fen: 'r1bqr1k1/pp3ppp/2nbpn2/3p4/3P4/2PB1NB1/PP1N1PPP/R2QK2R w KQ - 2 10',
+    bestMoves: Object.freeze(['e1g1']),
+    safeAlts: Object.freeze(['d3e2']),
+    dangerArrow: Object.freeze({ from: 'e1', to: 'g1' }),
+    ...drillKeys('mid_castle_before_attack'),
+  }),
+
+  Object.freeze({
+    id: 'mid_connect_rooks_open_file',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 850,
+    orientation: 'white',
+    fen: 'r4rk1/pp2qppp/2n1bn2/2p1p1B1/2B1P3/2P2N2/PP2QPPP/R3R1K1 w - - 2 14',
+    bestMoves: Object.freeze(['a1d1']),
+    safeAlts: Object.freeze(['c4e6', 'h2h3']),
+    dangerArrow: Object.freeze({ from: 'a1', to: 'd1' }),
+    ...drillKeys('mid_connect_rooks_open_file'),
+  }),
+
+  Object.freeze({
+    id: 'mid_carokann_c5_break',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 900,
+    orientation: 'black',
+    fen: 'r2q1rk1/pp1nbppp/2p1p1n1/3pPb2/3P4/2P2N2/PP2BPPP/R1BQRNK1 b - - 4 10',
+    bestMoves: Object.freeze(['c6c5']),
+    safeAlts: Object.freeze(['a8c8', 'f7f6']),
+    dangerArrow: Object.freeze({ from: 'c6', to: 'c5' }),
+    ...drillKeys('mid_carokann_c5_break'),
+  }),
+
+  Object.freeze({
+    id: 'mid_carokann_trade_bad_bishop',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 950,
+    orientation: 'black',
+    fen: 'r2q1rk1/1p1bbppp/p3pn2/3p4/3P4/P1PBBN2/1PQ2PPP/R3R1K1 b - - 0 14',
+    bestMoves: Object.freeze(['d7b5']),
+    safeAlts: Object.freeze(['a8c8', 'h7h6']),
+    dangerArrow: Object.freeze({ from: 'd7', to: 'b5' }),
+    ...drillKeys('mid_carokann_trade_bad_bishop'),
+  }),
+
+  Object.freeze({
+    id: 'mid_spot_queen_mate_blitz',
+    type: 'cct',
+    track: 'skills_lab',
+    eloBand: 750,
+    orientation: 'white',
+    fen: 'r4rk1/ppq1bppp/2n1p3/2pn4/3PQ3/2PB1N2/PP3PPP/R1B2RK1 w - - 0 14',
+    bestMoves: Object.freeze(['e4h7']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'e4', to: 'h7' }),
+    ...drillKeys('mid_spot_queen_mate_blitz'),
   }),
 ]);
 

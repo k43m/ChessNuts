@@ -1080,6 +1080,71 @@
   color: var(--cn-forest-800);
 }
 
+/* ---- Full Career Analyzer Secondary Entry CTA ---- */
+.cn-home__chesscom-analyzer-btn {
+  width: 100%;
+  min-height: var(--cn-touch-min);
+  padding: 9px 14px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid rgba(232, 184, 90, 0.48);
+  background: linear-gradient(
+    135deg,
+    rgba(232, 184, 90, 0.14) 0%,
+    var(--cn-bg-surface-elevated) 72%
+  );
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    background var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+[data-theme='light'] .cn-home__chesscom-analyzer-btn {
+  background: linear-gradient(135deg, #fdf6e4 0%, var(--cn-parchment-100) 76%);
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-wood-900);
+}
+
+.cn-home__chesscom-analyzer-btn:hover {
+  border-color: var(--cn-acorn-400);
+  background: linear-gradient(
+    135deg,
+    rgba(232, 184, 90, 0.24) 0%,
+    var(--cn-bg-surface-elevated) 76%
+  );
+}
+
+.cn-home__chesscom-analyzer-btn:active {
+  transform: scale(0.985);
+}
+
+.cn-home__chesscom-analyzer-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-home__chesscom-analyzer-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-home__chesscom-analyzer-arrow {
+  color: var(--cn-text-accent);
+  font-size: var(--cn-text-base);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 /* ---- Resume Last Course 1-Thumb Pill ---- */
 .cn-home__resume-course {
   width: 100%;
@@ -1452,6 +1517,7 @@
   .cn-home__chesscom-action-btn:active:not(:disabled),
   .cn-home__scouting-fix-btn:active,
   .cn-home__chesscom-scan-btn:active:not(:disabled),
+  .cn-home__chesscom-analyzer-btn:active,
   .cn-home__resume-course:active,
   .cn-home__quest-claim-btn:active,
   .cn-home__quick-card:hover,

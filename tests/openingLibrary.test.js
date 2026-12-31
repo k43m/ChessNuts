@@ -20,6 +20,10 @@ import {
   getTacticsStudyById,
 } from '../src/data/tacticsPack.js';
 import {
+  MIDDLEGAME_LAB_COURSE,
+  getMiddlegameStudyById,
+} from '../src/data/middlegamePack.js';
+import {
   OPENING_PROGRESS_STORAGE_KEY,
   createOpeningLineRunner,
   createOpeningProgressStore,
@@ -839,6 +843,101 @@ test('TACTICS_CALCULATION_COURSE exposes 4 verified multi-move calculation & Mat
   }
 });
 
+test('MIDDLEGAME_LAB_COURSE exposes 2 Chapters, 4 verified 5-move middlegame plan studies (20 player moves) with per-line orientation and Anti-Mate-in-1 guard', () => {
+  assert.equal(MIDDLEGAME_LAB_COURSE.id, 'middlegame_lab');
+  assert.equal(MIDDLEGAME_LAB_COURSE.eco, 'MID');
+  assert.equal(MIDDLEGAME_LAB_COURSE.eloRange, '600–1300');
+  assert.equal(MIDDLEGAME_LAB_COURSE.lines.length, 4);
+
+  const course = getOpeningCourse(MIDDLEGAME_LAB_COURSE);
+  assert.ok(course);
+  assert.equal(course.openingId, 'middlegame_lab');
+  assert.equal(course.chapters.length, 2);
+  assert.deepEqual(
+    course.chapters.map((ch) => ch.titleKey),
+    ['middlegame_pack.course.chapter_1', 'middlegame_pack.course.chapter_2']
+  );
+  assert.deepEqual(
+    course.chapters.map((ch) => ch.studies.map((s) => s.lineId)),
+    [
+      ['mid_study_london_plan', 'mid_study_center_break'],
+      ['mid_study_carokann_plan', 'mid_study_blitz_simplify'],
+    ]
+  );
+
+  const expectedMeta = [
+    { id: 'mid_study_london_plan', chapter: 1, orientation: 'white' },
+    { id: 'mid_study_center_break', chapter: 1, orientation: 'white' },
+    { id: 'mid_study_carokann_plan', chapter: 2, orientation: 'black' },
+    { id: 'mid_study_blitz_simplify', chapter: 2, orientation: 'black' },
+  ];
+
+  let totalPlayerMoves = 0;
+  for (const meta of expectedMeta) {
+    const line = getMiddlegameStudyById(meta.id);
+    assert.ok(line, `Missing middlegame study "${meta.id}"`);
+    assert.equal(line.chapter, meta.chapter);
+    assert.equal(line.orientation, meta.orientation);
+    assert.equal(typeof line.summaryKey, 'string');
+    assert.ok(line.summaryKey.endsWith('.summary'));
+
+    let pos = parseFen(line.startFen);
+    assert.ok(pos, `Study ${line.id} must have a valid startFen`);
+    let playerMoves = 0;
+
+    for (let i = 0; i < line.steps.length; i += 1) {
+      const step = line.steps[i];
+      const legalMoves = generateLegalMoves(pos);
+      const legalMap = new Map(legalMoves.map((m) => [m.uci, m]));
+
+      if (step.actor === 'opponent') {
+        const oppMove = legalMap.get(step.move);
+        assert.ok(oppMove, `Illegal opponent move "${step.move}" in ${line.id} at step ${i}`);
+        pos = applyMoveToPosition(pos, oppMove);
+      } else {
+        playerMoves += 1;
+        totalPlayerMoves += 1;
+        for (const bestUci of step.bestMoves) {
+          assert.ok(legalMap.has(bestUci), `Illegal bestMove "${bestUci}" in ${line.id} at step ${i}`);
+        }
+        for (const altUci of step.safeAlts || []) {
+          const altMove = legalMap.get(altUci);
+          assert.ok(altMove, `Illegal safeAlt "${altUci}" in ${line.id} at step ${i}`);
+          const afterAlt = applyMoveToPosition(pos, altMove);
+          const mateInOne = generateLegalMoves(afterAlt).find((reply) =>
+            isCheckmate(applyMoveToPosition(afterAlt, reply))
+          );
+          assert.equal(
+            Boolean(mateInOne),
+            false,
+            `Study ${line.id} step ${i} safeAlt "${altUci}" allows mate-in-1 (${mateInOne?.uci})`
+          );
+        }
+        pos = applyMoveToPosition(pos, legalMap.get(step.bestMoves[0]));
+      }
+    }
+    assert.equal(playerMoves, 5, `Study ${line.id} must have 5 player moves`);
+
+    // End-to-end runner completion check verifying per-line orientation
+    const runner = createOpeningLineRunner({
+      opening: MIDDLEGAME_LAB_COURSE,
+      line,
+      mode: 'drill',
+    });
+    assert.equal(runner.getState().orientation, meta.orientation);
+    assert.equal(runner.getState().totalPlayerSteps, 5);
+    for (const step of line.steps) {
+      if (step.actor === 'player') {
+        const uci = step.bestMoves[0];
+        const res = runner.submitPlayerMove({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+        assert.equal(res.outcome, 'best');
+      }
+    }
+    assert.equal(runner.getState().completed, true);
+  }
+  assert.equal(totalPlayerMoves, 20);
+});
+
 test('createOpeningLineRunner exposes guidedArrow in learn mode and null in drill/quiz modes', () => {
   const { opening, line } = getLineById('scotch_game', 'scotch_kick_with_e5');
 
@@ -926,12 +1025,17 @@ test('createOpeningProgressStore persists node completions and auto-masters line
   assert.equal(reloaded.isLineMastered('scotch_game', 'scotch_open_center'), true);
 });
 
-test('all OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING, and TACTICS_CALCULATION_COURSE i18n keys exist in both locales/en.json and locales/fr.json', () => {
+test('all OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING, TACTICS_CALCULATION_COURSE, and MIDDLEGAME_LAB_COURSE i18n keys exist in both locales/en.json and locales/fr.json', () => {
   const en = loadLocale('en');
   const fr = loadLocale('fr');
 
   const keysToCheck = [];
-  for (const opening of [...OPENING_LIBRARY, CAPABLANCA_COURSE_OPENING, TACTICS_CALCULATION_COURSE]) {
+  for (const opening of [
+    ...OPENING_LIBRARY,
+    CAPABLANCA_COURSE_OPENING,
+    TACTICS_CALCULATION_COURSE,
+    MIDDLEGAME_LAB_COURSE,
+  ]) {
     keysToCheck.push(opening.titleKey, opening.taglineKey);
     if (opening.philosophy) {
       keysToCheck.push(

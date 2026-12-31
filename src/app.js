@@ -59,6 +59,7 @@ import {
 } from './data/openingLibrary.js';
 import { CAPABLANCA_COURSE_OPENING } from './data/capablancaStudies.js';
 import { TACTICS_CALCULATION_COURSE } from './data/tacticsPack.js';
+import { MIDDLEGAME_LAB_COURSE } from './data/middlegamePack.js';
 import {
   createOpeningLineRunner,
   createOpeningProgressStore,
@@ -71,6 +72,14 @@ import {
   loadChessComCache,
   clearChessComCache,
 } from './integrations/chessComApi.js';
+import {
+  CAREER_CACHE_KEY,
+  analyzeCareerGames,
+  analyzeLast20Progression,
+  fetchFullChessComHistory,
+  saveCareerCache,
+  loadCareerCache,
+} from './integrations/careerAnalyzer.js';
 import { applyThemeToDocument } from './theme/theme.js';
 import * as Components from './components/index.js';
 
@@ -90,7 +99,11 @@ const QUEST_ICONS = Object.freeze({
 });
 
 function isTrainCourseId(courseId) {
-  return courseId === CAPABLANCA_COURSE_OPENING.id || courseId === TACTICS_CALCULATION_COURSE.id;
+  return (
+    courseId === CAPABLANCA_COURSE_OPENING.id ||
+    courseId === TACTICS_CALCULATION_COURSE.id ||
+    courseId === MIDDLEGAME_LAB_COURSE.id
+  );
 }
 
 const BOARD_THEME_SHOP_MAP = Object.freeze({
@@ -114,6 +127,7 @@ const BACKUP_KNOWN_KEYS = Object.freeze([
   'chessnuts_opening_progress',
   'chessnuts_recent_drills',
   CHESSCOM_CACHE_KEY,
+  CAREER_CACHE_KEY,
 ]);
 
 function resolveAppStorage(storageOption) {
@@ -341,6 +355,10 @@ export function createChessNutsApp({
           ...chessComState,
           snapshot: loadChessComCache(resolvedStorage),
         };
+        careerAnalyzerState = {
+          ...careerAnalyzerState,
+          cache: loadCareerCache(resolvedStorage),
+        };
         syncTheme();
       } finally {
         applyingRemoteSync = false;
@@ -522,6 +540,18 @@ export function createChessNutsApp({
         scanTotal: 0,
         lastScanResult: null,
       };
+      const restoredCareerCache = loadCareerCache(resolvedStorage);
+      careerAnalyzerState = {
+        ...careerAnalyzerState,
+        loading: false,
+        errorCode: null,
+        progress: { current: 0, total: 0 },
+        cache: restoredCareerCache,
+        username:
+          profileStore.getState().chessComUsername ||
+          restoredCareerCache?.username ||
+          'HK43M',
+      };
       const restoredLocale = resolvedStorage.getItem('chessnuts_locale');
       if (restoredLocale === 'en' || restoredLocale === 'fr') {
         i18n.setLocale(restoredLocale, { persist: false });
@@ -545,7 +575,21 @@ export function createChessNutsApp({
   let dailyCompletedToday = false;
   let openingSideFilter = 'all';
   let activeCourseOpeningId = null;
+  let activeCareerAnalyzer = false;
   let recentDrillIds = loadRecentDrillIds();
+  const initialCareerCache = loadCareerCache(resolvedStorage);
+  let careerAnalyzerState = {
+    username:
+      profileStore.getState().chessComUsername ||
+      initialCareerCache?.username ||
+      'HK43M',
+    timeFilter: 'all',
+    scopeFilter: 'full',
+    loading: false,
+    progress: { current: 0, total: 0 },
+    errorCode: null,
+    cache: initialCareerCache,
+  };
   let chessComState = {
     loading: false,
     errorCode: null,
@@ -930,6 +974,7 @@ export function createChessNutsApp({
     { isDailyWorkout = false, isWarmup = false, bonusNuts = 0 } = {}
   ) {
     clearTimers();
+    activeCareerAnalyzer = false;
     activeOpeningSession = null;
     activeSparringSession = null;
     const progBefore = progressionEngine.getState();
@@ -1259,9 +1304,239 @@ export function createChessNutsApp({
     render();
   }
 
+  function getCareerAnalyzerState() {
+    const profile = profileStore.getState();
+    const cache = careerAnalyzerState.cache || null;
+    const timeFilter = careerAnalyzerState.timeFilter;
+    const scopeFilter = careerAnalyzerState.scopeFilter === 'last20' ? 'last20' : 'full';
+    const fullReport =
+      cache && cache.reports && cache.reports[timeFilter]
+        ? cache.reports[timeFilter]
+        : null;
+    const currentProgression =
+      cache && cache.progressions && cache.progressions[timeFilter]
+        ? cache.progressions[timeFilter]
+        : null;
+    const activeReport =
+      scopeFilter === 'last20' && currentProgression?.recentReport
+        ? currentProgression.recentReport
+        : fullReport;
+    return {
+      open: activeCareerAnalyzer,
+      username: profile.chessComUsername || careerAnalyzerState.username || 'HK43M',
+      timeFilter,
+      scopeFilter,
+      loading: Boolean(careerAnalyzerState.loading),
+      progress: { ...careerAnalyzerState.progress },
+      errorCode: careerAnalyzerState.errorCode || null,
+      cache,
+      report: activeReport,
+      fullReport,
+      reports: cache?.reports || null,
+      progression: currentProgression,
+      progressions: cache?.progressions || null,
+      archivesFetched: cache?.archivesFetched ?? 0,
+      totalArchives: cache?.totalArchives ?? 0,
+      totalGamesFetched: cache?.totalGamesFetched ?? 0,
+      fetchedAt: cache?.fetchedAt ?? null,
+    };
+  }
+
+  function openCareerAnalyzer() {
+    clearTimers();
+    activeSession = null;
+    activeOpeningSession = null;
+    activeSparringSession = null;
+    activeCourseOpeningId = null;
+    activeCareerAnalyzer = true;
+    const savedUser = profileStore.getState().chessComUsername;
+    if (savedUser) {
+      careerAnalyzerState = {
+        ...careerAnalyzerState,
+        username: savedUser,
+      };
+    } else if (!careerAnalyzerState.username) {
+      careerAnalyzerState = {
+        ...careerAnalyzerState,
+        username: 'HK43M',
+      };
+    }
+    render();
+    return getCareerAnalyzerState();
+  }
+
+  function closeCareerAnalyzer() {
+    activeCareerAnalyzer = false;
+    render();
+  }
+
+  function setCareerTimeFilter(filter) {
+    const normalized = filter === 'blitz' || filter === 'rapid' ? filter : 'all';
+    careerAnalyzerState = {
+      ...careerAnalyzerState,
+      timeFilter: normalized,
+    };
+    render();
+    return getCareerAnalyzerState();
+  }
+
+  function setCareerScopeFilter(scope) {
+    const normalized = scope === 'last20' ? 'last20' : 'full';
+    careerAnalyzerState = {
+      ...careerAnalyzerState,
+      scopeFilter: normalized,
+    };
+    render();
+    return getCareerAnalyzerState();
+  }
+
+  async function analyzeCareerHistory(rawUsername, { maxArchives = 12 } = {}) {
+    const fallbackUser =
+      profileStore.getState().chessComUsername || careerAnalyzerState.username || 'HK43M';
+    const raw =
+      rawUsername !== undefined && rawUsername !== null && String(rawUsername).trim()
+        ? String(rawUsername)
+        : fallbackUser;
+    const user = sanitizeUsername(raw);
+    if (!user) {
+      careerAnalyzerState = {
+        ...careerAnalyzerState,
+        loading: false,
+        errorCode: 'not_found',
+      };
+      render();
+      return { ok: false, errorCode: 'not_found', cache: careerAnalyzerState.cache, report: null };
+    }
+
+    careerAnalyzerState = {
+      ...careerAnalyzerState,
+      username: raw.trim() || user,
+      loading: true,
+      errorCode: null,
+      progress: { current: 0, total: 0 },
+    };
+    render();
+
+    const res = await fetchFullChessComHistory(user, {
+      maxArchives,
+      fetchFn: resolvedFetch,
+      onProgress: ({ current, total }) => {
+        careerAnalyzerState = {
+          ...careerAnalyzerState,
+          loading: true,
+          progress: { current, total },
+        };
+        render();
+      },
+    });
+
+    if (!res.ok) {
+      careerAnalyzerState = {
+        ...careerAnalyzerState,
+        loading: false,
+        errorCode: res.errorCode || 'network',
+      };
+      render();
+      return {
+        ok: false,
+        errorCode: res.errorCode || 'network',
+        cache: careerAnalyzerState.cache,
+        report: careerAnalyzerState.cache?.reports?.[careerAnalyzerState.timeFilter] || null,
+      };
+    }
+
+    const nowRaw = now();
+    const nowMs = nowRaw instanceof Date ? nowRaw.getTime() : Number(nowRaw) || Date.now();
+    const fetchedAt = new Date(nowMs).toISOString();
+
+    const compiled = {
+      username: res.username,
+      fetchedAt,
+      archivesFetched: res.archivesFetched,
+      totalArchives: res.totalArchives,
+      totalGamesFetched: Array.isArray(res.games) ? res.games.length : 0,
+      reports: {
+        all: analyzeCareerGames(res.username, res.games, { timeFilter: 'all' }),
+        blitz: analyzeCareerGames(res.username, res.games, { timeFilter: 'blitz' }),
+        rapid: analyzeCareerGames(res.username, res.games, { timeFilter: 'rapid' }),
+      },
+      progressions: {
+        all: analyzeLast20Progression(res.username, res.games, { timeFilter: 'all' }),
+        blitz: analyzeLast20Progression(res.username, res.games, { timeFilter: 'blitz' }),
+        rapid: analyzeLast20Progression(res.username, res.games, { timeFilter: 'rapid' }),
+      },
+    };
+
+    saveCareerCache(compiled, resolvedStorage);
+    profileStore.setChessComUsername(res.username);
+
+    careerAnalyzerState = {
+      ...careerAnalyzerState,
+      username: res.username,
+      loading: false,
+      errorCode: null,
+      progress: { current: res.archivesFetched, total: res.archivesFetched },
+      cache: compiled,
+    };
+    render();
+
+    const currentState = getCareerAnalyzerState();
+    return {
+      ok: true,
+      errorCode: null,
+      cache: compiled,
+      report: currentState.report || compiled.reports.all,
+      progression: currentState.progression || compiled.progressions.all,
+    };
+  }
+
+  function handleCareerTargetSelect(target = {}) {
+    const targetType = target?.targetType || null;
+    const targetId = target?.targetId || null;
+    sfxEngine.unlock();
+    clearTimers();
+    activeCareerAnalyzer = false;
+    activeSession = null;
+    activeOpeningSession = null;
+    activeSparringSession = null;
+
+    if (targetType === 'tab') {
+      activeCourseOpeningId = null;
+      profileStore.setActiveTab(targetId || 'openings');
+      render();
+      return;
+    }
+
+    if (targetType === 'sparring') {
+      startSparringSession({ fen: INITIAL_FEN, playerSide: 'white', level: 'squirrel_1050' });
+      return;
+    }
+
+    if (targetType === 'track' && targetId) {
+      startTrackSession(targetId);
+      return;
+    }
+
+    if (targetId && resolveCourseOpeningById(targetId)) {
+      activeCourseOpeningId = targetId;
+      profileStore.setLastCourseId(targetId);
+      profileStore.setActiveTab(isTrainCourseId(targetId) ? 'train' : 'openings');
+      render();
+      return;
+    }
+
+    if (targetId) {
+      startTrackSession(targetId);
+      return;
+    }
+
+    render();
+  }
+
   function trainScoutLeak(courseId) {
     sfxEngine.unlock();
     clearTimers();
+    activeCareerAnalyzer = false;
     activeSession = null;
     activeOpeningSession = null;
     activeSparringSession = null;
@@ -1283,6 +1558,9 @@ export function createChessNutsApp({
     }
     if (openingId === TACTICS_CALCULATION_COURSE.id) {
       return TACTICS_CALCULATION_COURSE;
+    }
+    if (openingId === MIDDLEGAME_LAB_COURSE.id) {
+      return MIDDLEGAME_LAB_COURSE;
     }
     return getOpeningById(openingId);
   }
@@ -1346,16 +1624,25 @@ export function createChessNutsApp({
       const line = TACTICS_CALCULATION_COURSE.lines.find((item) => item.id === lineId) || null;
       return line ? { opening: TACTICS_CALCULATION_COURSE, line } : null;
     }
+    if (openingId === MIDDLEGAME_LAB_COURSE.id) {
+      const line = MIDDLEGAME_LAB_COURSE.lines.find((item) => item.id === lineId) || null;
+      return line ? { opening: MIDDLEGAME_LAB_COURSE, line } : null;
+    }
     return getLineById(openingId, lineId);
   }
 
   function startTrackSession(trackId) {
+    if (trackId === 'career_analyzer') {
+      openCareerAnalyzer();
+      return;
+    }
     if (trackId === 'sparring_bot') {
       startSparringSession({ fen: INITIAL_FEN, playerSide: 'white', level: 'squirrel_1050' });
       return;
     }
     if (isTrainCourseId(trackId)) {
       clearTimers();
+      activeCareerAnalyzer = false;
       activeSession = null;
       activeOpeningSession = null;
       activeSparringSession = null;
@@ -1429,6 +1716,7 @@ export function createChessNutsApp({
     returnToCourseId = null,
   } = {}) {
     clearTimers();
+    activeCareerAnalyzer = false;
     activeSession = null;
     activeOpeningSession = null;
 
@@ -2095,6 +2383,7 @@ export function createChessNutsApp({
     }
 
     clearTimers();
+    activeCareerAnalyzer = false;
     activeSession = null;
     activeSparringSession = null;
     const runner = createOpeningLineRunner({ opening, line, mode });
@@ -2526,6 +2815,7 @@ export function createChessNutsApp({
       reviewCount: mistakeQueue.getUnmasteredCount(),
       onTabChange: (tabId) => {
         clearPendingAnimations();
+        activeCareerAnalyzer = false;
         if (
           (tabId !== 'openings' && !isTrainCourseId(activeCourseOpeningId)) ||
           (tabId !== 'train' && isTrainCourseId(activeCourseOpeningId))
@@ -2681,6 +2971,10 @@ export function createChessNutsApp({
       onUnlinkChessCom: () => unlinkChessCom(),
       onTrainScoutLeak: (courseId) => trainScoutLeak(courseId),
       onScanChessComBlunders: () => scanChessComBlunders(),
+      onOpenCareerAnalyzer: () => {
+        sfxEngine.unlock();
+        openCareerAnalyzer();
+      },
       onResumeCourse: (courseId) => {
         const targetId = courseId || profileStore.getState().lastCourseId;
         if (!targetId) return;
@@ -2769,6 +3063,7 @@ export function createChessNutsApp({
           skills_lab: getDrillsByTrack('skills_lab').length,
           capablanca_classics: CAPABLANCA_COURSE_OPENING.lines.length,
           tactics_calc: TACTICS_CALCULATION_COURSE.lines.length,
+          middlegame_lab: MIDDLEGAME_LAB_COURSE.lines.length,
         },
         onOpeningTierChange: (tier) => {
           profileStore.setOpeningTier(tier);
@@ -2776,6 +3071,10 @@ export function createChessNutsApp({
         },
         onSelectTrack: (trackId) => {
           sfxEngine.unlock();
+          if (trackId === 'career_analyzer') {
+            openCareerAnalyzer();
+            return;
+          }
           if (isTrainCourseId(trackId)) {
             activeCourseOpeningId = trackId;
             profileStore.setLastCourseId(trackId);
@@ -3974,6 +4273,59 @@ export function createChessNutsApp({
     }
   }
 
+  function renderCareerAnalyzerView() {
+    renderBottomNav(false);
+    const analyzerState = getCareerAnalyzerState();
+
+    if (typeof Components.createCareerAnalyzerView === 'function') {
+      const reportWithMeta = analyzerState.report
+        ? {
+            ...analyzerState.report,
+            archivesFetched: analyzerState.archivesFetched,
+            monthsAnalyzed: analyzerState.archivesFetched,
+          }
+        : null;
+      const view = Components.createCareerAnalyzerView({
+        container: mainViewEl,
+        t: i18n.t,
+        username: analyzerState.username,
+        timeFilter: analyzerState.timeFilter,
+        scopeFilter: analyzerState.scopeFilter,
+        analyzing: analyzerState.loading,
+        loading: analyzerState.loading,
+        progress: analyzerState.progress,
+        errorCode: analyzerState.errorCode,
+        report: reportWithMeta,
+        reports: analyzerState.reports,
+        progression: analyzerState.progression,
+        progressions: analyzerState.progressions,
+        archivesFetched: analyzerState.archivesFetched,
+        totalArchives: analyzerState.totalArchives,
+        totalGamesFetched: analyzerState.totalGamesFetched,
+        fetchedAt: analyzerState.fetchedAt,
+        assetBasePath: resolvedAssetBase,
+        onAnalyze: (username) => analyzeCareerHistory(username),
+        onTimeFilterChange: (filter) => setCareerTimeFilter(filter),
+        onScopeFilterChange: (scope) => setCareerScopeFilter(scope),
+        onSelectTarget: (target) => handleCareerTargetSelect(target),
+        onBack: () => closeCareerAnalyzer(),
+      });
+      currentMainComponents.push(view);
+      return;
+    }
+
+    if (!doc || !mainViewEl) return;
+    const fallback = doc.createElement('section');
+    fallback.className = 'cn-career-analyzer-fallback';
+    const backBtn = doc.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'cn-btn cn-btn--secondary';
+    backBtn.textContent = tWithFallback('analyzer.back', 'Back');
+    backBtn.addEventListener('click', () => closeCareerAnalyzer());
+    fallback.appendChild(backBtn);
+    mainViewEl.appendChild(fallback);
+  }
+
   function render() {
     if (flushPendingSwReloadIfIdle()) return;
     if (!mounted || !mainViewEl) return;
@@ -3988,6 +4340,8 @@ export function createChessNutsApp({
       renderActiveOpeningLineView();
     } else if (activeSession) {
       renderActiveDrillView();
+    } else if (activeCareerAnalyzer) {
+      renderCareerAnalyzerView();
     } else if (!profile.onboardingCompleted) {
       renderOnboardingView();
     } else if (profile.activeTab === 'train') {
@@ -4097,6 +4451,13 @@ export function createChessNutsApp({
     unlinkChessCom,
     trainScoutLeak,
     scanChessComBlunders,
+    openCareerAnalyzer,
+    closeCareerAnalyzer,
+    analyzeCareerHistory,
+    setCareerTimeFilter,
+    setCareerScopeFilter,
+    handleCareerTargetSelect,
+    getCareerAnalyzerState,
     sparReviewItem,
     getChessComState: () => getChessComProp(),
     getActiveVictoryModal: () => activeVictoryModal,

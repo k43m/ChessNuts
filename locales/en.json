@@ -302,6 +302,14 @@
       "title": "Sparring Bot (<1400)",
       "desc": "Play real games vs 750–1350 Elo bots with live Blunder Radar"
     },
+    "middlegame_lab": {
+      "title": "Blitz Middlegame Lab",
+      "desc": "5-second middlegame plans, king safety & London/Caro-Kann transitions"
+    },
+    "career_analyzer": {
+      "title": "Full Chess.com Analyzer",
+      "desc": "Compile ALL your Chess.com games for clock, castling & middlegame coaching"
+    },
     "opening_tier": {
       "label": "Opening track",
       "under_1000": "<1000 Anti-Chaos",
@@ -868,6 +876,48 @@
       "hint": "Slide your d8 Rook all the way to a8—right behind your passed a4 pawn so it powers every step down the board!",
       "explain_best": "TEXTBOOK! Ra8 puts your Rook behind your passed pawn—now every step toward a1 makes your Rook stronger while White's Rook stays passive!",
       "explain_blunder": "Remember Tarrasch's golden Rook rule: put your Rook BEHIND the passed pawn first with Ra8!"
+    },
+    "mid_london_ne5_plan": {
+      "title": "London Autopilot: Plant Ne5!",
+      "prompt": "Move 10 in the London—DO NOT FREEZE on the clock! Your setup is finished, so drop your Knight onto the #1 London outpost square right now!",
+      "hint": "Jump your f3 Knight straight to e5! Notice Black cannot even play Nxe5 because dxe5 would fork their d6 Bishop and f6 Knight!",
+      "explain_best": "INSTANT PLAN! Ne5 claims a monster central outpost in 2 seconds flat, wakes up your kingside attack, and sets up f4 next!",
+      "explain_blunder": "Never burn 30 seconds drifting in the London! When development is done, jump straight into the e5 outpost with Ne5!"
+    },
+    "mid_castle_before_attack": {
+      "title": "Castle First, Attack Second!",
+      "prompt": "Black already castled and lined their Rook up on the e-file right at your King! Follow Blitz Rule #1 and get your King safe BEFORE launching an attack!",
+      "hint": "Castle kingside right now (O-O)! Slide your e1 King to g1 to escape the e-file and connect your Rooks!",
+      "explain_best": "TEXTBOOK KING SAFETY! Castling before move 10 saves you from e-file ambushes and brings your h1 Rook straight into the fight!",
+      "explain_blunder": "Leaving your King on e1 across from Black's e8 Rook is pure danger! Tuck your King away with O-O before doing anything fancy!"
+    },
+    "mid_connect_rooks_open_file": {
+      "title": "Worst Piece Rule: Seize the d-File!",
+      "prompt": "No immediate tactic? Use the 3-second Blitz shortcut: find your laziest piece and slide it onto the wide-open central file!",
+      "hint": "Look at your sleeping a1 Rook! Swing it onto d1 (Rad1!) to claim the open d-file and connect both Rooks!",
+      "explain_best": "ZERO HESITATION! Rad1 activates your worst piece in one click and takes control of the open d-file highway!",
+      "explain_blunder": "When you don't know what to play in Blitz, wake up your worst piece! Your a1 Rook is snoozing—slide it to the open d-file with Rad1!"
+    },
+    "mid_carokann_c5_break": {
+      "title": "Caro-Kann Counterstrike: ...c5!",
+      "prompt": "You're safely castled in the Caro-Kann, and White built a big c3–d4–e5 pawn wall. Don't shuffle passively—launch the #1 Caro-Kann pawn break!",
+      "hint": "Push your c6 pawn to c5 (...c5!) to smash straight into the base of White's d4 pawn chain!",
+      "explain_best": "BOOM! ...c5! is the heartbeat of every Caro-Kann middlegame—you attack d4, open the c-file for your Rook, and never get cramped!",
+      "explain_blunder": "Never sit still against White's pawn chain! Strike d4 immediately with the signature Caro-Kann break ...c5!"
+    },
+    "mid_carokann_trade_bad_bishop": {
+      "title": "Trade Your Bad Bishop Off!",
+      "prompt": "White lined up a scary Qc2 + Bd3 battery aimed at your King, while your d7 Bishop is stuck behind your own pawns. Neutralize their attack in ONE smart move!",
+      "hint": "Slide your trapped d7 Bishop to b5 (...Bb5!)—protected by your a6 pawn, it forces off White's dangerous d3 Bishop!",
+      "explain_best": "GRANDMASTER STRATEGY! ...Bb5! swaps your worst piece for White's #1 attacking Bishop AND opens the a-file for your Rook after Bxb5 axb5!",
+      "explain_blunder": "Don't let White build a kingside attack while your d7 Bishop rots! Play ...Bb5! to trade off White's dangerous d3 Bishop cleanly!"
+    },
+    "mid_spot_queen_mate_blitz": {
+      "title": "Blitz Killer Instinct: Checks First!",
+      "prompt": "10 seconds on the clock! Black's c5 and b7 pawns look free, BUT stop and scan your CHECKS first—Black's Knight just abandoned their King!",
+      "hint": "Ignore the hanging pawns! Your d3 Bishop and e4 Queen form a deadly battery—smash h7 with Qxh7# for INSTANT CHECKMATE!",
+      "explain_best": "CHECKMATE ON THE SPOT! Qxh7# ends the game immediately—that's why C.C.T. (Checks BEFORE Captures) wins hundreds of Blitz Elo!",
+      "explain_blunder": "Tunnel vision alert! Never grab a random pawn when you have checkmate in 1—your d3 Bishop guards h7, so Qxh7# wins right now!"
     }
   },
   "openings": {
@@ -3404,6 +3454,303 @@
     "blunder_prompt": "In your Chess.com game vs. {opponent}, you played {playedSan} — find the winning / safe move instead!",
     "blunder_hint": "Scan Checks, Captures & Threats — look closely at {bestSan}!",
     "blunder_explain_best": "Revenge complete! {bestSan} keeps you winning instead of {playedSan}!",
-    "blunder_explain_blunder": "Careful! In the real game {playedSan} dropped material — try {bestSan} instead."
+    "blunder_explain_blunder": "Careful! In the real game {playedSan} dropped material — try {bestSan} instead.",
+    "open_full_analyzer": "📊 Full Career Analyzer"
+  },
+  "analyzer": {
+    "title": "Full Career Analyzer",
+    "subtitle": "Compile all your Chess.com games for clock burn, castling hygiene & personalized middlegame coaching.",
+    "back": "Back",
+    "username_label": "Chess.com Username",
+    "analyze_cta": "Analyze Full History",
+    "analyzing_progress": "Fetching archive {current} of {total}…",
+    "filters": {
+      "all": "All",
+      "blitz": "Blitz",
+      "rapid": "Rapid"
+    },
+    "summary_games": "{count} games · {winRate}% win rate",
+    "summary_record": "{wins}W · {draws}D · {losses}L",
+    "summary_sides": "White {whitePct}% · Black {blackPct}%",
+    "section_advice": "Master Nutty's Diagnosis",
+    "section_clock": "Clock Burn by Phase",
+    "clock_opening": "Opening (Moves 1–10)",
+    "clock_early_mid": "Early Middlegame (11–20)",
+    "clock_late_mid": "Late Middlegame (21–30)",
+    "clock_low_time": "{pct}% of losses under 30s ({timeouts} timeouts)",
+    "section_phases": "Where Losses Happen",
+    "phase_opening": "Opening (1–10)",
+    "phase_early_mid": "Early Mid (11–20)",
+    "phase_late_mid": "Late Mid (21–32)",
+    "phase_endgame": "Endgame (33+)",
+    "section_castling": "Castling & King Safety",
+    "castling_stats": "Castled in {rate}% of games · Avg move {avgMove}",
+    "castling_winrate": "Win rate: {castledPct}% castled vs {notCastledPct}% uncastled",
+    "section_openings": "Top Openings by Side",
+    "white_label": "As White",
+    "black_label": "As Black",
+    "section_routine": "3-Step Weekly Blitz Routine",
+    "routine_step_1": "Mon / Wed / Fri (6 min) — Blitz Middlegame Lab: drill the 5-second Move-10 checklist (castled? worst piece? pawn break?) to stop clock freezes.",
+    "routine_step_2": "Daily Pre-Game (3 min) — 90s Warmup + Blunder Radar: force a 1-second C.C.T. scan (Checks, Captures, Threats) before touching a piece.",
+    "routine_step_3": "Tue / Thu / Sun (5 min) — Capablanca Classics + 1 Sparring Bot game: trade Queens when ahead, activate Rooks, and march your King in.",
+    "empty_prompt": "Enter your Chess.com username above to compile your complete game history and unlock Master Nutty's personalized coaching plan!",
+    "no_games_filter": "No games found for this time control filter—switch to All to see your full history!",
+    "scope": {
+      "full": "Full History",
+      "last20": "Last 20 Games"
+    },
+    "priority_badge": "Priority #{rank}",
+    "strength_badge": "Strength",
+    "off_app_label": "Off-App Habit",
+    "categories": {
+      "strategy": "Strategy",
+      "psychology": "Mindset",
+      "clock": "Clock",
+      "king_safety": "King Safety",
+      "tactics": "Tactics",
+      "opening": "Opening",
+      "endgame": "Endgame",
+      "color": "Color Split"
+    },
+    "progression": {
+      "section_title": "Last 20 Games vs. Career Baseline",
+      "subtitle": "Latest {recentCount} games compared against your previous {baselineCount} games",
+      "insufficient_baseline": "Play {needed} more games in this time control to unlock Last-20 vs. Career Baseline trends!",
+      "verdict": {
+        "improving_title": "Trending Up! Your Training Is Paying Off!",
+        "improving_body": "You improved on {improvedCount} key habits in your last {recentCount} games—keep stacking clean reps!",
+        "steady_title": "Holding Steady — Pick Priority #1 to Break Through",
+        "steady_body": "Your last {recentCount} games match your career baseline. Focus all week on Priority #1 below to spark your next Elo jump!",
+        "warning_title": "Form Dip Spotted — Time for a Quick Reset",
+        "warning_body": "{regressedCount} key habits slipped across your last {recentCount} games. Slow down, fix Priority #1 first, and bounce right back!"
+      },
+      "kpi": {
+        "elo_delta": "Elo Trend",
+        "win_rate": "Win Rate",
+        "clock_mid": "Moves 11–20 Clock",
+        "castle_rate": "Castling Rate",
+        "low_time_loss": "Low-Time Losses",
+        "white_win": "White Win Rate",
+        "black_win": "Black Win Rate"
+      },
+      "color_dip_alert": "Color Watch: {side} dipped {delta}% recently (while {otherSide} shifted {otherDelta}%). Give your {side} games a quick tune-up!",
+      "status_improved": "Up",
+      "status_regressed": "Dip",
+      "status_steady": "Flat"
+    },
+    "advice": {
+      "middlegame_clock_freeze": {
+        "title": "Middlegame Clock Freeze (Moves 11–20)",
+        "body": "You spend an average of {midSec}s on moves 11–20 (vs {openSec}s in the opening). Your opening ends, your plan disappears, and the clock bleeds out! Memorize 3 automatic 5-second middlegame plans so you never freeze at move 12.",
+        "action": "Train Blitz Middlegame Plans",
+        "off_app": "Off-App Habit: At Move 10 in every game, run the 10-Second Checklist — (1) Am I castled? (2) What is my worst piece? (3) Where is my pawn break? — then play immediately."
+      },
+      "late_or_missed_castling": {
+        "title": "King Safety Leak: Castle Faster!",
+        "body": "You only castle in {castleRate}% of games (average move {avgCastleMove}). Leaving your King in the center past move 9 invites cheap tactics and burns extra time defending! Make \"Castle Before Move 9\" an automatic reflex.",
+        "action": "Fix King Safety & Plans",
+        "off_app": "Off-App Habit: Play 5 Rapid (10+0) games with one strict challenge — castle before Move 9 in every single game unless you are winning a free Queen."
+      },
+      "time_trouble_flagging": {
+        "title": "Blitz Time Trouble & Flagging",
+        "body": "{lowTimePct}% of your losses happen under 30 seconds (with {timeoutPct}% lost on time). Stop hunting for \"perfect\" moves in 5-minute Blitz—train instant 5-second Blunder Radar scans to play safe, forcing moves fast!",
+        "action": "Run 5s Blunder Reflex",
+        "off_app": "Off-App Habit: Switch to increment (5+3 or 10+5) on Chess.com for 7 days to build clean, fast instincts — then return to 5+0 with a 30-second buffer."
+      },
+      "endgame_scramble_collapse": {
+        "title": "Move 33+ Endgame Scramble Leak",
+        "body": "{endgameLossPct}% of your losses happen after move 32. When Queens come off and the clock ticks down, simple rules beat deep calculation: trade down when ahead, activate your King, and put Rooks behind passed pawns!",
+        "action": "Master Capablanca Endgames",
+        "off_app": "Off-App Habit: Spend 2 minutes drilling K+R vs K and K+Q vs K mates on Lichess or Chess.com Practice until you can checkmate in under 15 seconds with zero stalemates."
+      },
+      "white_opening_conversion": {
+        "title": "White Transition Leak ({openingName})",
+        "body": "You reach playable positions in the {openingName} ({games} games), but your {winPct}% win rate shows you stall right after development. Drill the exact Move 10–15 attack plan so your White advantage turns into real wins!",
+        "action": "Drill {openingName} Plans",
+        "off_app": "Off-App Habit: After your next 3 White games, stop at Move 12 in Game Review and spot ONE better piece-activation move you missed before pushing pawns."
+      },
+      "strong_opening_foundation": {
+        "title": "Rock-Solid Opening Foundation!",
+        "body": "Only {openingLossPct}% of your losses happen in moves 1–10—you are NOT losing in the opening! Stop wasting study time memorizing new Move-4 traps and put 80% of your energy into fast middlegame plans and C.C.T. tactics.",
+        "action": "Focus 80% on Middlegames",
+        "off_app": "Off-App Habit: Put yourself on a 0-minute opening theory ban this week — spend 100% of your study time on middlegame puzzles and 10+0 Rapid games."
+      },
+      "tilt_requeue_spiral": {
+        "title": "Tilt Alert: Revenge-Queuing Spiral",
+        "body": "{tiltLossPct}% of your losses came within 15 minutes of another loss (longest slump: {maxLossStreak} in a row). Playing angry hands free Elo to strangers! Break the loop with a quick reset before hitting New Game.",
+        "action": "90s Calm Reset (Blunder Radar)",
+        "off_app": "Off-App Habit — Rule of 2 Losses: After 2 straight losses, stop playing rated Blitz for 15 minutes. Review just 1 game or grab water instead of revenge-queuing!"
+      },
+      "checkmate_blindness": {
+        "title": "Checkmate Radar Blind Spot",
+        "body": "You get checkmated directly in {checkmatedPct}% of your losses! Almost one-third of your defeats end in mating nets you can spot in one second once your brain scans checks first.",
+        "action": "Train Mate-in-2 & Mating Nets",
+        "off_app": "Off-App Habit: Play 3 minutes of daily Puzzle Rush Survival (or Lichess Mate-in-1/2), and ask \"What is my opponent's check threat?\" for 1 second before every move."
+      },
+      "early_opening_blunders": {
+        "title": "Early Opening Knockouts (Moves 1–10)",
+        "body": "{openingLossPct}% of your losses happen before Move 11! Dropping pieces or falling for early traps means you never even reach the middlegame. Lock in 2 rock-solid survival setups right now.",
+        "action": "Open Opening Survival Library",
+        "off_app": "Off-App Habit — 3 Golden Opening Rules: Grab the center, bring Knights out before Bishops, and castle by Move 8 — NEVER move the same piece twice before castling!"
+      },
+      "color_imbalance_black": {
+        "title": "Black-Piece Elo Leak ({blackWinPct}% Win Rate)",
+        "body": "You score {whiteWinPct}% as White but drop to {blackWinPct}% across {blackGames} games as Black! Passive waiting lets White attack for free—pick ONE active counterattacking plan as Black and stick to it.",
+        "action": "Sharpen Black Counterplay",
+        "off_app": "Off-App Habit: Play 5 consecutive unrated or Rapid games as Black only, focusing on active pawn breaks (...c5! or ...e5!) instead of passive shuffling."
+      },
+      "early_resign_abandon": {
+        "title": "Quitting Early: Free Swindles Left Behind",
+        "body": "You resigned early (Move ≤20) in {earlyResignPct}% of losses (with {abandonedLosses} abandoned). Below 1200 Elo, opponents blunder Queens back all the time—make them earn the win!",
+        "action": "Practice Fighting Back vs Bot",
+        "off_app": "Off-App Habit — \"Never Resign Under 1200\": Make your opponent actually checkmate you (or reach a hopeless King vs Queen endgame). You'll swindle 10–15% of \"lost\" Blitz games!"
+      }
+    }
+  },
+  "middlegame_pack": {
+    "course": {
+      "title": "Blitz Middlegame Strategy Lab",
+      "tagline": "Never freeze at Move 12 again—4 autopilot 5-move middlegame blueprints!",
+      "chapter_1": "Chapter 1: London & White Middlegame Plans",
+      "chapter_2": "Chapter 2: Caro-Kann & Black Middlegame Plans"
+    },
+    "studies": {
+      "london_plan": {
+        "name": "The 5-Move London Attack Blueprint",
+        "summary": "Zero clock-freeze at Move 12! Execute the exact London middlegame autopilot—plant Ne5, cement it with f4, keep your Bishop aimed at h7, and launch the signature Rf3 Rook lift!",
+        "step1": {
+          "prompt": "Step 1 of the London Blueprint! Development is done—jump your Knight into the powerhouse central outpost right now!",
+          "hint": "Play Ne5! It claims the center, threatens the kingside, and Black cannot capture with Nxe5 because dxe5 forks d6 and f6!",
+          "best": "BOOM! Ne5! is the #1 London middlegame move—play it in 2 seconds flat every time!",
+          "blunder": "Don't stall on Move 10! Jump straight onto the dream London outpost with Ne5!"
+        },
+        "step2": {
+          "prompt": "Step 2: Black eyes your e5 Knight! Cement it with concrete AND open the f-file for your Rook in one crisp pawn push!",
+          "hint": "Push f4! Your e5 Knight becomes an unshakable monster and your f1 Rook wakes up!",
+          "best": "SOLID GOLD! f4 locks in your e5 Knight and starts the London kingside avalanche!",
+          "blunder": "Never retreat your e5 Knight when you can supercharge it! Back it up with f4!"
+        },
+        "step3": {
+          "prompt": "Step 3: Black pushed c4 to kick your light-squared Bishop. Retreat it to the exact square that keeps laser focus on Black's h7 King!",
+          "hint": "Tuck your Bishop back to c2 (Bc2!)—it stays on the deadly b1–h7 diagonal!",
+          "best": "CLEAN! Bc2 dodges the pawn while keeping your sniper locked straight onto h7!",
+          "blunder": "Save your Bishop without abandoning the attack! Slide back to c2 to keep aiming at h7!"
+        },
+        "step4": {
+          "prompt": "Step 4: Black's f6 Knight is the ONLY defender guarding h7. Swing your dark-squared Bishop out to pressure it immediately!",
+          "hint": "Play Bh4! It attacks Black's f6 defender and clears the g-file/3rd rank for your heavy pieces!",
+          "best": "RELENTLESS! Bh4 puts Black's f6 defender under fire and sets up a crushing kingside raid!",
+          "blunder": "Target the defender of Black's King! Slide your g3 Bishop to h4 to pressure f6!"
+        },
+        "step5": {
+          "prompt": "Step 5 — The Signature London Rook Lift! Your f-file is open—lift your Rook to the 3rd rank so it can swing straight to h3 next!",
+          "hint": "Lift your f1 Rook to f3 (Rf3!)—next move Rh3 turns your kingside attack into a Blitz knockout!",
+          "best": "LONDON MASTERCLASS! Ne5 → f4 → Bc2 → Bh4 → Rf3! Five automatic moves, zero clock freeze, unstoppable kingside attack!",
+          "blunder": "Use the open f-file you just created! Lift your Rook to f3 (Rf3!) to swing into the attack on h3!"
+        }
+      },
+      "center_break": {
+        "name": "Castle, Connect & Double Rooks",
+        "summary": "Turn any open-center middlegame into Blitz autopilot: castle early, seize the open e-file, connect your Rooks, and double them up to dominate the board!",
+        "step1": {
+          "prompt": "Step 1: The e-file is wide open and Black already castled! Fix your King safety right now before doing anything else!",
+          "hint": "Castle kingside (O-O!)—get your King off the open e-file and bring your h1 Rook to life!",
+          "best": "SPEEDY SAFETY! O-O tucks your King behind three healthy pawns and readies Re1!",
+          "blunder": "Never leave your King sitting on an open central file! Castle immediately with O-O!"
+        },
+        "step2": {
+          "prompt": "Step 2: Rooks belong on open files! Seize the open e-file with your Rook and put instant pressure on Black's e7 Bishop!",
+          "hint": "Slide your f1 Rook to e1 (Re1!) to own the only open central highway!",
+          "best": "TEXTBOOK! Re1 grabs the open e-file in one second—now Black's pieces feel the squeeze!",
+          "blunder": "Spot the wide-open e-file! Put your Rook on it right now with Re1!"
+        },
+        "step3": {
+          "prompt": "Step 3: Connect your Rooks! Step your Queen gently off the back rank so your a1 Rook can join the central party!",
+          "hint": "Play Qd2! It safely connects both Rooks, backs up your g5 Bishop, and avoids any ...Bg4 forks!",
+          "best": "SMOOTH! Qd2 connects your Rooks cleanly without walking into a single trick!",
+          "blunder": "Your a1 Rook is still trapped in the corner! Step your Queen to d2 (Qd2!) to connect your Rooks!"
+        },
+        "step4": {
+          "prompt": "Step 4: One Rook on an open file is good—TWO Rooks are unstoppable! Lift your e1 Rook one square up to clear e1 for its twin!",
+          "hint": "Play Re2! You make room on e1 so your a1 Rook can slide right behind it next move!",
+          "best": "PRO-LEVEL PLAN! Re2 sets up the famous doubled-Rook battery on the open e-file!",
+          "blunder": "Think in batteries! Lift your Rook to e2 (Re2!) so both Rooks can stack on the e-file!"
+        },
+        "step5": {
+          "prompt": "Step 5: Complete the battery! Bring your last sleeping piece onto the open e-file and own the center!",
+          "hint": "Slide your a1 Rook straight to e1 (Rae1!) to double Rooks on the open file!",
+          "best": "COMPLETE DOMINATION! O-O → Re1 → Qd2 → Re2 → Rae1! Every single piece is active and you didn't waste 5 seconds thinking!",
+          "blunder": "Finish the double-Rook battery! Bring your last Rook into the game with Rae1!"
+        }
+      },
+      "carokann_plan": {
+        "name": "The 5-Move Caro-Kann Counterattack",
+        "summary": "Never play passive Caro-Kann middlegames! Launch ...c5 to crack White's d4 chain, trade off the defender of d4, rip open the c-file, and invade with ...Rc8!",
+        "step1": {
+          "prompt": "Step 1 of the Caro-Kann Blueprint! You're castled and solid—now attack the base of White's d4–e5 pawn chain right away!",
+          "hint": "Push ...c5! Every strong Caro-Kann player plays ...c5 to challenge White's center!",
+          "best": "BULLSEYE! ...c5! immediately pressures d4 and opens doors for your entire queenside!",
+          "blunder": "Don't drift passively in the Caro-Kann! Strike White's d4 pawn chain with ...c5!"
+        },
+        "step2": {
+          "prompt": "Step 2 — Blunder Radar! White's Knight just attacked your f5 Bishop! Save it actively by pinning/pressuring the Knight guarding d4!",
+          "hint": "Slide your f5 Bishop to g4 (...Bg4!)—safe from the g3 Knight and aiming straight at White's f3 Knight!",
+          "best": "SHARP! ...Bg4 saves your Bishop AND targets White's f3 Knight—the key defender of d4!",
+          "blunder": "Watch out—White's g3 Knight is attacking your f5 Bishop! Save it actively with ...Bg4!"
+        },
+        "step3": {
+          "prompt": "Step 3: White kicked your Bishop! Trade it off cleanly to eliminate the Knight defending White's d4 center!",
+          "hint": "Capture on f3 (...Bxf3!)—removing White's central defender in one clean swap!",
+          "best": "CLEAN TRADE! ...Bxf3 removes the Knight guarding d4 and gives your pieces tons of breathing room!",
+          "blunder": "Don't retreat passively when you can destroy White's d4 defender! Capture with ...Bxf3!"
+        },
+        "step4": {
+          "prompt": "Step 4: Time to open the highway! Capture on d4 to crack open the c-file for your sleeping a8 Rook!",
+          "hint": "Take White's d4 pawn (...cxd4!) so the c-file opens wide for your Rook!",
+          "best": "CRACKED OPEN! ...cxd4 creates a crystal-clear open c-file straight into White's camp!",
+          "blunder": "Follow through on your ...c5 break! Capture ...cxd4 to rip open the c-file!"
+        },
+        "step5": {
+          "prompt": "Step 5: Claim your prize! Bring your sleeping a8 Rook straight onto the brand-new open c-file!",
+          "hint": "Slide your a8 Rook to c8 (...Rc8!) to dominate the open c-file!",
+          "best": "CARO-KANN PERFECTION! ...c5 → ...Bg4 → ...Bxf3 → ...cxd4 → ...Rc8! Fast, logical, zero clock panic!",
+          "blunder": "Put your Rook on the open highway you just built! Activate it with ...Rc8!"
+        }
+      },
+      "blitz_simplify": {
+        "name": "Up a Piece in Blitz: Zero-Panic Conversion",
+        "summary": "When you're ahead in Blitz, stop playing fancy! Trade Queens immediately to kill all enemy counterplay, invade the 2nd rank, scoop weak pawns, and walk your King in!",
+        "step1": {
+          "prompt": "Step 1: You're up a FULL KNIGHT with under a minute on the clock! Follow the #1 Blitz conversion rule—kill ALL of White's counterplay right now!",
+          "hint": "Trade Queens immediately with ...Qxd4! No enemy Queen means zero surprise checkmates!",
+          "best": "ICE IN YOUR VEINS! ...Qxd4 wipes White's Queen off the board—your extra Knight is now an effortless win!",
+          "blunder": "Never keep Queens on the board when you're up a full piece in Blitz! Trade them right now with ...Qxd4!"
+        },
+        "step2": {
+          "prompt": "Step 2: Queens are gone! Activate your Rook immediately—drop it onto the 2nd rank to attack White's b2 pawn and tie White down!",
+          "hint": "Zoom your e8 Rook down to e2 (...Re2!)—pigs on the 2nd rank win Blitz endgames on autopilot!",
+          "best": "TEXTBOOK! ...Re2 invades the 2nd rank and forces White's Rook into miserable defense!",
+          "blunder": "Put your Rook to work on the open file! Invade White's 2nd rank with ...Re2!"
+        },
+        "step3": {
+          "prompt": "Step 3: White's Rook is glued to b2—now swing your active Rook sideways to attack White's weak, undefended d4 pawn!",
+          "hint": "Slide your Rook one square left to d2 (...Rd2!) to target the isolated d4 pawn!",
+          "best": "SURGICAL! ...Rd2 attacks the helpless d4 pawn while White's Rook is stuck babysitting b2!",
+          "blunder": "Pick on White's weakest target! Slide to d2 (...Rd2!) to attack the isolated d4 pawn!"
+        },
+        "step4": {
+          "prompt": "Step 4: Cash in cleanly! Scoop up the undefended d4 pawn with zero risk!",
+          "hint": "Capture on d4 (...Rxd4!)—a completely free central pawn!",
+          "best": "CLEAN HARVEST! ...Rxd4 puts you up a Knight AND a pawn with zero counterplay for White!",
+          "blunder": "Don't ignore free material! Scoop the undefended d4 pawn with ...Rxd4!"
+        },
+        "step5": {
+          "prompt": "Step 5 — Endgame Golden Rule: Activate your King! Step off the back rank toward the center so your King helps escort your pawns home!",
+          "hint": "Step your King toward the center with ...Kf8! Your King is a fighter in the endgame!",
+          "best": "ZERO-PANIC CONVERSION! ...Qxd4 → ...Re2 → ...Rd2 → ...Rxd4 → ...Kf8! That's how you stop losing Move 33+ Blitz scrambles forever!",
+          "blunder": "Don't leave your King snoozing in the corner during the endgame! Walk it toward the center with ...Kf8!"
+        }
+      }
+    }
   }
 }

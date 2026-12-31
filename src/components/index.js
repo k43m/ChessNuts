@@ -87,3 +87,9 @@ export {
   SPARRING_LEVELS,
   SPARRING_SIDES,
 } from './SparringControls.js';
+
+export {
+  CareerAnalyzerView,
+  createCareerAnalyzerView,
+  ANALYZER_TIME_FILTERS,
+} from './CareerAnalyzerView.js';

@@ -29,8 +29,8 @@ function loadLocale(code) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', `${code}.json`), 'utf8'));
 }
 
-test('MVP_DRILLS exposes all 48 V2.0 Wave 2 drills with two-tier opening filters and clean helpers', () => {
-  assert.equal(MVP_DRILLS.length, 48);
+test('MVP_DRILLS exposes all 54 V3.3 drills with two-tier opening filters and clean helpers', () => {
+  assert.equal(MVP_DRILLS.length, 54);
   assert.deepEqual(OPENING_TIERS, ['under_1000', '1000_to_1400']);
 
   const expectedIds = [
@@ -82,6 +82,12 @@ test('MVP_DRILLS exposes all 48 V2.0 Wave 2 drills with two-tier opening filters
     'black_endgame_promote_race',
     'black_endgame_king_active',
     'black_endgame_rook_cut',
+    'mid_london_ne5_plan',
+    'mid_castle_before_attack',
+    'mid_connect_rooks_open_file',
+    'mid_carokann_c5_break',
+    'mid_carokann_trade_bad_bishop',
+    'mid_spot_queen_mate_blitz',
   ];
 
   assert.deepEqual(
@@ -90,7 +96,7 @@ test('MVP_DRILLS exposes all 48 V2.0 Wave 2 drills with two-tier opening filters
   );
 
   // Verify all 10 V2.0 Wave 2 Black-side drills have orientation === 'black' and Black to move
-  const blackWave2Ids = expectedIds.slice(38);
+  const blackWave2Ids = expectedIds.slice(38, 48);
   assert.equal(blackWave2Ids.length, 10);
   for (const id of blackWave2Ids) {
     const drill = getDrillById(id);
@@ -99,12 +105,24 @@ test('MVP_DRILLS exposes all 48 V2.0 Wave 2 drills with two-tier opening filters
     assert.equal(parseFen(drill.fen).turn, 'b', `${id} must have Black to move`);
   }
 
+  // Verify the 6 V3.3 Blitz Middlegame drills match exact orientation & turn
+  const v33Ids = expectedIds.slice(48);
+  assert.equal(v33Ids.length, 6);
+  for (const id of v33Ids) {
+    const drill = getDrillById(id);
+    assert.ok(drill, `Missing V3.3 middlegame drill ${id}`);
+    assert.equal(drill.type, 'cct');
+    assert.equal(drill.track, 'skills_lab');
+    const expectedTurn = drill.orientation === 'black' ? 'b' : 'w';
+    assert.equal(parseFen(drill.fen).turn, expectedTurn, `${id} FEN turn must match orientation`);
+  }
+
   // V1.0 bug fixes: mate-in-1 and royal fork drills have no bogus safeAlts
   assert.deepEqual(getDrillById('cct_royal_fork').safeAlts, []);
   assert.deepEqual(getDrillById('cct_back_rank_mate').safeAlts, []);
   assert.deepEqual(getDrillById('endgame_ladder_mate').safeAlts, []);
 
-  assert.equal(getDrillsByType('cct').length, 18);
+  assert.equal(getDrillsByType('cct').length, 24);
   assert.equal(getDrillsByType('reflex').length, 9);
   assert.equal(getDrillsByType('opening').length, 10);
   assert.equal(getDrillsByType('opening', { openingTier: 'under_1000' }).length, 6);
@@ -115,15 +133,16 @@ test('MVP_DRILLS exposes all 48 V2.0 Wave 2 drills with two-tier opening filters
   assert.equal(getDrillsByTrack('opening_survival').length, 10);
   assert.equal(getDrillsByTrack('opening_survival', { openingTier: 'under_1000' }).length, 6);
   assert.equal(getDrillsByTrack('opening_survival', { openingTier: '1000_to_1400' }).length, 4);
-  assert.equal(getDrillsByTrack('skills_lab').length, 15);
+  assert.equal(getDrillsByTrack('skills_lab').length, 21);
 
   assert.equal(getDrillById('cct_royal_fork').id, 'cct_royal_fork');
   assert.equal(getDrillById('capa_opposition').id, 'capa_opposition');
   assert.equal(getDrillById('black_cct_knight_fork').id, 'black_cct_knight_fork');
+  assert.equal(getDrillById('mid_london_ne5_plan').id, 'mid_london_ne5_plan');
   assert.equal(getDrillById('nonexistent'), null);
 
   const allPools = getStarterDrillPools();
-  assert.equal(allPools.cct.length, 18);
+  assert.equal(allPools.cct.length, 24);
   assert.equal(allPools.reflex.length, 9);
   assert.equal(allPools.opening.length, 10);
   assert.equal(allPools.endgame.length, 11);
@@ -137,7 +156,7 @@ test('MVP_DRILLS exposes all 48 V2.0 Wave 2 drills with two-tier opening filters
   assert.ok(clubPools.opening.every((d) => d.tier === '1000_to_1400'));
 });
 
-test('all 48 drills have valid FENs, legal bestMoves, legal safeAlts, and exact preFen -> fen transitions for reflex & opening drills', () => {
+test('all 54 drills have valid FENs, legal bestMoves, legal safeAlts, and exact preFen -> fen transitions for reflex & opening drills', () => {
   for (const drill of MVP_DRILLS) {
     // 1. Valid FEN parseable & round-trippable
     const parsed = parseFen(drill.fen);
@@ -205,6 +224,7 @@ test('all 48 drills have valid FENs, legal bestMoves, legal safeAlts, and exact 
     'reflex_mate_threat',
     'reflex_back_rank_drop',
     'black_cct_back_rank',
+    'mid_spot_queen_mate_blitz',
   ]) {
     const drill = getDrillById(mateId);
     const board = createBoardController({ fen: drill.fen });
@@ -248,7 +268,7 @@ test('Anti-Mate-in-1 Guard: no drill safeAlt allows an opponent checkmate-in-1 r
   }
 });
 
-test('all 48 drill i18n keys exist in both locales/en.json and locales/fr.json', () => {
+test('all 54 drill i18n keys exist in both locales/en.json and locales/fr.json', () => {
   const en = loadLocale('en');
   const fr = loadLocale('fr');
 

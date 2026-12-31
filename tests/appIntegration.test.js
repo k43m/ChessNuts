@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v14 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v16 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v14'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -581,9 +581,9 @@ test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Openi
   app.destroy();
 });
 
-test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v14', async () => {
+test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v16', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v14'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
   assert.ok(swSource.includes("'./chess/pgnParser.js'"), 'sw.js must precache pgnParser.js');
   assert.ok(swSource.includes("'./integrations/chessComApi.js'"), 'sw.js must precache chessComApi.js');
 
@@ -693,9 +693,9 @@ test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup sessio
   app.destroy();
 });
 
-test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v14', async () => {
+test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v16', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v14'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
   assert.ok(swSource.includes("'./chess/blunderScanner.js'"), 'sw.js must precache blunderScanner.js');
   assert.ok(swSource.includes("'./chess/blunderWorker.js'"), 'sw.js must precache blunderWorker.js');
 
@@ -826,6 +826,228 @@ test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n
   assert.equal(sparFromMistake.snapshots.length, 1);
   assert.equal(sparFromMistake.moveHistorySan.length, 0);
   assert.equal(sparFromMistake.viewPly, 0);
+
+  app.destroy();
+});
+
+test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, target launches, and sw.js v16', async () => {
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+  assert.ok(swSource.includes("'./integrations/careerAnalyzer.js'"), 'sw.js must precache careerAnalyzer.js');
+  assert.ok(swSource.includes("'./data/middlegamePack.js'"), 'sw.js must precache middlegamePack.js');
+  assert.ok(swSource.includes("'./components/CareerAnalyzerView.js'"), 'sw.js must precache CareerAnalyzerView.js');
+  assert.ok(swSource.includes("'./components/CareerAnalyzerView.css'"), 'sw.js must precache CareerAnalyzerView.css');
+
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /onOpenCareerAnalyzer:/);
+  assert.match(appJs, /middlegame_lab:\s*MIDDLEGAME_LAB_COURSE\.lines\.length/);
+  assert.match(appJs, /Components\.createCareerAnalyzerView/);
+
+  const storage = createMemoryStorage();
+  const dictionaries = loadDictionaries();
+  const mockFetch = async (url) => {
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: [
+            'https://api.chess.com/pub/player/hk43m/games/2026/11',
+            'https://api.chess.com/pub/player/hk43m/games/2026/12',
+          ],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        games: [
+          {
+            time_class: 'blitz',
+            time_control: '300',
+            eco: 'https://www.chess.com/openings/London-System',
+            white: { username: 'hk43m', result: 'timeout' },
+            black: { username: 'rival_blitz', result: 'win' },
+            pgn: '1. d4 {[%clk 0:04:55]} 1... d5 {[%clk 0:04:58]} 2. Bf4 {[%clk 0:00:15]} 2... Nf6 {[%clk 0:04:50]} 0-1',
+          },
+          {
+            time_class: 'rapid',
+            time_control: '600',
+            eco: 'https://www.chess.com/openings/Caro-Kann-Defense',
+            white: { username: 'rival_rapid', result: 'resigned' },
+            black: { username: 'hk43m', result: 'win' },
+            pgn: '1. e4 {[%clk 0:09:55]} 1... c6 {[%clk 0:09:58]} 0-1',
+          },
+        ],
+      }),
+    };
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage,
+    dictionaries,
+    fetchFn: mockFetch,
+  });
+  await app.start();
+
+  // 1. Open Career Analyzer via TrainHub trackId 'career_analyzer' -> defaults username to 'HK43M'
+  app.startTrackSession('career_analyzer');
+  const openedState = app.getCareerAnalyzerState();
+  assert.equal(openedState.open, true);
+  assert.equal(openedState.username, 'HK43M');
+  assert.equal(openedState.timeFilter, 'all');
+
+  // 2. Analyze full history -> fetches both archives, caches all/blitz/rapid, syncs chessComUsername
+  const res = await app.analyzeCareerHistory('HK43M');
+  assert.equal(res.ok, true);
+  assert.equal(app.profileStore.getState().chessComUsername, 'hk43m');
+  assert.equal(app.getCareerAnalyzerState().archivesFetched, 2);
+  assert.equal(app.getCareerAnalyzerState().report.gamesAnalyzed, 4);
+  assert.ok(storage.getItem('chessnuts_career_analyzer'));
+
+  // 3. Instant timeFilter switch between 'blitz', 'rapid', and 'all'
+  app.setCareerTimeFilter('blitz');
+  assert.equal(app.getCareerAnalyzerState().timeFilter, 'blitz');
+  assert.equal(app.getCareerAnalyzerState().report.gamesAnalyzed, 2);
+
+  app.setCareerTimeFilter('rapid');
+  assert.equal(app.getCareerAnalyzerState().timeFilter, 'rapid');
+  assert.equal(app.getCareerAnalyzerState().report.gamesAnalyzed, 2);
+
+  // 4. Target CTA launches exact course or track in 1 tap
+  app.handleCareerTargetSelect({ targetType: 'course', targetId: 'middlegame_lab' });
+  assert.equal(app.getCareerAnalyzerState().open, false);
+  assert.equal(app.profileStore.getState().activeTab, 'train');
+  assert.equal(app.profileStore.getState().lastCourseId, 'middlegame_lab');
+
+  app.handleCareerTargetSelect({ targetType: 'course', targetId: 'london_system' });
+  assert.equal(app.profileStore.getState().activeTab, 'openings');
+  assert.equal(app.profileStore.getState().lastCourseId, 'london_system');
+
+  app.handleCareerTargetSelect({ targetType: 'track', targetId: 'blunder_radar' });
+  assert.ok(app.getActiveSession(), 'blunder_radar target should start a drill session');
+
+  // 5. Launch middlegame_lab study directly via startOpeningLine (per-line orientation + 5 steps)
+  const midSession = app.startOpeningLine('middlegame_lab', 'mid_study_carokann_plan', {
+    mode: 'drill',
+    nodeId: 'middlegame_lab:mid_study_carokann_plan:drill',
+  });
+  assert.ok(midSession);
+  assert.equal(midSession.opening.id, 'middlegame_lab');
+  assert.equal(midSession.line.id, 'mid_study_carokann_plan');
+  assert.equal(midSession.runner.getState().orientation, 'black');
+  assert.equal(midSession.runner.getState().totalPlayerSteps, 5);
+  assert.equal(app.profileStore.getState().lastCourseId, 'middlegame_lab');
+
+  // 6. Launch middlegame_lab via TrainHub trackId -> switches to train course view
+  app.startTrackSession('middlegame_lab');
+  assert.equal(app.profileStore.getState().activeTab, 'train');
+  assert.equal(app.profileStore.getState().lastCourseId, 'middlegame_lab');
+  assert.equal(app.getActiveSession(), null);
+  assert.equal(app.getActiveOpeningSession(), null);
+
+  app.destroy();
+});
+
+test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v16', async () => {
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /scopeFilter:\s*analyzerState\.scopeFilter/);
+  assert.match(appJs, /progression:\s*analyzerState\.progression/);
+  assert.match(appJs, /onScopeFilterChange:/);
+
+  const storage = createMemoryStorage();
+  const dictionaries = loadDictionaries();
+
+  // Build 26 chronological Blitz games so Last-20 vs Baseline (6 earlier games) activates cleanly
+  const games = [];
+  const baseTs = 1700200000;
+  for (let i = 0; i < 26; i += 1) {
+    const isWin = i >= 6;
+    games.push({
+      time_class: 'blitz',
+      time_control: '300',
+      end_time: baseTs + i * 1800,
+      eco: 'https://www.chess.com/openings/London-System',
+      white: { username: 'hk43m', result: isWin ? 'win' : 'resigned', rating: 650 + i * 3 },
+      black: { username: `opp_${i}`, result: isWin ? 'resigned' : 'win', rating: 650 },
+      pgn: '1. d4 {[%clk 0:04:55]} 1... d5 {[%clk 0:04:58]} 2. Bf4 {[%clk 0:04:45]} 2... Nf6 {[%clk 0:04:50]} 1-0',
+    });
+  }
+
+  const mockFetch = async (url) => {
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: ['https://api.chess.com/pub/player/hk43m/games/2026/12'],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ games }),
+    };
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage,
+    dictionaries,
+    fetchFn: mockFetch,
+  });
+  await app.start();
+
+  app.openCareerAnalyzer();
+  assert.equal(app.getCareerAnalyzerState().scopeFilter, 'full');
+
+  const res = await app.analyzeCareerHistory('HK43M');
+  assert.equal(res.ok, true);
+  assert.ok(res.cache.progressions.all);
+  assert.ok(res.cache.progressions.blitz);
+  assert.ok(res.cache.progressions.rapid);
+
+  // Persisted offline cache includes progressions alongside reports
+  const cached = JSON.parse(storage.getItem('chessnuts_career_analyzer'));
+  assert.equal(cached.progressions.blitz.hasBaseline, true);
+  assert.equal(cached.progressions.blitz.recentGamesCount, 20);
+  assert.equal(cached.progressions.blitz.baselineGamesCount, 6);
+
+  // Full history scope -> 26 games; switching to 'last20' swaps active report to recentReport (20 games)
+  assert.equal(app.getCareerAnalyzerState().report.gamesAnalyzed, 26);
+  app.setCareerScopeFilter('last20');
+  assert.equal(app.getCareerAnalyzerState().scopeFilter, 'last20');
+  assert.equal(app.getCareerAnalyzerState().report.gamesAnalyzed, 20);
+  assert.equal(app.getCareerAnalyzerState().progression.recentGamesCount, 20);
+  app.setCareerScopeFilter('full');
+  assert.equal(app.getCareerAnalyzerState().report.gamesAnalyzed, 26);
+
+  // targetType === 'tab' -> closes analyzer and switches activeTab to 'openings'
+  app.openCareerAnalyzer();
+  app.handleCareerTargetSelect({ targetType: 'tab', targetId: 'openings' });
+  assert.equal(app.getCareerAnalyzerState().open, false);
+  assert.equal(app.profileStore.getState().activeTab, 'openings');
+  assert.equal(app.getActiveSession(), null);
+  assert.equal(app.getActiveSparringSession(), null);
+
+  // targetType === 'sparring' -> closes analyzer and starts Sparring Bot session
+  app.openCareerAnalyzer();
+  app.handleCareerTargetSelect({ targetType: 'sparring', targetId: 'sparring_bot' });
+  assert.equal(app.getCareerAnalyzerState().open, false);
+  const sparring = app.getActiveSparringSession();
+  assert.ok(sparring, 'sparring target must launch an activeSparringSession');
+  assert.equal(sparring.level, 'squirrel_1050');
+  assert.equal(sparring.playerSide, 'white');
 
   app.destroy();
 });
