@@ -918,6 +918,90 @@
       "hint": "Ignore les pions en prise ! Ton Fou d3 et ta Dame e4 forment une batterie mortelle — fracasse h7 avec Dxh7# pour un MAT INSTANTANÉ !",
       "explain_best": "ÉCHEC ET MAT SUR-LE-CHAMP ! Dxh7# clôt la partie sur place — voilà pourquoi l'E.P.M. (Échecs AVANT Prises) fait gagner des centaines d'Elo en Blitz !",
       "explain_blunder": "Alerte vision tunnel ! Ne croque jamais un pion au hasard quand tu as mat en 1 — ton Fou d3 protège h7, donc Dxh7# gagne tout de suite !"
+    },
+    "blitz_m1_london_qf6": {
+      "title": "K.-O. sur cases noires façon Londres",
+      "prompt": "Chaos total en milieu de jeu — 24 pièces partout ! Ignore le vacarme à l'aile dame et scanne tes ÉCHECS d'abord : les Noirs ont ruiné leurs cases noires autour du Roi !",
+      "hint": "Ton pion e5, ton Fou g5 et ton Cavalier e7 enferment le Roi noir dans une cage de cases noires ! Glisse ta Dame f3 droit en f6 pour un MAT INSTANTANÉ !",
+      "explain_best": "BOUM ! Df6# est un échec et mat pur jus ! Ton pion e5 protège la Dame, ton Fou g5 verrouille h6 et ton Cavalier e7 boucle g8 — rideau en un clic !",
+      "explain_blunder": "Ne joue jamais mou quand le Roi adverse est en cage ! Scanne toujours les échecs d'abord — Df6# termine la partie sur-le-champ !"
+    },
+    "blitz_m1_back_rank_clutter": {
+      "title": "Embuscade du couloir en plein bazar",
+      "prompt": "Les Noirs ont été gourmands et ont envoyé leurs DEUX Tours chasser chez toi ! Ne panique pas pour ton pion a2 — regarde tout au bout de la colonne e ouverte !",
+      "hint": "Le Roi noir est coincé derrière ses pions f7–g7–h7 sans aucun défenseur sur la 8e rangée ! Envoie ta Tour e1 droit en e8 (Te8#) !",
+      "explain_best": "ÉCHEC ET MAT ! Te8# punit aussitôt la gourmandise des Tours noires ! Vérifie toujours la dernière rangée adverse avant de défendre un petit pion !",
+      "explain_blunder": "Arrête de défendre des pions quand tu as mat sur l'échiquier ! Les Noirs ont déserté leur 8e rangée — claque Te8# pour gagner illico !"
+    },
+    "blitz_m1_black_qg2": {
+      "title": "Mat du Fou sniper + Dame",
+      "prompt": "Le Cavalier blanc a sauté vers l'avant pour faire le malin en abandonnant son Roi ! Ton Fou b7 est un sniper caché — repère le mat en 1 à travers la foule !",
+      "hint": "Suis la grande diagonale de ton Fou b7 jusqu'en g2 ! Écrase g2 avec ta Dame g5 (...Dxg2#) pour un échec et mat instantané !",
+      "explain_best": "MAT DE SNIPER ! ...Dxg2# gagne tout de suite car ton Fou b7 protège ta Dame et le Roi blanc n'a plus aucune case de fuite !",
+      "explain_blunder": "Ne te laisse pas distraire par les pièces blanches au centre ! Ton Fou b7 vise droit g2 — assène ...Dxg2# dès maintenant !"
+    },
+    "blitz_m1_black_back_rank": {
+      "title": "Punition du couloir en Caro-Kann",
+      "prompt": "Les Blancs ont jeté leur Dame et leurs DEUX Tours sur ton aile dame — en oubliant de laisser un seul gardien sur la 1re rangée ! Punis-les en un coup !",
+      "hint": "Regarde le Roi blanc emmuré en g1 derrière f2–g2–h2 ! Lâche ta Tour e8 tout en bas de la colonne e ouverte avec ...Te1# !",
+      "explain_best": "GLACIAL ! ...Te1# plie l'affaire sur place ! Quand ton adversaire met tout d'un seul côté de l'échiquier, vérifie TOUJOURS sa dernière rangée !",
+      "explain_blunder": "Ne panique jamais à défendre b6 quand tu as mat en 1 ! Les Blancs ont laissé la 1re rangée grande ouverte — claque ...Te1# !"
+    },
+    "blitz_hang_free_queen": {
+      "title": "Dame gratuite en plein jour !",
+      "prompt": "En Blitz 5 minutes, les adversaires posent leur Dame en prise TOUT le temps sur un échiquier chargé — à condition de scanner les PRISES ! Les Noirs viennent d'offrir leur Dame. Croque-la !",
+      "hint": "Réveille ton Fou c1 qui somnole ! Sa diagonale vers f4 est grande ouverte — capture la Dame noire totalement sans défense par Fxf4 !",
+      "explain_best": "MERCI POUR LES NOISETTES ! Fxf4 ramasse une Dame 100 % gratuite ! Scanne toujours tes Fous restés à l'arrière — ils adorent sniper les Dames étourdies !",
+      "explain_blunder": "Tu viens de passer devant une DAME GRATUITE ! Avant de bouger autre chose, scanne chaque prise — ton Fou c1 rafle la Dame noire par Fxf4 !"
+    },
+    "blitz_hang_free_knight": {
+      "title": "Punis le bond imprudent au centre",
+      "prompt": "Les Noirs viennent de faire bondir leur Cavalier en d4 pour attaquer ta Dame — du pur « hope chess » de Blitz ! Ne fuis pas bêtement ; vérifie d'abord si ce Cavalier est défendu !",
+      "hint": "Compte les défenseurs noirs sur d4 : ZÉRO ! Ne recule pas ta Dame — découpe tout simplement ce Cavalier gratuit avec Cxd4 !",
+      "explain_best": "PIÈCE NETTE EN PLUS ! Cxd4 élimine la menace sur ta Dame ET gagne un Cavalier sans défense — vérifie toujours si tu peux capturer l'attaquant d'abord !",
+      "explain_blunder": "Ne recule jamais par réflexe quand une pièce t'attaque ! Vérifie d'abord si elle est en prise — le Cavalier noir en d4 a ZÉRO défenseur, donc Cxd4 gagne une pièce gratuite !"
+    },
+    "blitz_hang_black_free_rook": {
+      "title": "Braquage de la Tour du coin (...Dxa1+ !)",
+      "prompt": "Les Blancs ont oublié de roquer ET laissé la grande diagonale grande ouverte ! Scanne les échecs et prises de ta Dame jusqu'au coin de l'échiquier !",
+      "hint": "Regarde depuis ta Dame f6 tout droit jusqu'en a1 ! La Tour blanche en a1 est totalement sans défense — chipe-la AVEC ÉCHEC (...Dxa1+) !",
+      "explain_best": "HOLD-UP EN PLEIN JOUR ! ...Dxa1+ rafle une Tour nette avec échec ! Scanne toujours les diagonales jusqu'au bout — les coins cachent des Tours gratuites jusqu'à 1200 Elo !",
+      "explain_blunder": "Vision tunnel ! Ne fixe pas seulement le centre — ta Dame f6 peut filer jusqu'en a1 et voler la Tour blanche sans défense avec échec (...Dxa1+) !"
+    },
+    "blitz_hang_black_free_bishop": {
+      "title": "Balayage de Dame sur la 5e rangée",
+      "prompt": "Les Blancs ont joué Fg5 en pilote automatique pour clouer ton Cavalier — sans remarquer ta Dame tout à l'autre bout de l'échiquier ! Repère la prise horizontale gratuite !",
+      "hint": "Regarde droit à travers la 5e rangée depuis ta Dame a5 jusqu'en g5 ! Le Fou blanc en g5 a ZÉRO défenseur — croque-le gratis avec ...Dxg5 !",
+      "explain_best": "SNIPE HORIZONTAL ! ...Dxg5 cueille un Fou totalement gratuit ! Sous 1000 Elo, presque tout le monde rate les prises latérales de Dame — plus TOI !",
+      "explain_blunder": "N'oublie pas la vision latérale de la Dame ! Toute la 5e rangée est dégagée et le Fou g5 est sans défense — prends-le avec ...Dxg5 !"
+    },
+    "blitz_save_queen_attack": {
+      "title": "Radar Danger : sauve ta Dame !",
+      "prompt": "ALERTE ROUGE ! Les Noirs viennent de jouer ...Fc5 pour attaquer ta Dame en d4 — et presque toutes les cases devant sont piégées ! Mets-la vite sur une case SÛRE et active !",
+      "hint": "Ne saute pas sur le côté dans les pions ou le Fou noir ! Recule ta Dame d'une case en d3 (Dd3 !) — c'est 100 % sûr, ça défend e4 et ça reste actif !",
+      "explain_best": "SAUVETAGE EN OR ! Dd3 met ta Dame à l'abri sur une case solide et active qui protège ton pion e4 loin de tous les pièges noirs !",
+      "explain_blunder": "AÏE — alerte Dame ! Le Fou c5 attaque ta Dame et les cases avant (c4, a4, d5 ou e3) sont toutes contrôlées ! Replie-toi proprement en Dd3 !"
+    },
+    "blitz_stop_enemy_mate_w": {
+      "title": "Blocage d'urgence : stoppe ...Dxh2# !",
+      "prompt": "ARRÊTE TOUT ! Les Noirs ont aligné une batterie mortelle Fd6 + Dh4 menaçant ...Dxh2# au coup suivant ! Défends ton Roi ET chasse leur Dame !",
+      "hint": "Pousse g3 ! Tu claques la porte au nez du Fou d6 noir sur la diagonale ET tu attaques la Dame h4 en même temps !",
+      "explain_best": "SAUVEUR ! g3 coupe court à ...Dxh2# sur-le-champ ET éjecte la Dame noire de ton aile roi — défense propre avec tempo !",
+      "explain_blunder": "TU FONCES DANS LE MAT ! Le Fou d6 et la Dame h4 noirs menacent ...Dxh2# au prochain coup — ferme la diagonale tout de suite avec g3 !"
+    },
+    "blitz_save_black_knight": {
+      "title": "Fuis le pion vers un avant-poste",
+      "prompt": "Les Blancs viennent de pousser e5 pour chasser ton Cavalier f6 ! Ne saute pas dans le vide (e4, g4 et h5 sont TOUTES contrôlées) — bondis sur l'avant-poste central sûr !",
+      "hint": "La poussée e5 a laissé la case d5 grande ouverte — et ton pion c6 la protège ! Saute droit en d5 (...Cd5 !) pour un Cavalier monstrueux et en sécurité !",
+      "explain_best": "CONTRE-JEU D'ÉCOLE ! ...Cd5 sauve ton Cavalier ET l'installe sur un avant-poste central inébranlable soutenu par c6 — la défense devient une arme !",
+      "explain_blunder": "Alerte danger ! Le pion e5 blanc va croquer ton Cavalier f6, et sauter en e4, g4 ou h5 le donne gratis ! Rebondis au centre en sécurité avec ...Cd5 !"
+    },
+    "blitz_stop_enemy_mate_b": {
+      "title": "Désamorce la batterie Dh7#",
+      "prompt": "RADAR DANGER ! Les Blancs ont armé Fd3 + De4 et menacent Dxh7# en UN coup ! Attention : ...h6 se fait quand même mater ! Trouve la défense la plus propre qui sauve ton Roi ET chasse la Dame !",
+      "hint": "Envoie ton Cavalier d7 en f6 (...Cf6 !) — il garde h7 sans affaiblir un seul pion ET attaque la Dame blanche en e4 au passage !",
+      "explain_best": "DÉFENSE DE GRAND MAÎTRE ! ...Cf6 couvre h7 proprement, garde tes pions du roque intacts ET force la Dame blanche à reculer ! (...g6 et ...f5 restent aussi sûrs.)",
+      "explain_blunder": "MAT IMMINENT ! Les Blancs menacent Dxh7# (et ...h6 laisse ENCORE passer Dh7#) ! Ramène ton Cavalier défendre h7 avec ...Cf6 !"
     }
   },
   "openings": {
@@ -3419,7 +3503,13 @@
     "live_position": "En direct",
     "hint_cta": "💡 Indice",
     "you_label": "Vous",
-    "material_even": "Égal"
+    "material_even": "Égal",
+    "clock_label": "Pendule",
+    "clock_off": "Sans",
+    "clock_3_2": "3+2",
+    "clock_5_0": "5+0",
+    "loss_timeout": "Temps écoulé ! Essayez le 3+2 ou des scans C.C.T. plus rapides !",
+    "win_timeout": "Le bot est tombé au temps — victoire ! (+40 🌰)"
   },
   "chesscom": {
     "card_title": "Binôme Chess.com",
@@ -3478,6 +3568,7 @@
     "clock_early_mid": "Début milieu de jeu (11–20)",
     "clock_late_mid": "Fin milieu de jeu (21–30)",
     "clock_low_time": "{pct} % de défaites sous 30 s ({timeouts} au temps)",
+    "clock_mixed_note": "Plusieurs cadences mélangées — filtrez sur Blitz ou Rapide pour les pourcentages exacts.",
     "section_phases": "Où surviennent vos défaites",
     "phase_opening": "Ouverture (1–10)",
     "phase_early_mid": "Début milieu (11–20)",
@@ -3538,6 +3629,14 @@
       "status_regressed": "Baisse",
       "status_steady": "Stable"
     },
+    "blunder_scan_title": "Scan des Vraies Gaffes (15 dernières parties)",
+    "blunder_scan_cta": "🔍 Scanner mes vraies gaffes",
+    "blunder_scan_running": "Analyse de la partie {current}/{total}…",
+    "blunder_scan_empty": "Scannez vos 15 dernières parties pour distinguer mats ratés et pièces en prise des vrais sujets stratégiques.",
+    "blunder_motif_mates": "{count} Mat(s) raté(s)",
+    "blunder_motif_hanging": "{count} Pièce(s) en prise",
+    "blunder_motif_tactical": "{count} Chute(s) tactique(s)",
+    "blunder_scan_review_cta": "Corriger dans la File ({count})",
     "advice": {
       "middlegame_clock_freeze": {
         "title": "Panne au chrono en milieu de jeu (Coups 11–20)",
@@ -3604,6 +3703,18 @@
         "body": "Tu as abandonné tôt (coup ≤20) dans {earlyResignPct} % de tes défaites (dont {abandonedLosses} parties quittées). Sous 1200 Elo, l'adversaire rend la Dame tout le temps — fais-le bosser pour la victoire !",
         "action": "S'entraîner à résister face au Bot",
         "off_app": "Réflexe hors appli — « Jamais d'abandon sous 1200 » : Oblige ton adversaire à vraiment te mater (ou jusqu'à Roi nu contre Dame). Tu vas retourner 10 à 15 % de tes Blitz « perdus » !"
+      },
+      "blitz_vs_rapid_gap": {
+        "title": "Écart de panique au chrono : Rapide {rapidElo} vs Blitz {blitzElo}",
+        "body": "Ton Elo Rapide ({rapidElo}) dépasse ton Blitz ({blitzElo}) de {gap} points ! Preuve que tu as DÉJÀ le niveau dans la tête — seule la panique du 5+0 freine ton Blitz. Forge des réflexes calmes et rapides contre notre Bot avec pendule !",
+        "action": "S'entraîner à la pendule (Bot)",
+        "off_app": "Réflexe hors appli : Joue en Blitz avec incrément (5+3 ou 3+2) pendant 7 jours pour tuer la panique du chrono, et impose un scan E.P.M. d'1 seconde par coup au lieu de figer 20 secondes !"
+      },
+      "hanging_pieces_missed_tactics": {
+        "title": "Alerte Scan Gaffes : {total} tactiques en 1 coup ratées",
+        "body": "Ton scan de vraies parties a repéré {missedMates} mat(s) raté(s) et {hangingPieces} pièce(s) en prise ({total} glissades tactiques au total) ! Corriger ces angles morts en 1 coup est le bond de +200 Elo le plus rapide aux échecs — rejoue tes propres gaffes dès maintenant !",
+        "action": "Corriger mes gaffes scannées",
+        "off_app": "Réflexe hors appli : Avant de toucher UNE pièce en Blitz, fais un contrôle Anti-Gaffe d'1 seconde — (1) Ai-je mat en 1 ? (2) Ont-ils laissé une pièce sans défense ? (3) Ma case est-elle sûre ?"
       }
     }
   },

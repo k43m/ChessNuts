@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v16 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v17 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -581,9 +581,9 @@ test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Openi
   app.destroy();
 });
 
-test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v16', async () => {
+test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
   assert.ok(swSource.includes("'./chess/pgnParser.js'"), 'sw.js must precache pgnParser.js');
   assert.ok(swSource.includes("'./integrations/chessComApi.js'"), 'sw.js must precache chessComApi.js');
 
@@ -693,9 +693,9 @@ test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup sessio
   app.destroy();
 });
 
-test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v16', async () => {
+test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
   assert.ok(swSource.includes("'./chess/blunderScanner.js'"), 'sw.js must precache blunderScanner.js');
   assert.ok(swSource.includes("'./chess/blunderWorker.js'"), 'sw.js must precache blunderWorker.js');
 
@@ -830,9 +830,9 @@ test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n
   app.destroy();
 });
 
-test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, target launches, and sw.js v16', async () => {
+test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, target launches, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
   assert.ok(swSource.includes("'./integrations/careerAnalyzer.js'"), 'sw.js must precache careerAnalyzer.js');
   assert.ok(swSource.includes("'./data/middlegamePack.js'"), 'sw.js must precache middlegamePack.js');
   assert.ok(swSource.includes("'./components/CareerAnalyzerView.js'"), 'sw.js must precache CareerAnalyzerView.js');
@@ -953,9 +953,9 @@ test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, 
   app.destroy();
 });
 
-test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v16', async () => {
+test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v16'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
 
   const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
   assert.match(appJs, /scopeFilter:\s*analyzerState\.scopeFilter/);
@@ -1048,6 +1048,205 @@ test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparr
   assert.ok(sparring, 'sparring target must launch an activeSparringSession');
   assert.equal(sparring.level, 'squirrel_1050');
   assert.equal(sparring.playerSide, 'white');
+
+  app.destroy();
+});
+
+test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer blunder scan integration, middlegamePack eloRange & sw.js v17', async () => {
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+
+  const { MIDDLEGAME_LAB_COURSE } = await import('../src/data/middlegamePack.js');
+  assert.equal(MIDDLEGAME_LAB_COURSE.eloRange, '800–1400');
+
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /onScanBlunders:/);
+  assert.match(appJs, /onClockPresetChange/);
+  assert.match(appJs, /playerTimeMs:/);
+  assert.match(appJs, /botTimeMs:/);
+  assert.match(appJs, /activeTurn:/);
+
+  // Fake window timer harness to verify 1000ms interval start & cleanup cleanly
+  const intervals = new Map();
+  let nextIntervalId = 1;
+  const fakeWin = {
+    setInterval(fn, ms) {
+      const id = nextIntervalId++;
+      intervals.set(id, { fn, ms, cleared: false });
+      return id;
+    },
+    clearInterval(id) {
+      const entry = intervals.get(id);
+      if (entry) entry.cleared = true;
+    },
+  };
+
+  const hangingQueenPgn = [
+    '[White "hk43m"]',
+    '[Black "TacticOpponent"]',
+    '[ECO "C50"]',
+    '[ECOUrl "https://www.chess.com/openings/Italian-Game"]',
+    '1. e4 e5 2. Nc3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. Qg4 Nxg4 6. Nf3 O-O 0-1',
+  ].join('\n');
+
+  const mockFetch = async (url) => {
+    if (url.endsWith('/stats')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chess_rapid: { last: { rating: 901 } },
+          chess_blitz: { last: { rating: 613 } },
+        }),
+      };
+    }
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: ['https://api.chess.com/pub/player/hk43m/games/2026/12'],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        games: [
+          {
+            url: 'https://www.chess.com/game/live/555001',
+            time_class: 'blitz',
+            time_control: '300',
+            end_time: 1700600100,
+            eco: 'https://www.chess.com/openings/Italian-Game',
+            white: { username: 'hk43m', result: 'resigned', rating: 613 },
+            black: { username: 'TacticOpponent', result: 'win', rating: 620 },
+            pgn: hangingQueenPgn,
+          },
+          {
+            url: 'https://www.chess.com/game/live/555002',
+            time_class: 'blitz',
+            time_control: '300',
+            end_time: 1700600500,
+            eco: 'https://www.chess.com/openings/Italian-Game',
+            white: { username: 'hk43m', result: 'resigned', rating: 610 },
+            black: { username: 'TacticOpponent2', result: 'win', rating: 620 },
+            pgn: hangingQueenPgn,
+          },
+        ],
+      }),
+    };
+  };
+
+  const storage = createMemoryStorage();
+  const app = createChessNutsApp({
+    document: null,
+    window: fakeWin,
+    navigator: null,
+    storage,
+    dictionaries: loadDictionaries(),
+    fetchFn: mockFetch,
+  });
+  await app.start();
+
+  // 1. Sync Chess.com ratings (Rapid 901 / Blitz 613) + analyze full history -> blitz_vs_rapid_gap fires live!
+  await app.syncChessCom('HK43M');
+  app.openCareerAnalyzer();
+  const analysisRes = await app.analyzeCareerHistory('HK43M');
+  assert.equal(analysisRes.ok, true);
+  assert.equal(app.getCareerAnalyzerState().canScanBlunders, true);
+  assert.equal(app.getCareerAnalyzerState().fetchedGamesCount, 2);
+  assert.ok(
+    analysisRes.report.diagnostics.some((d) => d.ruleId === 'blitz_vs_rapid_gap'),
+    'blitz_vs_rapid_gap must fire live when Rapid(901) - Blitz(613) >= 150'
+  );
+
+  // 2. Run Analyzer Blunder Scan -> detects hanging-Queen blunders, summarizes motifs, injects into mistakeQueue, and triggers hanging_pieces_missed_tactics!
+  const scanRes = await app.scanCareerBlunders({ forceSync: true });
+  assert.equal(scanRes.ok, true);
+  assert.ok(scanRes.count >= 2);
+  assert.ok(scanRes.summary.hangingPieces >= 2);
+  assert.equal(app.getCareerAnalyzerState().scanningBlunders, false);
+  assert.deepEqual(app.getCareerAnalyzerState().blunderSummary, scanRes.summary);
+  assert.ok(
+    app.mistakeQueue.getAll().filter((m) => m.source === 'chesscom').length >= 2,
+    'Analyzer blunder scan must inject scanned blunders into mistakeQueue'
+  );
+
+  const refreshedReport = app.getCareerAnalyzerState().report;
+  assert.equal(
+    refreshedReport.diagnostics[0].ruleId,
+    'hanging_pieces_missed_tactics',
+    'hanging_pieces_missed_tactics must become Priority #1 after scanning >=2 hanging pieces'
+  );
+  assert.equal(refreshedReport.weeklyRoutine[0].ruleId, 'hanging_pieces_missed_tactics');
+
+  // 3. Target tab/review closes analyzer and switches cleanly to Mistake Review tab
+  app.handleCareerTargetSelect({ targetType: 'tab', targetId: 'review' });
+  assert.equal(app.getCareerAnalyzerState().open, false);
+  assert.equal(app.profileStore.getState().activeTab, 'review');
+
+  // 4. Sparring Clock: Off -> 3+2 -> tick -> move (+2s increment) -> 5+0 -> player timeout & bot timeout (+40 nuts)
+  const spar = app.startSparringSession({ playerSide: 'white', level: 'squirrel_1050' });
+  assert.equal(spar.clockPreset, 'off');
+  assert.equal(spar.playerTimeMs, 0);
+  assert.equal(spar.clockIntervalId, null);
+
+  // Switch to 3+2 -> 180000ms each + 1000ms interval active
+  assert.equal(app.handleSparringClockPresetChange('3+2'), '3+2');
+  assert.equal(spar.playerTimeMs, 180000);
+  assert.equal(spar.botTimeMs, 180000);
+  assert.ok(spar.clockIntervalId !== null);
+  const firstIntervalId = spar.clockIntervalId;
+  assert.equal(intervals.get(firstIntervalId).ms, 1000);
+
+  // Tick once on player turn -> -1000ms from player clock
+  intervals.get(firstIntervalId).fn();
+  assert.equal(spar.playerTimeMs, 179000);
+  assert.equal(spar.botTimeMs, 180000);
+
+  // Make a legal move in 3+2 -> player gets +2000ms increment (and headless bot replies & gets +2000ms increment!)
+  const moveRes = app.handleSparringPlayerMove({ from: 'e2', to: 'e4' });
+  assert.equal(moveRes.ok, true);
+  assert.equal(spar.playerTimeMs, 181000);
+  assert.equal(spar.botTimeMs, 182000);
+
+  // Switch to 5+0 -> old interval cleared, new 300000ms clock started, 0 increment on moves
+  assert.equal(app.handleSparringClockPresetChange('5+0'), '5+0');
+  assert.equal(intervals.get(firstIntervalId).cleared, true);
+  assert.equal(spar.playerTimeMs, 300000);
+  assert.equal(spar.botTimeMs, 300000);
+  const secondIntervalId = spar.clockIntervalId;
+  assert.ok(secondIntervalId !== null && secondIntervalId !== firstIntervalId);
+
+  // Player timeout triggers sparring.loss_timeout and cleans up interval
+  spar.playerTimeMs = 1000;
+  intervals.get(secondIntervalId).fn();
+  assert.equal(spar.playerTimeMs, 0);
+  assert.equal(spar.gameOver, 'loss');
+  assert.equal(spar.clockIntervalId, null);
+  assert.equal(intervals.get(secondIntervalId).cleared, true);
+
+  // Bot timeout triggers sparring.win_timeout + awards +40 nuts!
+  const nutsBefore = app.progressionEngine.getState().nutsBalance;
+  const botFlagSpar = app.startSparringSession({
+    // Position where it's Black's (bot's) turn? Start as White after 1.e4 or just flip fen turn for direct tick test
+    fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1',
+    playerSide: 'white',
+    level: 'squirrel_1050',
+    clockPreset: '5+0',
+  });
+  // Force bot turn on fen without moving so tickSparringClock deducts from botTimeMs
+  botFlagSpar.fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+  botFlagSpar.botTimeMs = 1000;
+  const botIntervalId = botFlagSpar.clockIntervalId;
+  intervals.get(botIntervalId).fn();
+  assert.equal(botFlagSpar.botTimeMs, 0);
+  assert.equal(botFlagSpar.gameOver, 'win');
+  assert.equal(botFlagSpar.clockIntervalId, null);
+  assert.equal(intervals.get(botIntervalId).cleared, true);
+  assert.equal(app.progressionEngine.getState().nutsBalance - nutsBefore, 40);
 
   app.destroy();
 });

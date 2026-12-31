@@ -29,7 +29,10 @@ import {
   computeMaterialSummary,
   findKingCheckSquare,
 } from './chess/sparringBot.js';
-import { scanGamesForBlunders } from './chess/blunderScanner.js';
+import {
+  scanGamesForBlunders,
+  summarizeBlunderScan,
+} from './chess/blunderScanner.js';
 import { createCctDrill } from './drills/cctEngine.js';
 import {
   createDailySession,
@@ -76,6 +79,8 @@ import {
   CAREER_CACHE_KEY,
   analyzeCareerGames,
   analyzeLast20Progression,
+  evaluateCoachDiagnostics,
+  buildWeeklyRoutine,
   fetchFullChessComHistory,
   saveCareerCache,
   loadCareerCache,
@@ -110,6 +115,16 @@ const BOARD_THEME_SHOP_MAP = Object.freeze({
   board_oak_wood: 'oakWood',
   board_teal_club: 'tealClub',
 });
+
+const SPARRING_CLOCK_PRESETS = Object.freeze({
+  off: Object.freeze({ baseMs: 0, incMs: 0 }),
+  '3+2': Object.freeze({ baseMs: 180000, incMs: 2000 }),
+  '5+0': Object.freeze({ baseMs: 300000, incMs: 0 }),
+});
+
+function normalizeClockPreset(preset) {
+  return preset === '3+2' || preset === '5+0' ? preset : 'off';
+}
 
 const RECENT_DRILLS_STORAGE_KEY = 'chessnuts_recent_drills';
 const RECENT_DRILLS_MAX = 20;
@@ -547,6 +562,10 @@ export function createChessNutsApp({
         errorCode: null,
         progress: { current: 0, total: 0 },
         cache: restoredCareerCache,
+        fetchedGamesByFilter: { all: [], blitz: [], rapid: [] },
+        blunderSummary: restoredCareerCache?.blunderSummary || null,
+        scanningBlunders: false,
+        scanProgress: { current: 0, total: 0 },
         username:
           profileStore.getState().chessComUsername ||
           restoredCareerCache?.username ||
@@ -589,6 +608,10 @@ export function createChessNutsApp({
     progress: { current: 0, total: 0 },
     errorCode: null,
     cache: initialCareerCache,
+    fetchedGamesByFilter: { all: [], blitz: [], rapid: [] },
+    blunderSummary: initialCareerCache?.blunderSummary || null,
+    scanningBlunders: false,
+    scanProgress: { current: 0, total: 0 },
   };
   let chessComState = {
     loading: false,
@@ -600,6 +623,7 @@ export function createChessNutsApp({
     lastScanResult: null,
   };
   let activeBlunderWorker = null;
+  let activeAnalyzerBlunderWorker = null;
   let pendingSwReload = false;
   let lastReactionIndex = { blunder: -1, brilliant: -1, thinking: -1 };
   let activeSession = null;
@@ -646,8 +670,23 @@ export function createChessNutsApp({
     return id;
   }
 
+  function clearSparringClock(session = activeSparringSession) {
+    if (!session || session.clockIntervalId === null || session.clockIntervalId === undefined) {
+      return;
+    }
+    const clearIntFn =
+      win && typeof win.clearInterval === 'function' ? win.clearInterval.bind(win) : clearInterval;
+    try {
+      clearIntFn(session.clockIntervalId);
+    } catch {
+      // Ignore clearInterval errors in headless contexts.
+    }
+    session.clockIntervalId = null;
+  }
+
   function clearTimers() {
     clearPendingAnimations();
+    clearSparringClock();
     if (activeReflexInterval !== null) {
       clearInterval(activeReflexInterval);
       activeReflexInterval = null;
@@ -1078,6 +1117,20 @@ export function createChessNutsApp({
     activeBlunderWorker = null;
   }
 
+  function terminateAnalyzerBlunderWorker() {
+    if (
+      activeAnalyzerBlunderWorker &&
+      typeof activeAnalyzerBlunderWorker.terminate === 'function'
+    ) {
+      try {
+        activeAnalyzerBlunderWorker.terminate();
+      } catch {
+        // Ignore worker termination errors.
+      }
+    }
+    activeAnalyzerBlunderWorker = null;
+  }
+
   function finalizeBlunderScanResults(blunders) {
     const list = Array.isArray(blunders) ? blunders : [];
     for (const blunder of list) {
@@ -1304,6 +1357,265 @@ export function createChessNutsApp({
     render();
   }
 
+  function sliceLatestAnalyzerGames(username, games, filter, limit = 15) {
+    const user = sanitizeUsername(username || '');
+    if (!user || !Array.isArray(games) || games.length === 0) return [];
+    const eligible = [];
+    for (let i = 0; i < games.length; i += 1) {
+      const g = games[i];
+      if (!g || typeof g !== 'object') continue;
+      if (typeof g.pgn !== 'string' || !g.pgn.trim()) continue;
+      const tc = String(g.time_class || '').trim().toLowerCase();
+      if (filter === 'blitz' && tc !== 'blitz') continue;
+      if (filter === 'rapid' && tc !== 'rapid') continue;
+      if (filter === 'all' && tc !== 'blitz' && tc !== 'rapid') continue;
+      const wUser = sanitizeUsername(g.white?.username || '');
+      const bUser = sanitizeUsername(g.black?.username || '');
+      if (wUser !== user && bUser !== user) continue;
+      eligible.push({ game: g, idx: i, endTime: Number(g.end_time) || 0 });
+    }
+    if (eligible.length === 0) return [];
+    const hasTs = eligible.some((e) => e.endTime > 0);
+    if (hasTs) {
+      eligible.sort((a, b) => (b.endTime !== a.endTime ? b.endTime - a.endTime : b.idx - a.idx));
+      return eligible.slice(0, limit).map((e) => e.game);
+    }
+    return eligible.slice(-limit).reverse().map((e) => e.game);
+  }
+
+  function resolveAnalyzerRatingContext(username, games = []) {
+    const user = sanitizeUsername(username || '');
+    const snap = chessComState.snapshot;
+    const snapMatches =
+      snap && (!snap.username || !user || sanitizeUsername(snap.username) === user);
+    let rapidElo =
+      snapMatches && Number(snap.rapid) > 0 && Number.isFinite(Number(snap.rapid))
+        ? Math.round(Number(snap.rapid))
+        : null;
+    let blitzElo =
+      snapMatches && Number(snap.blitz) > 0 && Number.isFinite(Number(snap.blitz))
+        ? Math.round(Number(snap.blitz))
+        : null;
+
+    if ((!rapidElo || !blitzElo) && user && Array.isArray(games) && games.length > 0) {
+      const sorted = [...games].sort(
+        (a, b) => (Number(b?.end_time) || 0) - (Number(a?.end_time) || 0)
+      );
+      for (const g of sorted) {
+        const tc = String(g?.time_class || '').trim().toLowerCase();
+        if (tc !== 'rapid' && tc !== 'blitz') continue;
+        const isW = sanitizeUsername(g?.white?.username || '') === user;
+        const isB = sanitizeUsername(g?.black?.username || '') === user;
+        if (!isW && !isB) continue;
+        const rating = Number(isW ? g?.white?.rating : g?.black?.rating);
+        if (!Number.isFinite(rating) || rating <= 0) continue;
+        if (tc === 'rapid' && !rapidElo) rapidElo = Math.round(rating);
+        if (tc === 'blitz' && !blitzElo) blitzElo = Math.round(rating);
+        if (rapidElo && blitzElo) break;
+      }
+    }
+
+    return { rapidElo, blitzElo };
+  }
+
+  function getAnalyzerGamesForCurrentFilter() {
+    const filter = careerAnalyzerState.timeFilter;
+    const byFilter = careerAnalyzerState.fetchedGamesByFilter || {};
+    if (Array.isArray(byFilter[filter]) && byFilter[filter].length > 0) {
+      return byFilter[filter];
+    }
+    if (Array.isArray(byFilter.all) && byFilter.all.length > 0) {
+      return byFilter.all;
+    }
+    const snap = chessComState.snapshot;
+    if (Array.isArray(snap?.recentGames) && snap.recentGames.length > 0) {
+      return snap.recentGames.slice(0, 15);
+    }
+    return [];
+  }
+
+  function refreshCareerDiagnosticsWithBlunderSummary(summary) {
+    const cache = careerAnalyzerState.cache;
+    if (!cache || typeof cache !== 'object') return;
+    const ratingContext =
+      cache.ratingContext || resolveAnalyzerRatingContext(cache.username);
+    const applyToReport = (rep) => {
+      if (!rep || typeof rep !== 'object' || !(rep.gamesAnalyzed > 0)) return;
+      rep.ratingContext = ratingContext;
+      rep.blunderSummary = summary;
+      rep.diagnostics = evaluateCoachDiagnostics(rep, {
+        ratingContext,
+        blunderSummary: summary,
+      });
+      rep.weeklyRoutine = buildWeeklyRoutine(rep.diagnostics);
+    };
+
+    for (const f of ['all', 'blitz', 'rapid']) {
+      if (cache.reports && cache.reports[f]) {
+        applyToReport(cache.reports[f]);
+      }
+      if (cache.progressions && cache.progressions[f] && cache.progressions[f].recentReport) {
+        applyToReport(cache.progressions[f].recentReport);
+      }
+    }
+    cache.blunderSummary = summary;
+    saveCareerCache(cache, resolvedStorage);
+  }
+
+  function finalizeAnalyzerBlunderScan(blunders, totalScanned) {
+    const list = Array.isArray(blunders) ? blunders : [];
+    for (const blunder of list) {
+      mistakeQueue.recordMistake(blunder);
+    }
+    const summary = summarizeBlunderScan(list);
+    careerAnalyzerState = {
+      ...careerAnalyzerState,
+      blunderSummary: summary,
+      scanningBlunders: false,
+      scanProgress: {
+        current: totalScanned,
+        total: totalScanned,
+      },
+    };
+    refreshCareerDiagnosticsWithBlunderSummary(summary);
+    render();
+    return { ok: true, count: list.length, blunders: list, summary };
+  }
+
+  async function scanCareerBlunders(options = {}) {
+    const profile = profileStore.getState();
+    const cache = careerAnalyzerState.cache;
+    const username = sanitizeUsername(
+      options.username !== undefined && options.username !== null
+        ? String(options.username)
+        : cache?.username || profile.chessComUsername || careerAnalyzerState.username || ''
+    );
+    if (!username) {
+      careerAnalyzerState = {
+        ...careerAnalyzerState,
+        scanningBlunders: false,
+      };
+      render();
+      return {
+        ok: false,
+        count: 0,
+        blunders: [],
+        summary: { total: 0, missedMates: 0, hangingPieces: 0, tacticalDrops: 0 },
+        error: 'no_username',
+      };
+    }
+
+    const sourceGames = Array.isArray(options.games)
+      ? options.games
+      : getAnalyzerGamesForCurrentFilter();
+    const scanOptions = {
+      maxGames: Math.min(15, Math.max(1, Math.trunc(Number(options.maxGames) || 15))),
+      maxBlunders: Math.max(1, Math.trunc(Number(options.maxBlunders) || 10)),
+      dropThresholdCp: Math.max(50, Number(options.dropThresholdCp) || 260),
+    };
+
+    if (sourceGames.length === 0) {
+      return finalizeAnalyzerBlunderScan([], 0);
+    }
+
+    terminateAnalyzerBlunderWorker();
+    const initialTotal = Math.min(sourceGames.length, scanOptions.maxGames);
+    careerAnalyzerState = {
+      ...careerAnalyzerState,
+      scanningBlunders: true,
+      scanProgress: { current: 0, total: initialTotal },
+    };
+    render();
+
+    const runSyncFallback = () => {
+      let lastTotal = initialTotal;
+      const blunders = scanGamesForBlunders(username, sourceGames, {
+        ...scanOptions,
+        onProgress: ({ current, total }) => {
+          lastTotal = total;
+          careerAnalyzerState = {
+            ...careerAnalyzerState,
+            scanningBlunders: true,
+            scanProgress: { current, total },
+          };
+          render();
+        },
+      });
+      return finalizeAnalyzerBlunderScan(blunders, lastTotal);
+    };
+
+    const WorkerCtor =
+      options.WorkerCtor !== undefined
+        ? options.WorkerCtor
+        : typeof Worker === 'function'
+          ? Worker
+          : null;
+
+    if (typeof WorkerCtor === 'function' && !options.forceSync) {
+      return new Promise((resolve) => {
+        let settled = false;
+        let lastTotal = initialTotal;
+        let worker;
+        try {
+          worker = new WorkerCtor(new URL('./chess/blunderWorker.js', import.meta.url), {
+            type: 'module',
+          });
+        } catch {
+          resolve(runSyncFallback());
+          return;
+        }
+
+        activeAnalyzerBlunderWorker = worker;
+
+        worker.onmessage = (event) => {
+          if (settled) return;
+          const msg = event && event.data ? event.data : {};
+          if (msg.type === 'progress') {
+            lastTotal = Number(msg.total) || initialTotal;
+            careerAnalyzerState = {
+              ...careerAnalyzerState,
+              scanningBlunders: true,
+              scanProgress: {
+                current: Number(msg.current) || 0,
+                total: lastTotal,
+              },
+            };
+            render();
+            return;
+          }
+          if (msg.type === 'done') {
+            settled = true;
+            terminateAnalyzerBlunderWorker();
+            resolve(finalizeAnalyzerBlunderScan(msg.blunders, lastTotal));
+            return;
+          }
+          if (msg.type === 'error') {
+            settled = true;
+            terminateAnalyzerBlunderWorker();
+            resolve(runSyncFallback());
+          }
+        };
+
+        worker.onerror = () => {
+          if (settled) return;
+          settled = true;
+          terminateAnalyzerBlunderWorker();
+          resolve(runSyncFallback());
+        };
+
+        try {
+          worker.postMessage({ username, games: sourceGames, options: scanOptions });
+        } catch {
+          settled = true;
+          terminateAnalyzerBlunderWorker();
+          resolve(runSyncFallback());
+        }
+      });
+    }
+
+    return runSyncFallback();
+  }
+
   function getCareerAnalyzerState() {
     const profile = profileStore.getState();
     const cache = careerAnalyzerState.cache || null;
@@ -1321,6 +1633,7 @@ export function createChessNutsApp({
       scopeFilter === 'last20' && currentProgression?.recentReport
         ? currentProgression.recentReport
         : fullReport;
+    const scannableGames = getAnalyzerGamesForCurrentFilter();
     return {
       open: activeCareerAnalyzer,
       username: profile.chessComUsername || careerAnalyzerState.username || 'HK43M',
@@ -1335,6 +1648,11 @@ export function createChessNutsApp({
       reports: cache?.reports || null,
       progression: currentProgression,
       progressions: cache?.progressions || null,
+      blunderSummary: careerAnalyzerState.blunderSummary || cache?.blunderSummary || null,
+      scanningBlunders: Boolean(careerAnalyzerState.scanningBlunders),
+      scanProgress: { ...careerAnalyzerState.scanProgress },
+      fetchedGamesCount: scannableGames.length,
+      canScanBlunders: scannableGames.length > 0,
       archivesFetched: cache?.archivesFetched ?? 0,
       totalArchives: cache?.totalArchives ?? 0,
       totalGamesFetched: cache?.totalGamesFetched ?? 0,
@@ -1448,22 +1766,61 @@ export function createChessNutsApp({
     const nowRaw = now();
     const nowMs = nowRaw instanceof Date ? nowRaw.getTime() : Number(nowRaw) || Date.now();
     const fetchedAt = new Date(nowMs).toISOString();
+    const rawGames = Array.isArray(res.games) ? res.games : [];
+
+    const ratingContext = resolveAnalyzerRatingContext(res.username, rawGames);
+    const sameCachedUser =
+      careerAnalyzerState.cache &&
+      sanitizeUsername(careerAnalyzerState.cache.username || '') === res.username;
+    const activeBlunderSummary = sameCachedUser ? careerAnalyzerState.blunderSummary : null;
+
+    const fetchedGamesByFilter = {
+      all: sliceLatestAnalyzerGames(res.username, rawGames, 'all', 15),
+      blitz: sliceLatestAnalyzerGames(res.username, rawGames, 'blitz', 15),
+      rapid: sliceLatestAnalyzerGames(res.username, rawGames, 'rapid', 15),
+    };
 
     const compiled = {
       username: res.username,
       fetchedAt,
       archivesFetched: res.archivesFetched,
       totalArchives: res.totalArchives,
-      totalGamesFetched: Array.isArray(res.games) ? res.games.length : 0,
+      totalGamesFetched: rawGames.length,
+      ratingContext,
+      blunderSummary: activeBlunderSummary,
       reports: {
-        all: analyzeCareerGames(res.username, res.games, { timeFilter: 'all' }),
-        blitz: analyzeCareerGames(res.username, res.games, { timeFilter: 'blitz' }),
-        rapid: analyzeCareerGames(res.username, res.games, { timeFilter: 'rapid' }),
+        all: analyzeCareerGames(res.username, rawGames, {
+          timeFilter: 'all',
+          ratingContext,
+          blunderSummary: activeBlunderSummary,
+        }),
+        blitz: analyzeCareerGames(res.username, rawGames, {
+          timeFilter: 'blitz',
+          ratingContext,
+          blunderSummary: activeBlunderSummary,
+        }),
+        rapid: analyzeCareerGames(res.username, rawGames, {
+          timeFilter: 'rapid',
+          ratingContext,
+          blunderSummary: activeBlunderSummary,
+        }),
       },
       progressions: {
-        all: analyzeLast20Progression(res.username, res.games, { timeFilter: 'all' }),
-        blitz: analyzeLast20Progression(res.username, res.games, { timeFilter: 'blitz' }),
-        rapid: analyzeLast20Progression(res.username, res.games, { timeFilter: 'rapid' }),
+        all: analyzeLast20Progression(res.username, rawGames, {
+          timeFilter: 'all',
+          ratingContext,
+          blunderSummary: activeBlunderSummary,
+        }),
+        blitz: analyzeLast20Progression(res.username, rawGames, {
+          timeFilter: 'blitz',
+          ratingContext,
+          blunderSummary: activeBlunderSummary,
+        }),
+        rapid: analyzeLast20Progression(res.username, rawGames, {
+          timeFilter: 'rapid',
+          ratingContext,
+          blunderSummary: activeBlunderSummary,
+        }),
       },
     };
 
@@ -1477,6 +1834,10 @@ export function createChessNutsApp({
       errorCode: null,
       progress: { current: res.archivesFetched, total: res.archivesFetched },
       cache: compiled,
+      fetchedGamesByFilter,
+      blunderSummary: activeBlunderSummary,
+      scanningBlunders: false,
+      scanProgress: { current: 0, total: 0 },
     };
     render();
 
@@ -1707,10 +2068,102 @@ export function createChessNutsApp({
     };
   }
 
+  function getSparringActiveTurn(session) {
+    if (!session || session.gameOver) return null;
+    try {
+      const pos = parseFen(session.fen);
+      const playerColor = session.playerSide === 'black' ? 'b' : 'w';
+      return pos.turn === playerColor ? 'player' : 'bot';
+    } catch {
+      return session.botThinking ? 'bot' : 'player';
+    }
+  }
+
+  function tickSparringClock(session = activeSparringSession) {
+    if (
+      !session ||
+      activeSparringSession !== session ||
+      session.gameOver ||
+      session.clockPreset === 'off'
+    ) {
+      clearSparringClock(session);
+      return null;
+    }
+
+    const activeTurn = getSparringActiveTurn(session);
+    if (activeTurn === 'player') {
+      session.playerTimeMs = Math.max(0, (Number(session.playerTimeMs) || 0) - 1000);
+      if (session.playerTimeMs <= 0) {
+        clearSparringClock(session);
+        clearPendingAnimations();
+        session.gameOver = 'loss';
+        session.botThinking = false;
+        session.coachState = 'shocked';
+        session.coachMessage = tWithFallback(
+          'sparring.loss_timeout',
+          'Time is up! Practice fast C.C.T. scans and try again!'
+        );
+        sfxEngine.playBlunder();
+        triggerHaptic([24, 40, 32]);
+        syncSparringView(session);
+        return 'loss_timeout';
+      }
+    } else if (activeTurn === 'bot') {
+      session.botTimeMs = Math.max(0, (Number(session.botTimeMs) || 0) - 1000);
+      if (session.botTimeMs <= 0) {
+        clearSparringClock(session);
+        clearPendingAnimations();
+        session.gameOver = 'win';
+        session.botThinking = false;
+        session.coachState = 'happy';
+        session.coachMessage = tWithFallback(
+          'sparring.win_timeout',
+          'Time! The bot flagged — you win! +40 🌰'
+        );
+        progressionEngine.recordSessionComplete({ flawless: false, bonusNuts: 10 });
+        sfxEngine.playSessionComplete();
+        triggerHaptic([20, 30, 45]);
+        syncSparringView(session);
+        return 'win_timeout';
+      }
+    }
+
+    syncSparringView(session);
+    return 'tick';
+  }
+
+  function startSparringClock(session) {
+    clearSparringClock(session);
+    if (!session || session.gameOver || session.clockPreset === 'off') {
+      return;
+    }
+    if (win && typeof win.setInterval === 'function') {
+      session.clockIntervalId = win.setInterval(() => {
+        tickSparringClock(session);
+      }, 1000);
+    }
+  }
+
+  function handleSparringClockPresetChange(session, nextPreset) {
+    if (!session || activeSparringSession !== session) return 'off';
+    const normalized = normalizeClockPreset(nextPreset);
+    const presetCfg = SPARRING_CLOCK_PRESETS[normalized];
+    clearSparringClock(session);
+    session.clockPreset = normalized;
+    session.playerTimeMs = presetCfg.baseMs;
+    session.botTimeMs = presetCfg.baseMs;
+    if (normalized !== 'off' && !session.gameOver) {
+      startSparringClock(session);
+    }
+    syncSparringView(session);
+    return normalized;
+  }
+
   function startSparringSession({
     fen = INITIAL_FEN,
     playerSide = 'white',
     level = 'squirrel_1050',
+    clockPreset = 'off',
     titleKey = null,
     titleParams = null,
     returnToCourseId = null,
@@ -1722,6 +2175,8 @@ export function createChessNutsApp({
 
     const resolvedLevel = SPARRING_LEVELS.includes(level) ? level : 'squirrel_1050';
     const resolvedSide = playerSide === 'black' || playerSide === 'b' ? 'black' : 'white';
+    const resolvedClockPreset = normalizeClockPreset(clockPreset);
+    const clockCfg = SPARRING_CLOCK_PRESETS[resolvedClockPreset];
     const playerColor = resolvedSide === 'black' ? 'b' : 'w';
     const startFen = typeof fen === 'string' && fen.trim() ? fen : INITIAL_FEN;
     const pos = parseFen(startFen);
@@ -1737,6 +2192,10 @@ export function createChessNutsApp({
       showEvalBar: false,
       playerSide: resolvedSide,
       level: resolvedLevel,
+      clockPreset: resolvedClockPreset,
+      playerTimeMs: clockCfg.baseMs,
+      botTimeMs: clockCfg.baseMs,
+      clockIntervalId: null,
       moveCount: 0,
       gameOver: null,
       botThinking: false,
@@ -1762,6 +2221,7 @@ export function createChessNutsApp({
     activeSparringSession = session;
 
     render();
+    startSparringClock(session);
 
     // If the starting tabiya has the bot to move, schedule its reply automatically
     if (!isCheckmate(pos) && !isStalemate(pos) && pos.turn !== playerColor) {
@@ -1848,6 +2308,10 @@ export function createChessNutsApp({
         level: session.level,
         levels: SPARRING_LEVELS,
         playerSide: session.playerSide,
+        clockPreset: session.clockPreset,
+        playerTimeMs: session.playerTimeMs,
+        botTimeMs: session.botTimeMs,
+        activeTurn: getSparringActiveTurn(session),
         canTakeback: session.history.length > 0 && !session.botThinking,
         moveCount: session.moveCount,
         moveHistorySan: [...session.moveHistorySan],
@@ -1880,6 +2344,7 @@ export function createChessNutsApp({
     session.botThinking = false;
 
     if (!botMove) {
+      clearSparringClock(session);
       const pos = parseFen(fenBeforeBot);
       if (isCheckmate(pos)) {
         session.gameOver = 'win';
@@ -1920,6 +2385,7 @@ export function createChessNutsApp({
     session.arrows = [];
 
     if (botRes.isCheckmate) {
+      clearSparringClock(session);
       session.gameOver = 'loss';
       session.coachState = 'shocked';
       session.coachMessage = tWithFallback(
@@ -1929,17 +2395,24 @@ export function createChessNutsApp({
       sfxEngine.playBlunder();
       triggerHaptic([24, 40, 32]);
     } else if (botRes.isStalemate) {
+      clearSparringClock(session);
       session.gameOver = 'draw';
       session.coachState = 'thinking';
       session.coachMessage = tWithFallback('sparring.draw_stalemate', 'Stalemate! A hard-fought draw! +15 🌰');
       progressionEngine.recordDrillReward({ firstTry: true, allCctScanned: true, mode: 'cct' });
       sfxEngine.playMove();
-    } else if (botRes.isCheck) {
-      sfxEngine.playCheck();
-    } else if (botRes.isCapture) {
-      sfxEngine.playCapture();
     } else {
-      sfxEngine.playMove();
+      const incMs = SPARRING_CLOCK_PRESETS[session.clockPreset]?.incMs || 0;
+      if (incMs > 0) {
+        session.botTimeMs = (Number(session.botTimeMs) || 0) + incMs;
+      }
+      if (botRes.isCheck) {
+        sfxEngine.playCheck();
+      } else if (botRes.isCapture) {
+        sfxEngine.playCapture();
+      } else {
+        sfxEngine.playMove();
+      }
     }
 
     syncSparringView(session);
@@ -2035,6 +2508,7 @@ export function createChessNutsApp({
     session.animateLastMove = true;
 
     if (moveRes.isCheckmate) {
+      clearSparringClock(session);
       session.gameOver = 'win';
       session.highlights = [{ square: to, type: 'brilliant' }];
       session.coachState = 'happy';
@@ -2048,6 +2522,7 @@ export function createChessNutsApp({
     }
 
     if (moveRes.isStalemate) {
+      clearSparringClock(session);
       session.gameOver = 'draw';
       session.highlights = [];
       session.coachState = 'thinking';
@@ -2057,6 +2532,11 @@ export function createChessNutsApp({
       syncSparringView(session);
       session.animateLastMove = false;
       return { ok: true, gameOver: 'draw' };
+    }
+
+    const incMs = SPARRING_CLOCK_PRESETS[session.clockPreset]?.incMs || 0;
+    if (incMs > 0) {
+      session.playerTimeMs = (Number(session.playerTimeMs) || 0) + incMs;
     }
 
     const delta = evaluatePlayerMoveDelta(fenBefore, moveRes.fen, session.playerSide);
@@ -2127,6 +2607,7 @@ export function createChessNutsApp({
       backBtn.className = 'cn-btn cn-btn--secondary cn-sparring-back-btn';
       backBtn.textContent = `← ${tWithFallback('sparring.back', 'Back')}`;
       backBtn.addEventListener('click', () => {
+        clearSparringClock(session);
         clearPendingAnimations();
         const returnCourse = session.returnToCourseId;
         activeSparringSession = null;
@@ -2228,6 +2709,7 @@ export function createChessNutsApp({
         fen: session.startFen,
         playerSide: normalized,
         level: session.level,
+        clockPreset: session.clockPreset,
         titleKey: session.titleKey,
         titleParams: session.titleParams,
         returnToCourseId: session.returnToCourseId,
@@ -2241,12 +2723,14 @@ export function createChessNutsApp({
         fen: session.startFen,
         playerSide: session.playerSide,
         level: session.level,
+        clockPreset: session.clockPreset,
         titleKey: session.titleKey,
         titleParams: session.titleParams,
         returnToCourseId: session.returnToCourseId,
       });
     };
     const onBack = () => {
+      clearSparringClock(session);
       clearPendingAnimations();
       const returnCourse = session.returnToCourseId;
       activeSparringSession = null;
@@ -2259,6 +2743,7 @@ export function createChessNutsApp({
     const onScrubPly = (ply) => handleSparringScrubPly(session, ply);
     const onToggleEvalBar = () => handleSparringToggleEvalBar(session);
     const onHint = () => handleSparringHint(session);
+    const onClockPresetChange = (preset) => handleSparringClockPresetChange(session, preset);
 
     if (hasSparringControls) {
       const controls = Components.createSparringControls({
@@ -2268,6 +2753,10 @@ export function createChessNutsApp({
         level: session.level,
         levels: SPARRING_LEVELS,
         playerSide: session.playerSide,
+        clockPreset: session.clockPreset,
+        playerTimeMs: session.playerTimeMs,
+        botTimeMs: session.botTimeMs,
+        activeTurn: getSparringActiveTurn(session),
         canTakeback: session.history.length > 0 && !session.botThinking,
         moveCount: session.moveCount,
         moveHistorySan: [...session.moveHistorySan],
@@ -2289,6 +2778,7 @@ export function createChessNutsApp({
         onScrubPly,
         onToggleEvalBar,
         onHint,
+        onClockPresetChange,
       });
       session.controlsComponent = controls;
       currentMainComponents.push(controls);
@@ -4299,12 +4789,17 @@ export function createChessNutsApp({
         reports: analyzerState.reports,
         progression: analyzerState.progression,
         progressions: analyzerState.progressions,
+        blunderSummary: analyzerState.blunderSummary,
+        scanningBlunders: analyzerState.scanningBlunders,
+        scanProgress: analyzerState.scanProgress,
+        canScanBlunders: analyzerState.canScanBlunders,
         archivesFetched: analyzerState.archivesFetched,
         totalArchives: analyzerState.totalArchives,
         totalGamesFetched: analyzerState.totalGamesFetched,
         fetchedAt: analyzerState.fetchedAt,
         assetBasePath: resolvedAssetBase,
         onAnalyze: (username) => analyzeCareerHistory(username),
+        onScanBlunders: () => scanCareerBlunders(),
         onTimeFilterChange: (filter) => setCareerTimeFilter(filter),
         onScopeFilterChange: (scope) => setCareerScopeFilter(scope),
         onSelectTarget: (target) => handleCareerTargetSelect(target),
@@ -4413,6 +4908,7 @@ export function createChessNutsApp({
   function destroy() {
     clearTimers();
     terminateBlunderWorker();
+    terminateAnalyzerBlunderWorker();
     destroyMainComponents();
     if (bottomTabComponent) {
       bottomTabComponent.destroy();
@@ -4454,6 +4950,7 @@ export function createChessNutsApp({
     openCareerAnalyzer,
     closeCareerAnalyzer,
     analyzeCareerHistory,
+    scanCareerBlunders,
     setCareerTimeFilter,
     setCareerScopeFilter,
     handleCareerTargetSelect,
@@ -4477,6 +4974,9 @@ export function createChessNutsApp({
     handleSparringScrubPly: (ply) => handleSparringScrubPly(activeSparringSession, ply),
     handleSparringToggleEvalBar: () => handleSparringToggleEvalBar(activeSparringSession),
     handleSparringHint: () => handleSparringHint(activeSparringSession),
+    handleSparringClockPresetChange: (preset) =>
+      handleSparringClockPresetChange(activeSparringSession, preset),
+    tickSparringClock: () => tickSparringClock(activeSparringSession),
     exportBackupJson,
     importBackupJson,
     triggerHaptic,

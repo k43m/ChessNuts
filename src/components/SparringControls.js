@@ -12,6 +12,21 @@ export const SPARRING_LEVELS = Object.freeze([
 
 export const SPARRING_SIDES = Object.freeze(['white', 'black']);
 
+export const SPARRING_CLOCK_PRESETS = Object.freeze(['off', '3+2', '5+0']);
+
+const CLOCK_PRESET_KEY_MAP = Object.freeze({
+  off: 'sparring.clock_off',
+  '3+2': 'sparring.clock_3_2',
+  '5+0': 'sparring.clock_5_0',
+});
+
+const CLOCK_PRESET_DEFAULT_MS = Object.freeze({
+  '3+2': 180000,
+  '5+0': 300000,
+});
+
+const LOW_TIME_THRESHOLD_MS = 30000;
+
 const SIDE_GLYPHS = Object.freeze({ white: '♔', black: '♚' });
 
 const PIECE_ORDER = Object.freeze({
@@ -42,6 +57,33 @@ function normalizeLevel(value) {
 
 function normalizeSide(value) {
   return value === 'black' ? 'black' : 'white';
+}
+
+function normalizeClockPreset(value) {
+  return SPARRING_CLOCK_PRESETS.includes(value) ? value : 'off';
+}
+
+function normalizeTimeMs(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  return Math.max(0, Math.trunc(num));
+}
+
+function normalizeActiveTurn(value) {
+  if (value === 'player' || value === 'bot') return value;
+  return null;
+}
+
+export function formatClockMs(ms) {
+  if (ms === null || ms === undefined || ms === '') return '--:--';
+  const num = Number(ms);
+  if (!Number.isFinite(num)) return '--:--';
+  const clamped = Math.max(0, num);
+  const totalSeconds = Math.ceil(clamped / 1000);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
 function normalizeMoveCount(value) {
@@ -137,6 +179,11 @@ function stripLeadingSymbol(text) {
  * @param {string[]} [options.moveHistorySan=[]]
  * @param {number | null} [options.viewPly=null]
  * @param {(ply: number) => void} [options.onScrubPly]
+ * @param {'off' | '3+2' | '5+0'} [options.clockPreset='off']
+ * @param {number | null} [options.playerTimeMs=null]
+ * @param {number | null} [options.botTimeMs=null]
+ * @param {'player' | 'bot' | null} [options.activeTurn=null]
+ * @param {(preset: 'off' | '3+2' | '5+0') => void} [options.onClockPresetChange]
  * @param {() => void} [options.onHint]
  * @param {() => void} [options.onBack]
  * @param {(level: 'acorn_750' | 'squirrel_1050' | 'oak_1350') => void} [options.onLevelChange]
@@ -167,10 +214,15 @@ export function createSparringControls(options = {}) {
       options.viewPly !== undefined && options.viewPly !== null && Number.isFinite(Number(options.viewPly))
         ? Math.max(0, Math.trunc(Number(options.viewPly)))
         : null,
+    clockPreset: normalizeClockPreset(options.clockPreset),
+    playerTimeMs: normalizeTimeMs(options.playerTimeMs),
+    botTimeMs: normalizeTimeMs(options.botTimeMs),
+    activeTurn: normalizeActiveTurn(options.activeTurn),
     drawerOpen: false,
     onBack: fnOr(options.onBack),
     onLevelChange: fnOr(options.onLevelChange),
     onSideChange: fnOr(options.onSideChange),
+    onClockPresetChange: fnOr(options.onClockPresetChange),
     onTakeback: fnOr(options.onTakeback),
     onNewGame: fnOr(options.onNewGame),
     onToggleEvalBar:
@@ -218,6 +270,48 @@ export function createSparringControls(options = {}) {
     if (focusAfter) {
       focusOption(bottomBarEl, `.cn-sparring-bottom__side-pill[data-side="${normalized}"]`);
     }
+  }
+
+  function selectClockPreset(nextPreset, focusAfter) {
+    if (state.disabled) return;
+    const normalized = normalizeClockPreset(nextPreset);
+    if (state.clockPreset !== normalized) {
+      state.clockPreset = normalized;
+      state.onClockPresetChange(normalized);
+      render();
+    }
+    if (focusAfter) {
+      focusOption(
+        bottomBarEl,
+        `.cn-sparring-drawer__clock-pill[data-clock-preset="${normalized}"]`
+      );
+    }
+  }
+
+  function buildClockPill(sideKey, rawTimeMs) {
+    if (state.clockPreset === 'off') return null;
+
+    const effectiveMs =
+      rawTimeMs !== null ? rawTimeMs : (CLOCK_PRESET_DEFAULT_MS[state.clockPreset] ?? null);
+    const isActive = state.activeTurn === sideKey;
+    const isLowTime = effectiveMs !== null && effectiveMs <= LOW_TIME_THRESHOLD_MS;
+    const formatted = formatClockMs(effectiveMs);
+
+    return createEl('span', {
+      className: `cn-sparring-clock${isActive ? ' is-active' : ''}${
+        isLowTime ? ' is-low-time' : ''
+      }`,
+      dataset: {
+        clockSide: sideKey,
+        active: String(isActive),
+        lowTime: String(isLowTime),
+      },
+      attrs: {
+        role: 'timer',
+        'aria-label': `${state.t('sparring.clock_label')}: ${formatted}`,
+      },
+      text: formatted,
+    });
   }
 
   function toggleEvalBar() {
@@ -364,6 +458,11 @@ export function createSparringControls(options = {}) {
       opponentChildren.push(botCapturedEl);
     }
 
+    const botClockEl = buildClockPill('bot', state.botTimeMs);
+    if (botClockEl) {
+      opponentChildren.push(botClockEl);
+    }
+
     const opponentStrip = createEl(
       'div',
       {
@@ -426,6 +525,11 @@ export function createSparringControls(options = {}) {
           on: { click: () => scrubToPly(totalPlies) },
         })
       );
+    }
+
+    const playerClockEl = buildClockPill('player', state.playerTimeMs);
+    if (playerClockEl) {
+      children.push(playerClockEl);
     }
 
     return createEl('div', { className: 'cn-sparring-strip is-you' }, children);
@@ -694,6 +798,64 @@ export function createSparringControls(options = {}) {
       );
     }
 
+    // 2b. Digital Clock preset radiogroup (Off | 3+2 | 5+0)
+    const clockPills = SPARRING_CLOCK_PRESETS.map((presetId, index) => {
+      const active = state.clockPreset === presetId;
+      return createEl('button', {
+        type: 'button',
+        className: `cn-sparring-drawer__clock-pill${active ? ' is-active' : ''}`,
+        disabled: state.disabled,
+        dataset: { clockPreset: presetId },
+        attrs: {
+          role: 'radio',
+          'aria-checked': String(active),
+          tabindex: active ? '0' : '-1',
+        },
+        text: t(CLOCK_PRESET_KEY_MAP[presetId]),
+        on: {
+          click: () => selectClockPreset(presetId, false),
+          keydown: (event) => {
+            if (state.disabled) return;
+            let nextIndex = -1;
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+              nextIndex =
+                (index - 1 + SPARRING_CLOCK_PRESETS.length) % SPARRING_CLOCK_PRESETS.length;
+            } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+              nextIndex = (index + 1) % SPARRING_CLOCK_PRESETS.length;
+            } else if (event.key === 'Home') {
+              nextIndex = 0;
+            } else if (event.key === 'End') {
+              nextIndex = SPARRING_CLOCK_PRESETS.length - 1;
+            }
+            if (nextIndex !== -1) {
+              event.preventDefault();
+              selectClockPreset(SPARRING_CLOCK_PRESETS[nextIndex], true);
+            }
+          },
+        },
+      });
+    });
+
+    drawerChildren.push(
+      createEl('div', { className: 'cn-sparring-drawer__clock-row' }, [
+        createEl('span', {
+          className: 'cn-sparring-drawer__group-label',
+          text: t('sparring.clock_label'),
+        }),
+        createEl(
+          'div',
+          {
+            className: 'cn-sparring-drawer__clocks',
+            attrs: {
+              role: 'radiogroup',
+              'aria-label': t('sparring.clock_label'),
+            },
+          },
+          clockPills
+        ),
+      ])
+    );
+
     // 3. New Game + Eval Bar toggle row
     const newGameBtn = createEl(
       'button',
@@ -835,11 +997,26 @@ export function createSparringControls(options = {}) {
           ? Math.max(0, Math.trunc(Number(nextProps.viewPly)))
           : null;
     }
+    if (nextProps.clockPreset !== undefined) {
+      state.clockPreset = normalizeClockPreset(nextProps.clockPreset);
+    }
+    if (nextProps.playerTimeMs !== undefined) {
+      state.playerTimeMs = normalizeTimeMs(nextProps.playerTimeMs);
+    }
+    if (nextProps.botTimeMs !== undefined) {
+      state.botTimeMs = normalizeTimeMs(nextProps.botTimeMs);
+    }
+    if (nextProps.activeTurn !== undefined) {
+      state.activeTurn = normalizeActiveTurn(nextProps.activeTurn);
+    }
     if (typeof nextProps.onBack === 'function') state.onBack = nextProps.onBack;
     if (typeof nextProps.onLevelChange === 'function') {
       state.onLevelChange = nextProps.onLevelChange;
     }
     if (typeof nextProps.onSideChange === 'function') state.onSideChange = nextProps.onSideChange;
+    if (typeof nextProps.onClockPresetChange === 'function') {
+      state.onClockPresetChange = nextProps.onClockPresetChange;
+    }
     if (typeof nextProps.onTakeback === 'function') state.onTakeback = nextProps.onTakeback;
     if (typeof nextProps.onNewGame === 'function') state.onNewGame = nextProps.onNewGame;
     if (nextProps.onToggleEvalBar !== undefined) {

@@ -1,8 +1,9 @@
 /* ==========================================================================
-   ChessNuts SparringControls Component (V2.0 Wave 3B + V3.2 Match-Grade CN-068)
+   ChessNuts SparringControls Component (V2.0 Wave 3B + V3.2 CN-068 + V3.5 CN-080)
    Compact 1-thumb Android HUD for <1400 offline Sparring Bot
-   Opponent/Player strips, captured pieces, +N badge, Eval Bar, SAN move strip,
-   single-row 44px thumb bar & inline options drawer — 360px zero-overflow
+   Opponent/Player strips, captured pieces, +N badge, Chess.com digital clocks,
+   Eval Bar, SAN move strip, single-row 44px thumb bar & inline options drawer
+   — 360px zero-overflow
    ========================================================================== */
 
 .cn-sparring-controls,
@@ -250,6 +251,84 @@
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* ---- Chess.com-Style Digital Clock Pill (V3.5 — CN-080) ---- */
+.cn-sparring-clock {
+  flex-shrink: 0;
+  min-width: 52px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: var(--cn-radius-sm);
+  background: var(--cn-wood-950);
+  border: 1.5px solid var(--cn-border-default);
+  color: var(--cn-text-muted);
+  font-family: var(--cn-font-mono);
+  font-size: 0.86rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    box-shadow var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-sparring-clock {
+  background: var(--cn-parchment-200);
+  border-color: var(--cn-parchment-300);
+  color: var(--cn-parchment-600);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cn-sparring-clock.is-active {
+  background: var(--cn-parchment-100);
+  border-color: var(--cn-acorn-500);
+  color: var(--cn-wood-950);
+  box-shadow: 0 0 0 1px rgba(232, 184, 90, 0.35), 0 2px 8px rgba(232, 184, 90, 0.28);
+}
+
+[data-theme='light'] .cn-sparring-clock.is-active {
+  background: var(--cn-wood-900);
+  border-color: var(--cn-acorn-500);
+  color: var(--cn-parchment-50);
+  box-shadow: 0 2px 8px rgba(18, 14, 11, 0.25);
+}
+
+.cn-sparring-clock.is-low-time {
+  background: var(--cn-danger-soft);
+  border-color: var(--cn-danger);
+  color: var(--cn-danger-light);
+}
+
+.cn-sparring-clock.is-active.is-low-time {
+  background: linear-gradient(180deg, var(--cn-danger) 0%, var(--cn-danger-strong) 100%);
+  border-color: var(--cn-danger-light);
+  color: var(--cn-parchment-50);
+  box-shadow: 0 0 10px rgba(229, 83, 83, 0.6);
+  animation: cn-sparring-clock-pulse 1s var(--cn-ease-standard) infinite;
+}
+
+[data-theme='light'] .cn-sparring-clock.is-low-time:not(.is-active) {
+  background: #fdeaea;
+  border-color: var(--cn-danger);
+  color: var(--cn-danger-strong);
+}
+
+@keyframes cn-sparring-clock-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(229, 83, 83, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(229, 83, 83, 0.22);
+  }
 }
 
 /* ---- Slim Toggleable Horizontal Eval Bar ---- */
@@ -614,6 +693,80 @@
   flex-shrink: 0;
 }
 
+/* ---- Drawer Clock Radiogroup (Off | 3+2 | 5+0) ---- */
+.cn-sparring-drawer__clock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cn-sparring-drawer__group-label {
+  flex-shrink: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+  white-space: nowrap;
+}
+
+.cn-sparring-drawer__clocks {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-sparring-drawer__clock-pill {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 4px 6px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-sparring-drawer__clock-pill:hover:not(.is-active):not(:disabled) {
+  color: var(--cn-text-primary);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-sparring-drawer__clock-pill.is-active {
+  background: linear-gradient(180deg, var(--cn-teal-500) 0%, var(--cn-teal-600) 100%);
+  border-color: var(--cn-teal-300);
+  color: var(--cn-parchment-50);
+  box-shadow: 0 2px 0 var(--cn-teal-800);
+}
+
+.cn-sparring-drawer__clock-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.cn-sparring-drawer__clock-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* ---- Drawer Actions Row (New Game + Eval Toggle) ---- */
 .cn-sparring-drawer__actions {
   display: grid;
@@ -752,22 +905,40 @@
   .cn-sparring-bottom__side-pill {
     padding: 6px;
   }
+
+  .cn-sparring-clock {
+    min-width: 46px;
+    padding: 3px 7px;
+    font-size: 0.78rem;
+  }
+
+  .cn-sparring-drawer__clock-pill {
+    padding: 4px 3px;
+    font-size: 0.68rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cn-sparring-top__back-btn,
+  .cn-sparring-clock,
   .cn-sparring-eval__white-fill,
   .cn-sparring-moves__chip,
   .cn-sparring-thumb__btn,
   .cn-sparring-drawer__level-pill,
+  .cn-sparring-drawer__clock-pill,
   .cn-sparring-drawer__action-btn,
   .cn-sparring-bottom__side-pill {
     transition: none;
   }
 
+  .cn-sparring-clock.is-active.is-low-time {
+    animation: none;
+  }
+
   .cn-sparring-top__back-btn:active,
   .cn-sparring-thumb__btn:active:not(:disabled),
   .cn-sparring-drawer__level-pill:active:not(:disabled),
+  .cn-sparring-drawer__clock-pill:active:not(:disabled),
   .cn-sparring-drawer__action-btn:active:not(:disabled),
   .cn-sparring-bottom__side-pill:active:not(:disabled) {
     transform: none;

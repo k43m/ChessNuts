@@ -217,6 +217,31 @@ function normalizeOpeningRow(raw) {
   };
 }
 
+function normalizeBlunderSummary(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const missedMates = toIntNonNeg(raw.missedMates, 0);
+  const hangingPieces = toIntNonNeg(raw.hangingPieces, 0);
+  const tacticalDrops = toIntNonNeg(raw.tacticalDrops, 0);
+  const total =
+    raw.total !== undefined && raw.total !== null
+      ? toIntNonNeg(raw.total, 0)
+      : missedMates + hangingPieces + tacticalDrops;
+  return {
+    total,
+    missedMates,
+    hangingPieces,
+    tacticalDrops,
+  };
+}
+
+function normalizeProgress(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    current: toIntNonNeg(raw.current, 0),
+    total: toIntNonNeg(raw.total, 0),
+  };
+}
+
 function normalizeReport(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -254,10 +279,13 @@ function normalizeReport(raw) {
     blackGames > 0 ? Math.round((blackWins / blackGames) * 100) : 0
   );
 
-  // Clock burn metrics
+  // Clock burn metrics (seconds + V3.5 % normalized share & mixed TC indicator)
   const rawClock = raw.clockBurn && typeof raw.clockBurn === 'object' ? raw.clockBurn : {};
   const rawTimeTrouble =
     raw.timeTrouble && typeof raw.timeTrouble === 'object' ? raw.timeTrouble : {};
+  const rawP1Pct = toFiniteOrNull(rawClock.moves1to10AvgPct);
+  const rawP2Pct = toFiniteOrNull(rawClock.moves11to20AvgPct);
+  const rawP3Pct = toFiniteOrNull(rawClock.moves21to30AvgPct);
   const clockBurn = {
     gamesWithClocks: toIntNonNeg(rawClock.gamesWithClocks, 0),
     moves1to10AvgSec: toFiniteNonNeg(
@@ -272,6 +300,10 @@ function normalizeReport(raw) {
       rawClock.moves21to30AvgSec ?? rawClock.lateMidAvgSec,
       0
     ),
+    moves1to10AvgPct: rawP1Pct !== null ? toPct(rawP1Pct, 0) : null,
+    moves11to20AvgPct: rawP2Pct !== null ? toPct(rawP2Pct, 0) : null,
+    moves21to30AvgPct: rawP3Pct !== null ? toPct(rawP3Pct, 0) : null,
+    mixedTimeControls: Boolean(rawClock.mixedTimeControls),
   };
 
   const timeTrouble = {
@@ -392,6 +424,29 @@ function normalizeReport(raw) {
       };
     });
 
+  // Dynamic Weekly Routine (V3.5 — top-3 personalized steps)
+  const weeklyRoutine = (Array.isArray(raw.weeklyRoutine) ? raw.weeklyRoutine : [])
+    .filter((s) => s && typeof s === 'object' && typeof s.titleKey === 'string')
+    .slice(0, 3)
+    .map((s, idx) => ({
+      step: toIntNonNeg(s.step ?? idx + 1, idx + 1) || idx + 1,
+      ruleId: typeof s.ruleId === 'string' ? s.ruleId : '',
+      category:
+        typeof s.category === 'string' && s.category.trim().length > 0
+          ? s.category.trim()
+          : null,
+      titleKey: s.titleKey,
+      bodyKey: typeof s.bodyKey === 'string' ? s.bodyKey : '',
+      offAppKey:
+        typeof s.offAppKey === 'string' && s.offAppKey.trim().length > 0
+          ? s.offAppKey.trim()
+          : '',
+      actionKey: typeof s.actionKey === 'string' ? s.actionKey : '',
+      targetType: typeof s.targetType === 'string' ? s.targetType : 'course',
+      targetId: typeof s.targetId === 'string' ? s.targetId : '',
+      params: s.params && typeof s.params === 'object' ? s.params : {},
+    }));
+
   return {
     gamesAnalyzed,
     monthsAnalyzed,
@@ -420,11 +475,12 @@ function normalizeReport(raw) {
     whiteOpenings,
     blackOpenings,
     diagnostics,
+    weeklyRoutine,
   };
 }
 
 /**
- * Create the V3.4 Full-History Chess.com Career Analyzer & 360° Weakness Dashboard (`CN-072`, `CN-076`).
+ * Create the V3.5 Full-History Chess.com Career Analyzer & 360° Weakness Dashboard (`CN-072`, `CN-076`, `CN-080`).
  *
  * @param {object} [options]
  * @param {HTMLElement} [options.container]
@@ -437,6 +493,10 @@ function normalizeReport(raw) {
  * @param {'full' | 'last20'} [options.scopeFilter='full']
  * @param {object | null} [options.report=null]
  * @param {object | null} [options.progression=null]
+ * @param {() => void} [options.onScanBlunders]
+ * @param {boolean} [options.scanningBlunders=false]
+ * @param {{ current: number, total: number } | null} [options.scanProgress=null]
+ * @param {{ total: number, missedMates: number, hangingPieces: number, tacticalDrops: number } | null} [options.blunderSummary=null]
  * @param {string} [options.assetBasePath='./']
  * @param {Record<string, string>} [options.assets]
  * @param {() => void} [options.onBack]
@@ -453,13 +513,7 @@ export function createCareerAnalyzerView(options = {}) {
     username: initialUsername,
     usernameDraft: initialUsername,
     analyzing: Boolean(options.analyzing),
-    progress:
-      options.progress && typeof options.progress === 'object'
-        ? {
-            current: toIntNonNeg(options.progress.current, 0),
-            total: toIntNonNeg(options.progress.total, 0),
-          }
-        : null,
+    progress: normalizeProgress(options.progress),
     errorCode:
       typeof options.errorCode === 'string' && options.errorCode.trim().length > 0
         ? options.errorCode.trim()
@@ -468,6 +522,10 @@ export function createCareerAnalyzerView(options = {}) {
     scopeFilter: normalizeScopeFilter(options.scopeFilter),
     report: normalizeReport(options.report),
     progression: normalizeProgression(options.progression),
+    onScanBlunders: typeof options.onScanBlunders === 'function' ? options.onScanBlunders : null,
+    scanningBlunders: Boolean(options.scanningBlunders),
+    scanProgress: normalizeProgress(options.scanProgress),
+    blunderSummary: normalizeBlunderSummary(options.blunderSummary),
     assetBasePath: options.assetBasePath ?? './',
     assets: options.assets ?? {},
     onBack: typeof options.onBack === 'function' ? options.onBack : () => {},
@@ -1139,6 +1197,202 @@ export function createCareerAnalyzerView(options = {}) {
     ]);
   }
 
+  function buildBlunderScanCard(t) {
+    if (typeof state.onScanBlunders !== 'function') return null;
+
+    const prog = state.scanProgress ?? { current: 0, total: 0 };
+    const summary = state.blunderSummary;
+    const isScanning = state.scanningBlunders;
+
+    const ctaText = isScanning
+      ? t('analyzer.blunder_scan_running', {
+          current: prog.current,
+          total: prog.total,
+        })
+      : t('analyzer.blunder_scan_cta');
+
+    const cardChildren = [
+      createEl('div', { className: 'cn-analyzer__blunder-head' }, [
+        createEl('span', {
+          className: 'cn-analyzer__blunder-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '🔍',
+        }),
+        createEl('h2', {
+          className: 'cn-analyzer__card-title',
+          text: t('analyzer.blunder_scan_title'),
+        }),
+      ]),
+    ];
+
+    if (!summary && !isScanning) {
+      cardChildren.push(
+        createEl('p', {
+          className: 'cn-analyzer__blunder-empty',
+          text: t('analyzer.blunder_scan_empty'),
+        })
+      );
+    }
+
+    if (summary) {
+      const motifs = [
+        {
+          id: 'missed_mates',
+          tone: 'coral',
+          icon: '♛',
+          count: summary.missedMates,
+          key: 'analyzer.blunder_motif_mates',
+        },
+        {
+          id: 'hanging_pieces',
+          tone: 'gold',
+          icon: '⚠️',
+          count: summary.hangingPieces,
+          key: 'analyzer.blunder_motif_hanging',
+        },
+        {
+          id: 'tactical_drops',
+          tone: 'teal',
+          icon: '⚡',
+          count: summary.tacticalDrops,
+          key: 'analyzer.blunder_motif_tactical',
+        },
+      ];
+
+      const chipNodes = motifs.map((m) => {
+        const probe = t(m.key, { count: '__CN_CNT__' });
+        const embedsCount = typeof probe === 'string' && probe.includes('__CN_CNT__');
+        const chipChildren = embedsCount
+          ? [
+              createEl('span', {
+                className: 'cn-analyzer__motif-icon',
+                attrs: { 'aria-hidden': 'true' },
+                text: m.icon,
+              }),
+              createEl('span', {
+                className: 'cn-analyzer__motif-label',
+                text: t(m.key, { count: m.count }),
+              }),
+            ]
+          : [
+              createEl('div', { className: 'cn-analyzer__motif-top' }, [
+                createEl('span', {
+                  className: 'cn-analyzer__motif-icon',
+                  attrs: { 'aria-hidden': 'true' },
+                  text: m.icon,
+                }),
+                createEl('span', {
+                  className: 'cn-analyzer__motif-count',
+                  text: String(m.count),
+                }),
+              ]),
+              createEl('span', {
+                className: 'cn-analyzer__motif-label',
+                text: t(m.key, { count: m.count }),
+              }),
+            ];
+
+        return createEl(
+          'div',
+          {
+            className: `cn-analyzer__motif-chip is-tone-${m.tone}`,
+            dataset: { motif: m.id, count: String(m.count) },
+          },
+          chipChildren
+        );
+      });
+
+      cardChildren.push(
+        createEl('div', { className: 'cn-analyzer__motif-grid' }, chipNodes)
+      );
+
+      if (summary.total > 0) {
+        cardChildren.push(
+          createEl(
+            'button',
+            {
+              type: 'button',
+              className: 'cn-analyzer__blunder-review-cta',
+              dataset: { targetType: 'tab', targetId: 'review' },
+              on: {
+                click: () =>
+                  state.onSelectTarget({
+                    targetType: 'tab',
+                    targetId: 'review',
+                  }),
+              },
+            },
+            [
+              createEl('span', {
+                text: t('analyzer.blunder_scan_review_cta', { count: summary.total }),
+              }),
+              createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '→' }),
+            ]
+          )
+        );
+      }
+    }
+
+    cardChildren.push(
+      createEl('button', {
+        type: 'button',
+        className: `cn-analyzer__blunder-cta${isScanning ? ' is-scanning' : ''}${
+          summary ? ' is-rescan' : ''
+        }`,
+        disabled: isScanning,
+        dataset: { action: 'scan_blunders' },
+        text: ctaText,
+        on: {
+          click: () => {
+            if (!state.scanningBlunders && typeof state.onScanBlunders === 'function') {
+              state.onScanBlunders();
+            }
+          },
+        },
+      })
+    );
+
+    if (isScanning) {
+      const pct =
+        prog.total > 0
+          ? Math.min(100, Math.max(6, Math.round((prog.current / prog.total) * 100)))
+          : 28;
+      cardChildren.push(
+        createEl(
+          'div',
+          {
+            className: 'cn-analyzer__progress-track',
+            attrs: {
+              role: 'progressbar',
+              'aria-valuemin': '0',
+              'aria-valuemax': String(prog.total || 100),
+              'aria-valuenow': String(prog.total > 0 ? prog.current : pct),
+              'aria-label': ctaText,
+            },
+          },
+          [
+            createEl('span', {
+              className: `cn-analyzer__progress-fill${prog.total === 0 ? ' is-indeterminate' : ''}`,
+              style: { width: `${pct}%` },
+            }),
+          ]
+        )
+      );
+    }
+
+    return createEl(
+      'article',
+      {
+        className: `cn-analyzer__card cn-analyzer__blunder-scan${isScanning ? ' is-scanning' : ''}`,
+        dataset: {
+          scanning: String(isScanning),
+          hasSummary: String(Boolean(summary)),
+        },
+      },
+      cardChildren
+    );
+  }
+
   function buildDiagnosticsSection(t, r) {
     if (!Array.isArray(r.diagnostics) || r.diagnostics.length === 0) return null;
 
@@ -1296,34 +1550,57 @@ export function createCareerAnalyzerView(options = {}) {
     const openingSec = cb.moves1to10AvgSec;
     const earlyMidSec = cb.moves11to20AvgSec;
     const lateMidSec = cb.moves21to30AvgSec;
+    const hasPct = cb.moves11to20AvgPct !== null;
     const maxSec = Math.max(1, openingSec, earlyMidSec, lateMidSec);
+    const maxPct = hasPct
+      ? Math.max(
+          1,
+          cb.moves1to10AvgPct ?? 0,
+          cb.moves11to20AvgPct ?? 0,
+          cb.moves21to30AvgPct ?? 0
+        )
+      : 1;
     const hasSpike =
-      earlyMidSec > 75 || (openingSec > 0 && earlyMidSec > openingSec * 1.7);
+      (hasPct && cb.moves11to20AvgPct >= 30) ||
+      earlyMidSec > 75 ||
+      (openingSec > 0 && earlyMidSec > openingSec * 1.7);
 
     const rows = [
       {
         id: 'opening',
         label: tOptional(t, 'analyzer.clock_opening', 'Opening (1–10)'),
         sec: openingSec,
+        pct: hasPct ? cb.moves1to10AvgPct : null,
         tone: 'teal',
       },
       {
         id: 'early_mid',
         label: tOptional(t, 'analyzer.clock_early_mid', 'Early Mid (11–20)'),
         sec: earlyMidSec,
+        pct: hasPct ? cb.moves11to20AvgPct : null,
         tone: hasSpike ? 'coral' : 'gold',
       },
       {
         id: 'late_mid',
         label: tOptional(t, 'analyzer.clock_late_mid', 'Late Mid (21–30)'),
         sec: lateMidSec,
-        tone: lateMidSec > 65 ? 'gold' : 'forest',
+        pct: hasPct ? cb.moves21to30AvgPct : null,
+        tone: (hasPct && (cb.moves21to30AvgPct ?? 0) >= 28) || lateMidSec > 65 ? 'gold' : 'forest',
       },
     ];
 
     const barNodes = rows.map((row) => {
-      const widthPct = row.sec > 0 ? Math.max(6, Math.round((row.sec / maxSec) * 100)) : 0;
-      const valLabel = `${formatSeconds(row.sec)}s`;
+      const usePctBar = hasPct && row.pct !== null && maxPct > 0;
+      const widthPct = usePctBar
+        ? row.pct > 0
+          ? Math.max(6, Math.round((row.pct / maxPct) * 100))
+          : 0
+        : row.sec > 0
+          ? Math.max(6, Math.round((row.sec / maxSec) * 100))
+          : 0;
+      const secText = `${formatSeconds(row.sec)}s`;
+      const valLabel =
+        hasPct && row.pct !== null ? `${secText} · ${Math.round(row.pct)}%` : secText;
 
       return createEl('div', { className: 'cn-analyzer__bar-row', dataset: { bucket: row.id } }, [
         createEl('div', { className: 'cn-analyzer__bar-meta' }, [
@@ -1350,12 +1627,31 @@ export function createCareerAnalyzerView(options = {}) {
       count: r.timeTrouble.lowTimeLosses,
     });
 
-    return createEl('article', { className: 'cn-analyzer__card is-clock' }, [
+    const cardChildren = [
       createEl('h2', {
         className: 'cn-analyzer__card-title',
         text: t('analyzer.section_clock'),
       }),
       createEl('div', { className: 'cn-analyzer__bars' }, barNodes),
+    ];
+
+    if (cb.mixedTimeControls) {
+      cardChildren.push(
+        createEl(
+          'p',
+          {
+            className: 'cn-analyzer__callout is-info',
+            dataset: { clockMixed: 'true' },
+          },
+          [
+            createEl('span', { attrs: { 'aria-hidden': 'true' }, text: 'ℹ️' }),
+            createEl('span', { text: t('analyzer.clock_mixed_note') }),
+          ]
+        )
+      );
+    }
+
+    cardChildren.push(
       createEl(
         'p',
         {
@@ -1367,8 +1663,10 @@ export function createCareerAnalyzerView(options = {}) {
           createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '⏱️' }),
           createEl('span', { text: lowTimeSummary }),
         ]
-      ),
-    ]);
+      )
+    );
+
+    return createEl('article', { className: 'cn-analyzer__card is-clock' }, cardChildren);
   }
 
   function buildLossPhasesCard(t, r) {
@@ -1594,34 +1892,113 @@ export function createCareerAnalyzerView(options = {}) {
     ]);
   }
 
-  function buildRoutineCard(t) {
-    const steps = [
-      { num: '1', key: 'analyzer.routine_step_1', tone: 'teal' },
-      { num: '2', key: 'analyzer.routine_step_2', tone: 'gold' },
-      { num: '3', key: 'analyzer.routine_step_3', tone: 'forest' },
-    ];
+  function buildRoutineCard(report, t) {
+    const tones = ['teal', 'gold', 'forest'];
+    const dynamicSteps =
+      report && Array.isArray(report.weeklyRoutine) && report.weeklyRoutine.length > 0
+        ? report.weeklyRoutine.slice(0, 3)
+        : null;
 
-    const stepNodes = steps.map((step) =>
-      createEl('div', { className: `cn-analyzer__routine-step is-tone-${step.tone}` }, [
-        createEl('span', {
-          className: `cn-analyzer__routine-num is-tone-${step.tone}`,
-          attrs: { 'aria-hidden': 'true' },
-          text: step.num,
+    const stepNodes = dynamicSteps
+      ? dynamicSteps.map((step, idx) => {
+          const tone = tones[idx] ?? 'teal';
+          const stepNum = String(idx + 1);
+          const descKey = step.offAppKey || step.bodyKey;
+
+          const bodyChildren = [
+            createEl('h3', {
+              className: 'cn-analyzer__routine-title',
+              text: t(step.titleKey, step.params),
+            }),
+          ];
+
+          if (descKey) {
+            bodyChildren.push(
+              createEl('p', {
+                className: 'cn-analyzer__routine-text',
+                text: t(descKey, step.params),
+              })
+            );
+          }
+
+          if (step.actionKey && step.targetId) {
+            bodyChildren.push(
+              createEl(
+                'button',
+                {
+                  type: 'button',
+                  className: `cn-analyzer__routine-cta is-tone-${tone}`,
+                  dataset: {
+                    targetType: step.targetType,
+                    targetId: step.targetId,
+                  },
+                  on: {
+                    click: () =>
+                      state.onSelectTarget({
+                        targetType: step.targetType,
+                        targetId: step.targetId,
+                      }),
+                  },
+                },
+                [
+                  createEl('span', { text: t(step.actionKey, step.params) }),
+                  createEl('span', { attrs: { 'aria-hidden': 'true' }, text: '→' }),
+                ]
+              )
+            );
+          }
+
+          return createEl(
+            'div',
+            {
+              className: `cn-analyzer__routine-step is-dynamic is-tone-${tone}`,
+              dataset: {
+                step: stepNum,
+                ...(step.ruleId ? { ruleId: step.ruleId } : {}),
+              },
+            },
+            [
+              createEl('span', {
+                className: `cn-analyzer__routine-num is-tone-${tone}`,
+                attrs: { 'aria-hidden': 'true' },
+                text: stepNum,
+              }),
+              createEl('div', { className: 'cn-analyzer__routine-body' }, bodyChildren),
+            ]
+          );
+        })
+      : [
+          { num: '1', key: 'analyzer.routine_step_1', tone: 'teal' },
+          { num: '2', key: 'analyzer.routine_step_2', tone: 'gold' },
+          { num: '3', key: 'analyzer.routine_step_3', tone: 'forest' },
+        ].map((step) =>
+          createEl('div', { className: `cn-analyzer__routine-step is-tone-${step.tone}` }, [
+            createEl('span', {
+              className: `cn-analyzer__routine-num is-tone-${step.tone}`,
+              attrs: { 'aria-hidden': 'true' },
+              text: step.num,
+            }),
+            createEl('p', {
+              className: 'cn-analyzer__routine-text',
+              text: t(step.key),
+            }),
+          ])
+        );
+
+    return createEl(
+      'article',
+      {
+        className: 'cn-analyzer__card is-routine',
+        dataset: { dynamic: String(Boolean(dynamicSteps)) },
+      },
+      [
+        createEl('h2', {
+          className: 'cn-analyzer__card-title',
+          text: t('analyzer.section_routine'),
         }),
-        createEl('p', {
-          className: 'cn-analyzer__routine-text',
-          text: t(step.key),
-        }),
-      ])
+        createEl('div', { className: 'cn-analyzer__routine-list' }, stepNodes),
+      ]
     );
-
-    return createEl('article', { className: 'cn-analyzer__card is-routine' }, [
-      createEl('h2', {
-        className: 'cn-analyzer__card-title',
-        text: t('analyzer.section_routine'),
-      }),
-      createEl('div', { className: 'cn-analyzer__routine-list' }, stepNodes),
-    ]);
   }
 
   function render() {
@@ -1641,6 +2018,9 @@ export function createCareerAnalyzerView(options = {}) {
       const progressionCard = buildProgressionCard(t, state.progression);
       if (progressionCard) panelChildren.push(progressionCard);
 
+      const blunderScanCard = buildBlunderScanCard(t);
+      if (blunderScanCard) panelChildren.push(blunderScanCard);
+
       const diagSection = buildDiagnosticsSection(t, r);
       if (diagSection) panelChildren.push(diagSection);
 
@@ -1651,7 +2031,7 @@ export function createCareerAnalyzerView(options = {}) {
       const openingsCard = buildOpeningsCard(t, r);
       if (openingsCard) panelChildren.push(openingsCard);
 
-      panelChildren.push(buildRoutineCard(t));
+      panelChildren.push(buildRoutineCard(r, t));
     }
 
     const panel = createEl(
@@ -1692,13 +2072,7 @@ export function createCareerAnalyzerView(options = {}) {
     }
     if (nextProps.analyzing !== undefined) state.analyzing = Boolean(nextProps.analyzing);
     if (nextProps.progress !== undefined) {
-      state.progress =
-        nextProps.progress && typeof nextProps.progress === 'object'
-          ? {
-              current: toIntNonNeg(nextProps.progress.current, 0),
-              total: toIntNonNeg(nextProps.progress.total, 0),
-            }
-          : null;
+      state.progress = normalizeProgress(nextProps.progress);
     }
     if (nextProps.errorCode !== undefined) {
       state.errorCode =
@@ -1717,6 +2091,19 @@ export function createCareerAnalyzerView(options = {}) {
     }
     if (nextProps.progression !== undefined) {
       state.progression = normalizeProgression(nextProps.progression);
+    }
+    if (nextProps.onScanBlunders !== undefined) {
+      state.onScanBlunders =
+        typeof nextProps.onScanBlunders === 'function' ? nextProps.onScanBlunders : null;
+    }
+    if (nextProps.scanningBlunders !== undefined) {
+      state.scanningBlunders = Boolean(nextProps.scanningBlunders);
+    }
+    if (nextProps.scanProgress !== undefined) {
+      state.scanProgress = normalizeProgress(nextProps.scanProgress);
+    }
+    if (nextProps.blunderSummary !== undefined) {
+      state.blunderSummary = normalizeBlunderSummary(nextProps.blunderSummary);
     }
     if (typeof nextProps.assetBasePath === 'string') state.assetBasePath = nextProps.assetBasePath;
     if (nextProps.assets && typeof nextProps.assets === 'object') state.assets = nextProps.assets;

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   ChessNuts CareerAnalyzerView Component (V3.3–V3.4 — CN-072, CN-076)
-   Full-History Chess.com Career Analyzer, Last-20 Progression & 360° Coach
+   ChessNuts CareerAnalyzerView Component (V3.3–V3.5 — CN-072, CN-076, CN-080)
+   Full-History Chess.com Career Analyzer, Last-20 Progression, Blunder Scan & 360° Coach
    360px zero-overflow mobile-first · dark warm-wood & [data-theme="light"]
    ========================================================================== */
 
@@ -834,6 +834,200 @@
   color: inherit;
 }
 
+/* ---- 3c. Integrated Real-Board Blunder Scan Panel (V3.5 — CN-080) ---- */
+.cn-analyzer__blunder-scan {
+  background:
+    radial-gradient(circle at 90% 8%, rgba(229, 83, 83, 0.14) 0%, transparent 52%),
+    radial-gradient(circle at 8% 92%, rgba(74, 195, 192, 0.12) 0%, transparent 48%),
+    var(--cn-bg-surface);
+  border-color: rgba(232, 184, 90, 0.48);
+}
+
+[data-theme='light'] .cn-analyzer__blunder-scan {
+  background:
+    radial-gradient(circle at 90% 8%, rgba(229, 83, 83, 0.1) 0%, transparent 52%),
+    radial-gradient(circle at 8% 92%, rgba(44, 163, 166, 0.12) 0%, transparent 48%),
+    #ffffff;
+}
+
+.cn-analyzer__blunder-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cn-analyzer__blunder-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-teal);
+  border: 1.5px solid var(--cn-border-teal);
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.cn-analyzer__blunder-empty {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  font-weight: 600;
+  line-height: 1.46;
+  color: var(--cn-text-secondary);
+}
+
+.cn-analyzer__motif-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cn-analyzer__motif-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  padding: 9px 6px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-default);
+  min-width: 0;
+}
+
+.cn-analyzer__motif-chip.is-tone-coral {
+  background: var(--cn-danger-soft);
+  border-color: rgba(229, 83, 83, 0.58);
+  color: var(--cn-danger-light);
+}
+
+.cn-analyzer__motif-chip.is-tone-gold {
+  background: rgba(232, 184, 90, 0.14);
+  border-color: rgba(232, 184, 90, 0.55);
+  color: var(--cn-acorn-300);
+}
+
+.cn-analyzer__motif-chip.is-tone-teal {
+  background: var(--cn-bg-surface-teal);
+  border-color: var(--cn-border-teal);
+  color: var(--cn-teal-300);
+}
+
+[data-theme='light'] .cn-analyzer__motif-chip.is-tone-coral {
+  background: #fdeaea;
+  border-color: rgba(184, 50, 50, 0.45);
+  color: var(--cn-danger-strong);
+}
+
+[data-theme='light'] .cn-analyzer__motif-chip.is-tone-gold {
+  background: #fdf4db;
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-wood-900);
+}
+
+[data-theme='light'] .cn-analyzer__motif-chip.is-tone-teal {
+  background: var(--cn-teal-100);
+  border-color: var(--cn-teal-600);
+  color: var(--cn-teal-800);
+}
+
+.cn-analyzer__motif-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cn-analyzer__motif-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-analyzer__motif-count {
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-lg);
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.cn-analyzer__motif-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.24;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.cn-analyzer__blunder-review-cta {
+  width: 100%;
+  min-height: var(--cn-touch-comfort);
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: linear-gradient(135deg, var(--cn-danger) 0%, var(--cn-danger-strong) 100%);
+  color: var(--cn-parchment-50);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #7b1e1e;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-analyzer__blunder-review-cta:hover {
+  filter: brightness(1.06);
+}
+
+.cn-analyzer__blunder-review-cta:active {
+  transform: translateY(2px);
+}
+
+.cn-analyzer__blunder-cta {
+  width: 100%;
+  min-height: var(--cn-touch-min);
+  padding: 9px 14px;
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: linear-gradient(180deg, var(--cn-teal-500) 0%, var(--cn-teal-700) 100%);
+  color: var(--cn-parchment-50);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  box-shadow: var(--cn-shadow-tactile-teal);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-analyzer__blunder-cta.is-rescan {
+  background: var(--cn-action-secondary-bg);
+  color: var(--cn-action-secondary-text);
+  border: 1.5px solid var(--cn-action-secondary-border);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.cn-analyzer__blunder-cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.cn-analyzer__blunder-cta:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.cn-analyzer__blunder-cta:disabled {
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
 /* ---- 4. Coach Squirrel's Diagnostic & Action Plan Cards ---- */
 .cn-analyzer__section {
   display: flex;
@@ -1244,6 +1438,18 @@
   color: var(--cn-squirrel-700);
 }
 
+.cn-analyzer__callout.is-info {
+  background: var(--cn-info-soft);
+  border-color: var(--cn-border-teal);
+  color: var(--cn-teal-200);
+}
+
+[data-theme='light'] .cn-analyzer__callout.is-info {
+  background: var(--cn-teal-100);
+  border-color: var(--cn-teal-500);
+  color: var(--cn-teal-800);
+}
+
 /* ---- 7. King Safety & Castling Card ---- */
 .cn-analyzer__castling-stats {
   margin: 0;
@@ -1521,12 +1727,79 @@
   color: var(--cn-parchment-50);
 }
 
+.cn-analyzer__routine-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cn-analyzer__routine-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--cn-text-primary);
+}
+
 .cn-analyzer__routine-text {
   margin: 0;
   font-size: var(--cn-text-sm);
   font-weight: 600;
   line-height: 1.46;
   color: var(--cn-text-primary);
+}
+
+.cn-analyzer__routine-step.is-dynamic .cn-analyzer__routine-text {
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-secondary);
+}
+
+.cn-analyzer__routine-cta {
+  align-self: flex-start;
+  min-height: var(--cn-touch-min);
+  padding: 7px 14px;
+  border: none;
+  border-radius: var(--cn-radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 100%;
+  text-align: left;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-analyzer__routine-cta.is-tone-teal {
+  background: var(--cn-action-teal-bg);
+  color: var(--cn-action-teal-text);
+  box-shadow: 0 3px 0 var(--cn-teal-800);
+}
+
+.cn-analyzer__routine-cta.is-tone-gold {
+  background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-action-primary-bg) 100%);
+  color: var(--cn-action-primary-text);
+  box-shadow: 0 3px 0 var(--cn-acorn-700);
+}
+
+.cn-analyzer__routine-cta.is-tone-forest {
+  background: linear-gradient(180deg, var(--cn-forest-500) 0%, var(--cn-action-forest-bg) 100%);
+  color: var(--cn-action-forest-text);
+  box-shadow: 0 3px 0 var(--cn-forest-800);
+}
+
+.cn-analyzer__routine-cta:hover {
+  filter: brightness(1.07);
+}
+
+.cn-analyzer__routine-cta:active {
+  transform: translateY(2px);
 }
 
 /* ---- Focus Accessibility & Motion ---- */
@@ -1564,6 +1837,18 @@
   .cn-analyzer__kpi-value {
     font-size: var(--cn-text-lg);
   }
+
+  .cn-analyzer__motif-grid {
+    gap: 5px;
+  }
+
+  .cn-analyzer__motif-chip {
+    padding: 8px 4px;
+  }
+
+  .cn-analyzer__motif-label {
+    font-size: 0.65rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1575,8 +1860,11 @@
   .cn-analyzer__submit-btn,
   .cn-analyzer__filter-pill,
   .cn-analyzer__scope-pill,
+  .cn-analyzer__blunder-cta,
+  .cn-analyzer__blunder-review-cta,
   .cn-analyzer__diag-cta,
   .cn-analyzer__opening-train-btn,
+  .cn-analyzer__routine-cta,
   .cn-analyzer__bar-fill {
     transition: none;
   }
@@ -1585,8 +1873,11 @@
   .cn-analyzer__submit-btn:active:not(:disabled),
   .cn-analyzer__filter-pill:active,
   .cn-analyzer__scope-pill:active,
+  .cn-analyzer__blunder-cta:active:not(:disabled),
+  .cn-analyzer__blunder-review-cta:active,
   .cn-analyzer__diag-cta:active,
-  .cn-analyzer__opening-train-btn:active {
+  .cn-analyzer__opening-train-btn:active,
+  .cn-analyzer__routine-cta:active {
     transform: none;
   }
 }

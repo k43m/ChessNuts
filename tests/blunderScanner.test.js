@@ -14,7 +14,11 @@ import {
   computeMaterialSummary,
   findKingCheckSquare,
 } from '../src/chess/sparringBot.js';
-import { scanGamesForBlunders } from '../src/chess/blunderScanner.js';
+import {
+  scanGamesForBlunders,
+  summarizeBlunderScan,
+  classifyBlunderType,
+} from '../src/chess/blunderScanner.js';
 
 test('quiesce resolves recaptures so equal trades are NOT false-flagged as blunders', () => {
   // Position: White Ke1, Qd1, Nf3; Black Ke8, Nd4, Pe5, Pf7, Pg7, Ph7 (no Black Queen on d8).
@@ -183,6 +187,7 @@ test('scanGamesForBlunders detects a real hanging-Queen blunder in a Chess.com R
   assert.equal(queenBlunder.meta.playedSan, 'Qg4');
   assert.ok(typeof queenBlunder.meta.bestSan === 'string' && queenBlunder.meta.bestSan.length >= 2);
   assert.ok(queenBlunder.meta.dropCp >= 700, `Dropping a Queen should have dropCp >= 700 (got ${queenBlunder.meta.dropCp})`);
+  assert.equal(queenBlunder.meta.blunderType, 'hanging_piece');
   assert.equal(queenBlunder.meta.gameId, '123456789');
   assert.ok(queenBlunder.meta.openingName.includes('Italian Game'));
 
@@ -192,4 +197,36 @@ test('scanGamesForBlunders detects a real hanging-Queen blunder in a Chess.com R
     false,
     'Should skip positions that were already completely lost (< -600cp)'
   );
+});
+
+test('classifyBlunderType and summarizeBlunderScan categorize missed_mate, hanging_piece, and tactical_drop motifs', () => {
+  assert.equal(classifyBlunderType(15000), 'missed_mate');
+  assert.equal(classifyBlunderType(10000), 'missed_mate');
+  assert.equal(classifyBlunderType(9999), 'hanging_piece');
+  assert.equal(classifyBlunderType(400), 'hanging_piece');
+  assert.equal(classifyBlunderType(399), 'tactical_drop');
+  assert.equal(classifyBlunderType(260), 'tactical_drop');
+
+  assert.deepEqual(summarizeBlunderScan([]), {
+    total: 0,
+    missedMates: 0,
+    hangingPieces: 0,
+    tacticalDrops: 0,
+  });
+
+  const sample = [
+    { id: 'b1', meta: { dropCp: 19900, blunderType: 'missed_mate' } },
+    { id: 'b2', meta: { dropCp: 890, blunderType: 'hanging_piece' } },
+    { id: 'b3', meta: { dropCp: 450, blunderType: 'hanging_piece' } },
+    { id: 'b4', meta: { dropCp: 310, blunderType: 'tactical_drop' } },
+    // Fallback classification when blunderType is omitted
+    { id: 'b5', meta: { dropCp: 12000 } },
+  ];
+
+  assert.deepEqual(summarizeBlunderScan(sample), {
+    total: 5,
+    missedMates: 2,
+    hangingPieces: 2,
+    tacticalDrops: 1,
+  });
 });

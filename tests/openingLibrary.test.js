@@ -846,7 +846,7 @@ test('TACTICS_CALCULATION_COURSE exposes 4 verified multi-move calculation & Mat
 test('MIDDLEGAME_LAB_COURSE exposes 2 Chapters, 4 verified 5-move middlegame plan studies (20 player moves) with per-line orientation and Anti-Mate-in-1 guard', () => {
   assert.equal(MIDDLEGAME_LAB_COURSE.id, 'middlegame_lab');
   assert.equal(MIDDLEGAME_LAB_COURSE.eco, 'MID');
-  assert.equal(MIDDLEGAME_LAB_COURSE.eloRange, '600–1300');
+  assert.equal(MIDDLEGAME_LAB_COURSE.eloRange, '800–1400');
   assert.equal(MIDDLEGAME_LAB_COURSE.lines.length, 4);
 
   const course = getOpeningCourse(MIDDLEGAME_LAB_COURSE);

@@ -44,7 +44,7 @@ export const MIDDLEGAME_LAB_COURSE = Object.freeze({
   side: 'white',
   tier: 'under_1000',
   eco: 'MID',
-  eloRange: '600–1300',
+  eloRange: '800–1400',
   titleKey: 'middlegame_pack.course.title',
   taglineKey: 'middlegame_pack.course.tagline',
   chapterTitleKeys: Object.freeze({

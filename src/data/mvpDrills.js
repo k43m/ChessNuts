@@ -1,7 +1,7 @@
 /**
- * ChessNuts Verified Starter Drill Pack (Spec 05 + V1.1 + V1.5 + V1.6 + V2.0 + V3.3 Blitz Middlegame)
+ * ChessNuts Verified Starter Drill Pack (Spec 05 + V1.1 + V1.5 + V1.6 + V2.0 + V3.3 + V3.5 Cluttered Survival)
  *
- * 54 legally verified, under-1400-calibrated chess drills across C.C.T. / Strategy / Blitz Middlegame (24),
+ * 66 legally verified, under-1400-calibrated chess drills across C.C.T. / Strategy / Blitz Middlegame / Cluttered Survival (36),
  * 5s Blunder Reflex (9), Two-Tier Opening Survival (10: 6 `under_1000` & 4 `1000_to_1400`),
  * and Essential & Capablanca Endgames (11).
  * Zero hardcoded user-facing copy — all text resolves through i18n keys.
@@ -719,7 +719,7 @@ export const MVP_DRILLS = Object.freeze([
     id: 'mid_carokann_trade_bad_bishop',
     type: 'cct',
     track: 'skills_lab',
-    eloBand: 950,
+    eloBand: 1250,
     orientation: 'black',
     fen: 'r2q1rk1/1p1bbppp/p3pn2/3p4/3P4/P1PBBN2/1PQ2PPP/R3R1K1 b - - 0 14',
     bestMoves: Object.freeze(['d7b5']),
@@ -739,6 +739,166 @@ export const MVP_DRILLS = Object.freeze([
     safeAlts: Object.freeze([]),
     dangerArrow: Object.freeze({ from: 'e4', to: 'h7' }),
     ...drillKeys('mid_spot_queen_mate_blitz'),
+  }),
+
+  // =========================================================================
+  // V3.5 — 600–950 ELO CLUTTERED-MIDDLEGAME SURVIVAL PACK (+12 DRILLS -> 66)
+  // =========================================================================
+
+  Object.freeze({
+    id: 'blitz_m1_london_qf6',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 650,
+    orientation: 'white',
+    fen: '5r2/1bq1Npkp/1p2p1p1/2ppP1B1/8/2PB1Q2/PP3PPP/4R1K1 w - - 2 18',
+    bestMoves: Object.freeze(['f3f6']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'f3', to: 'f6' }),
+    ...drillKeys('blitz_m1_london_qf6'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_m1_back_rank_clutter',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 700,
+    orientation: 'white',
+    fen: '6k1/1b3ppp/pn1p4/q1p5/2r5/1B1Q1N2/Pr3PPP/4RRK1 w - - 2 19',
+    bestMoves: Object.freeze(['e1e8']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'e1', to: 'e8' }),
+    ...drillKeys('blitz_m1_back_rank_clutter'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_m1_black_qg2',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 750,
+    orientation: 'black',
+    fen: '5rk1/1b2bppp/1p1pp3/4N1q1/Q1PP4/2NB4/1P3PPP/4R1K1 b - - 2 18',
+    bestMoves: Object.freeze(['g5g2']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'g5', to: 'g2' }),
+    ...drillKeys('blitz_m1_black_qg2'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_m1_black_back_rank',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 800,
+    orientation: 'black',
+    fen: '2r1r1k1/1R3ppp/1pp2n2/q2p4/N2P1B2/1QR5/PPP2PPP/6K1 b - - 2 18',
+    bestMoves: Object.freeze(['e8e1']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'e8', to: 'e1' }),
+    ...drillKeys('blitz_m1_black_back_rank'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_hang_free_queen',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 650,
+    orientation: 'white',
+    fen: '5rk1/1p2bppp/2n5/2ppP3/3P1q2/2PB1N2/1P2QPPP/2B2RK1 w - - 2 16',
+    bestMoves: Object.freeze(['c1f4']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'c1', to: 'f4' }),
+    ...drillKeys('blitz_hang_free_queen'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_hang_free_knight',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 750,
+    orientation: 'white',
+    fen: '4r1k1/1pq1bppp/2p2n2/8/2BnP3/2N2N2/1PP1QPPP/5RK1 w - - 2 16',
+    bestMoves: Object.freeze(['f3d4']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'f3', to: 'd4' }),
+    ...drillKeys('blitz_hang_free_knight'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_hang_black_free_rook',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 800,
+    orientation: 'black',
+    fen: 'r4rk1/pp1b1ppp/2n2q2/8/8/1B1QBN2/P1PN1PPP/R3K2R b KQ - 2 14',
+    bestMoves: Object.freeze(['f6a1']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'f6', to: 'a1' }),
+    ...drillKeys('blitz_hang_black_free_rook'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_hang_black_free_bishop',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 850,
+    orientation: 'black',
+    fen: '5rk1/1p2bppp/2nppn2/q5B1/3P4/2PB4/1P1NQPPP/4R1K1 b - - 2 16',
+    bestMoves: Object.freeze(['a5g5']),
+    safeAlts: Object.freeze([]),
+    dangerArrow: Object.freeze({ from: 'a5', to: 'g5' }),
+    ...drillKeys('blitz_hang_black_free_bishop'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_save_queen_attack',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 700,
+    orientation: 'white',
+    fen: '5rk1/1b1nqppp/3ppn2/1pb5/3QPB2/2N5/1PP1BPPP/4R1K1 w - - 2 16',
+    bestMoves: Object.freeze(['d4d3']),
+    safeAlts: Object.freeze(['d4d2', 'd4d1']),
+    dangerArrow: Object.freeze({ from: 'c5', to: 'd4' }),
+    ...drillKeys('blitz_save_queen_attack'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_stop_enemy_mate_w',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 800,
+    orientation: 'white',
+    fen: '5rk1/1bpn1ppp/1p1bp3/8/2P1P2q/2NB4/1PQ2PPP/5RK1 w - - 2 16',
+    bestMoves: Object.freeze(['g2g3']),
+    safeAlts: Object.freeze(['h2h3']),
+    dangerArrow: Object.freeze({ from: 'h4', to: 'h2' }),
+    ...drillKeys('blitz_stop_enemy_mate_w'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_save_black_knight',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 850,
+    orientation: 'black',
+    fen: '4r1k1/ppq1bppp/2p2n2/4P3/3P4/7P/PP1NBPP1/2BQR1K1 b - - 0 15',
+    bestMoves: Object.freeze(['f6d5']),
+    safeAlts: Object.freeze(['f6d7']),
+    dangerArrow: Object.freeze({ from: 'e5', to: 'f6' }),
+    ...drillKeys('blitz_save_black_knight'),
+  }),
+
+  Object.freeze({
+    id: 'blitz_stop_enemy_mate_b',
+    type: 'cct',
+    track: 'blunder_radar',
+    eloBand: 900,
+    orientation: 'black',
+    fen: '5rk1/pp1nbppp/2p1p3/3p4/3PQ3/2PB1N2/PP3PPP/2B2RK1 b - - 2 14',
+    bestMoves: Object.freeze(['d7f6']),
+    safeAlts: Object.freeze(['g7g6', 'f7f5']),
+    dangerArrow: Object.freeze({ from: 'e4', to: 'h7' }),
+    ...drillKeys('blitz_stop_enemy_mate_b'),
   }),
 ]);
 

@@ -154,6 +154,35 @@ function parseTimeControlSeconds(game, playerClocks) {
   return null;
 }
 
+export function parseBaseTimeSec(game, playerClocks = []) {
+  const tc = parseTimeControlSeconds(game, playerClocks);
+  return tc && tc.baseSec > 0 ? tc.baseSec : null;
+}
+
+/**
+ * Build a dynamic weekly training routine (up to 3 top actionable diagnostics).
+ *
+ * @param {Array<object>} [diagnostics=[]]
+ */
+export function buildWeeklyRoutine(diagnostics = []) {
+  if (!Array.isArray(diagnostics) || diagnostics.length === 0) {
+    return [];
+  }
+  return diagnostics
+    .filter((d) => d && typeof d === 'object' && d.severity !== 'positive')
+    .slice(0, 3)
+    .map((d) => ({
+      ruleId: d.ruleId,
+      titleKey: d.titleKey,
+      bodyKey: d.bodyKey,
+      actionKey: d.actionKey,
+      offAppKey: d.offAppKey,
+      targetType: d.targetType,
+      targetId: d.targetId,
+      params: d.params && typeof d.params === 'object' ? { ...d.params } : {},
+    }));
+}
+
 function isCastleSan(san) {
   return typeof san === 'string' && /^[O0]-[O0](?:-[O0])?[+#!?]*$/i.test(san.trim());
 }
@@ -201,15 +230,21 @@ function getEligibleChronologicalGames(user, games, filter) {
 }
 
 /**
- * Evaluate all 11 data-driven V3.4 360° Coach Squirrel diagnostic rules against a
- * compiled career analysis report.
+ * Evaluate all 13 data-driven V3.5 360° Coach Squirrel diagnostic rules against a
+ * compiled career analysis report (with optional rating & blunder-scan context).
  * - Actionable leaks (`severity !== 'positive'`) are sorted by `priorityScore` descending
- *   (tie-breakers: `severity` high -> medium, then canonical rule index 1 -> 11) and assigned
+ *   (tie-breakers: `severity` high -> medium, then canonical rule index 1 -> 13) and assigned
  *   1-based `priorityRank` (`1, 2, 3...`).
  * - Strength cards (`severity === 'positive'`) are appended at the bottom with
  *   `priorityScore: 10` and `priorityRank: null`.
  *
  * @param {object} report
+ * @param {{
+ *   rapidElo?: number | null,
+ *   blitzElo?: number | null,
+ *   ratingContext?: { rapidElo?: number | null, blitzElo?: number | null } | null,
+ *   blunderSummary?: { total: number, missedMates: number, hangingPieces: number, tacticalDrops?: number } | null,
+ * }} [context={}]
  * @returns {Array<{
  *   ruleId: string,
  *   category: 'strategy' | 'psychology' | 'clock' | 'king_safety' | 'tactics' | 'opening' | 'endgame' | 'color',
@@ -225,10 +260,47 @@ function getEligibleChronologicalGames(user, games, filter) {
  *   params: Record<string, string | number>,
  * }>}
  */
-export function evaluateCoachDiagnostics(report) {
+export function evaluateCoachDiagnostics(report, context = {}) {
   if (!report || typeof report !== 'object') {
     return [];
   }
+
+  const ctx = context && typeof context === 'object' ? context : {};
+  const ratingCtx =
+    ctx.ratingContext && typeof ctx.ratingContext === 'object'
+      ? ctx.ratingContext
+      : report.ratingContext && typeof report.ratingContext === 'object'
+        ? report.ratingContext
+        : {};
+  const rapidElo =
+    Number(ctx.rapidElo ?? ratingCtx.rapidElo ?? report.rapidElo ?? 0) || 0;
+  const blitzElo =
+    Number(ctx.blitzElo ?? ratingCtx.blitzElo ?? report.blitzElo ?? 0) || 0;
+  const blunderSummary = ctx.blunderSummary ?? report.blunderSummary ?? null;
+
+  const latestRating =
+    report.latestRating !== null &&
+    report.latestRating !== undefined &&
+    Number.isFinite(Number(report.latestRating)) &&
+    Number(report.latestRating) > 0
+      ? Number(report.latestRating)
+      : null;
+
+  let effectiveElo = null;
+  if (report.timeFilter === 'blitz' && blitzElo > 0) {
+    effectiveElo = blitzElo;
+  } else if (report.timeFilter === 'rapid' && rapidElo > 0) {
+    effectiveElo = rapidElo;
+  } else if (blitzElo > 0 && blitzElo < 900) {
+    effectiveElo = blitzElo;
+  } else if (latestRating !== null) {
+    effectiveElo = latestRating;
+  } else if (blitzElo > 0) {
+    effectiveElo = blitzElo;
+  } else if (rapidElo > 0) {
+    effectiveElo = rapidElo;
+  }
+  const isUnder900 = effectiveElo !== null && effectiveElo < 900;
 
   const diagnostics = [];
   const losses = Number(report.losses) || 0;
@@ -277,21 +349,29 @@ export function evaluateCoachDiagnostics(report) {
     });
   };
 
-  // Rule 1: middlegame_clock_freeze (strategy, high)
+  // Rule 1: middlegame_clock_freeze (strategy, high) — %-normalized & mixedTimeControls guarded
   const gamesWithClocks = Number(clockBurn.gamesWithClocks) || 0;
+  const mixedTimeControls = Boolean(clockBurn.mixedTimeControls);
   const openSec = Number(clockBurn.moves1to10AvgSec) || 0;
   const midSec = Number(clockBurn.moves11to20AvgSec) || 0;
-  if (
-    gamesWithClocks >= 5 &&
-    (midSec > 75 || (openSec > 0 && midSec > openSec * 1.7))
-  ) {
-    const score = clamp(
-      68 +
+  const hasPctClock =
+    clockBurn.moves11to20AvgPct !== undefined || clockBurn.moves1to10AvgPct !== undefined;
+  const openPct = hasPctClock ? Number(clockBurn.moves1to10AvgPct) || 0 : 0;
+  const midPct = hasPctClock ? Number(clockBurn.moves11to20AvgPct) || 0 : 0;
+  const clockFreezeTriggered = hasPctClock
+    ? midPct > 25 || (openPct > 0 && midPct > openPct * 1.7)
+    : midSec > 75 || (openSec > 0 && midSec > openSec * 1.7);
+
+  if (gamesWithClocks >= 5 && !mixedTimeControls && clockFreezeTriggered) {
+    const maxClockScore = isUnder900 ? 72 : 100;
+    const rawClockScore = hasPctClock
+      ? 68 +
+        Math.max(0, midPct - 25) * 1.8 +
+        (openPct > 0 ? Math.max(0, midPct / openPct - 1.7) * 12 : 0)
+      : 68 +
         Math.max(0, midSec - 75) * 0.55 +
-        (openSec > 0 ? Math.max(0, midSec / openSec - 1.7) * 12 : 0),
-      68,
-      100
-    );
+        (openSec > 0 ? Math.max(0, midSec / openSec - 1.7) * 12 : 0);
+    const score = clamp(rawClockScore, 68, maxClockScore);
     pushRule({
       ruleId: 'middlegame_clock_freeze',
       category: 'strategy',
@@ -302,6 +382,8 @@ export function evaluateCoachDiagnostics(report) {
       params: {
         midSec: round1(midSec),
         openSec: round1(openSec),
+        midPct: Math.round(midPct),
+        openPct: Math.round(openPct),
       },
       canonicalIndex: 1,
     });
@@ -332,8 +414,8 @@ export function evaluateCoachDiagnostics(report) {
       category: 'king_safety',
       severity: 'high',
       priorityScore: score,
-      targetType: 'course',
-      targetId: 'middlegame_lab',
+      targetType: isUnder900 ? 'track' : 'course',
+      targetId: isUnder900 ? 'blunder_radar' : 'middlegame_lab',
       params: {
         castleRate: Math.round(castleRatePct),
         avgCastleMove: avgCastleMove !== null ? round1(avgCastleMove) : 0,
@@ -342,9 +424,9 @@ export function evaluateCoachDiagnostics(report) {
     });
   }
 
-  // Rule 3: time_trouble_flagging (clock, high)
+  // Rule 3: time_trouble_flagging (clock, high) — requires >= 6 losses
   const lowTimeLossPct = Number(timeTrouble.lowTimeLossPct) || 0;
-  if (losses >= 5 && (lowTimeLossPct >= 20 || timeoutLossPct >= 18)) {
+  if (losses >= 6 && (lowTimeLossPct >= 20 || timeoutLossPct >= 18)) {
     const score = clamp(
       62 +
         Math.max(0, lowTimeLossPct - 20) * 0.75 +
@@ -427,15 +509,16 @@ export function evaluateCoachDiagnostics(report) {
     });
   }
 
-  // Rule 7: tilt_requeue_spiral (psychology, high)
+  // Rule 7: tilt_requeue_spiral (psychology, high) — boosted for <900 Elo
   const tiltLossPct = Number(tilt.tiltLossPct) || 0;
   const maxLossStreak = Number(tilt.maxLossStreak) || 0;
   if (losses >= 5 && (tiltLossPct >= 20 || maxLossStreak >= 4)) {
+    const tiltBase = isUnder900 ? 76 : 70;
     const score = clamp(
-      70 +
+      tiltBase +
         Math.max(0, tiltLossPct - 20) * 0.8 +
         Math.max(0, maxLossStreak - 3) * 4,
-      70,
+      tiltBase,
       100
     );
     pushRule({
@@ -453,10 +536,11 @@ export function evaluateCoachDiagnostics(report) {
     });
   }
 
-  // Rule 8: checkmate_blindness (tactics, high)
+  // Rule 8: checkmate_blindness (tactics, high) — boosted for <900 Elo
   const checkmatedPct = Number(terminations.checkmatedPct) || 0;
   if (losses >= 5 && checkmatedPct >= 28) {
-    const score = clamp(66 + Math.max(0, checkmatedPct - 28) * 0.9, 66, 100);
+    const mateBase = isUnder900 ? 78 : 66;
+    const score = clamp(mateBase + Math.max(0, checkmatedPct - 28) * 0.9, mateBase, 100);
     pushRule({
       ruleId: 'checkmate_blindness',
       category: 'tactics',
@@ -489,11 +573,11 @@ export function evaluateCoachDiagnostics(report) {
     });
   }
 
-  // Rule 10: color_imbalance_black (color, medium)
+  // Rule 10: color_imbalance_black (color, medium) — requires >= 8 Black games
   const blackGames = Number(blackStats.games) || 0;
   const whiteWinPct = Number(whiteStats.winPct) || 0;
   const blackWinPct = Number(blackStats.winPct) || 0;
-  if (blackGames >= 5 && (blackWinPct < 45 || whiteWinPct - blackWinPct >= 15)) {
+  if (blackGames >= 8 && (blackWinPct < 45 || whiteWinPct - blackWinPct >= 15)) {
     const score = clamp(
       48 +
         Math.max(0, 45 - blackWinPct) * 0.8 +
@@ -543,6 +627,48 @@ export function evaluateCoachDiagnostics(report) {
     });
   }
 
+  // Rule 12: blitz_vs_rapid_gap (clock, high) — V3.5
+  if (rapidElo > 0 && blitzElo > 0 && rapidElo - blitzElo >= 150) {
+    const gap = Math.round(rapidElo - blitzElo);
+    pushRule({
+      ruleId: 'blitz_vs_rapid_gap',
+      category: 'clock',
+      severity: 'high',
+      priorityScore: 88,
+      targetType: 'sparring',
+      targetId: 'sparring_bot',
+      params: {
+        rapidElo: Math.round(rapidElo),
+        blitzElo: Math.round(blitzElo),
+        gap,
+      },
+      canonicalIndex: 12,
+    });
+  }
+
+  // Rule 13: hanging_pieces_missed_tactics (tactics, high) — V3.5
+  if (blunderSummary && typeof blunderSummary === 'object') {
+    const missedMates = Math.trunc(Number(blunderSummary.missedMates) || 0);
+    const hangingPieces = Math.trunc(Number(blunderSummary.hangingPieces) || 0);
+    const total = Math.trunc(Number(blunderSummary.total) || missedMates + hangingPieces);
+    if (missedMates >= 1 || hangingPieces >= 2) {
+      pushRule({
+        ruleId: 'hanging_pieces_missed_tactics',
+        category: 'tactics',
+        severity: 'high',
+        priorityScore: 96,
+        targetType: 'tab',
+        targetId: 'review',
+        params: {
+          total,
+          missedMates,
+          hangingPieces,
+        },
+        canonicalIndex: 13,
+      });
+    }
+  }
+
   const actionable = diagnostics
     .filter((card) => card.severity !== 'positive')
     .sort((a, b) => {
@@ -572,9 +698,17 @@ export function evaluateCoachDiagnostics(report) {
  *
  * @param {string} username
  * @param {Array<object>} games
- * @param {{ timeFilter?: 'all' | 'blitz' | 'rapid' }} [options]
+ * @param {{
+ *   timeFilter?: 'all' | 'blitz' | 'rapid',
+ *   ratingContext?: { rapidElo?: number | null, blitzElo?: number | null } | null,
+ *   blunderSummary?: { total: number, missedMates: number, hangingPieces: number, tacticalDrops?: number } | null,
+ * }} [options]
  */
-export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } = {}) {
+export function analyzeCareerGames(
+  username,
+  games = [],
+  { timeFilter = 'all', ratingContext = null, blunderSummary = null } = {}
+) {
   const user = sanitizeUsername(username);
   const filter = normalizeTimeFilter(timeFilter);
 
@@ -582,6 +716,7 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
     username: user,
     timeFilter: filter,
     gamesAnalyzed: 0,
+    latestRating: null,
     wins: 0,
     draws: 0,
     losses: 0,
@@ -606,6 +741,10 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
       moves1to10AvgSec: 0,
       moves11to20AvgSec: 0,
       moves21to30AvgSec: 0,
+      moves1to10AvgPct: 0,
+      moves11to20AvgPct: 0,
+      moves21to30AvgPct: 0,
+      mixedTimeControls: false,
     },
     timeTrouble: {
       lowTimeLosses: 0,
@@ -627,7 +766,10 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
     },
     topWhiteOpenings: [],
     topBlackOpenings: [],
+    ratingContext: ratingContext || null,
+    blunderSummary: blunderSummary || null,
     diagnostics: [],
+    weeklyRoutine: [],
   };
 
   if (!user || !Array.isArray(games) || games.length === 0) {
@@ -644,6 +786,7 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
   let draws = 0;
   let losses = 0;
   let timeoutLosses = 0;
+  let latestRating = null;
 
   let prevOutcome = null;
   let prevEndTime = 0;
@@ -679,12 +822,19 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
   let notCastledWins = 0;
 
   let gamesWithClocks = 0;
+  const uniqueBaseSecs = new Set();
   const p1FullSamples = [];
   const p1PartialSamples = [];
   const p2FullSamples = [];
   const p2PartialSamples = [];
   const p3FullSamples = [];
   const p3PartialSamples = [];
+  const p1PctFullSamples = [];
+  const p1PctPartialSamples = [];
+  const p2PctFullSamples = [];
+  const p2PctPartialSamples = [];
+  const p3PctFullSamples = [];
+  const p3PctPartialSamples = [];
 
   let lowTimeLosses = 0;
 
@@ -694,6 +844,10 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
   for (const game of eligible) {
     const isWhite = sanitizeUsername(game.white?.username || '') === user;
     const playerSide = isWhite ? game.white : game.black;
+    const gameRating = Number(playerSide?.rating);
+    if (Number.isFinite(gameRating) && gameRating > 0) {
+      latestRating = Math.round(gameRating);
+    }
     const resultCode = String(playerSide?.result || '').trim().toLowerCase();
     const outcome = classifyResultCode(resultCode);
     const currEndTime = Number(game.end_time) || 0;
@@ -808,51 +962,72 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
       }
     }
 
-    // Clock burn & time trouble (<30s on loss)
+    // Clock burn (%-normalized per game baseSec) & time trouble (< min(30s, 12% of baseSec))
     const allClocks = pgn ? parsePgnClocks(pgn) : [];
     const playerClocks = [];
     for (let idx = isWhite ? 0 : 1; idx < allClocks.length; idx += 2) {
       playerClocks.push(allClocks[idx]);
     }
 
+    const tc = parseTimeControlSeconds(game, playerClocks);
+    const baseSec = tc && tc.baseSec > 0 ? tc.baseSec : parseBaseTimeSec(game, playerClocks);
+
     if (outcome === 'loss') {
       const lastClock = playerClocks.length > 0 ? playerClocks[playerClocks.length - 1] : null;
-      if (resultCode === 'timeout' || (lastClock !== null && lastClock < 30)) {
+      const lowTimeThreshold = baseSec !== null ? Math.min(30, baseSec * 0.12) : 30;
+      if (resultCode === 'timeout' || (lastClock !== null && lastClock < lowTimeThreshold)) {
         lowTimeLosses += 1;
       }
     }
 
-    if (playerClocks.length > 0) {
-      const tc = parseTimeControlSeconds(game, playerClocks);
-      if (tc && tc.baseSec > 0) {
-        gamesWithClocks += 1;
-        let prevClock = tc.baseSec;
-        let spent1to10 = 0;
-        let spent11to20 = 0;
-        let spent21to30 = 0;
+    if (playerClocks.length > 0 && tc && baseSec !== null && baseSec > 0) {
+      gamesWithClocks += 1;
+      uniqueBaseSecs.add(baseSec);
+      let prevClock = baseSec;
+      let spent1to10 = 0;
+      let spent11to20 = 0;
+      let spent21to30 = 0;
 
-        for (let i = 0; i < playerClocks.length; i += 1) {
-          const currClock = playerClocks[i];
-          const moveNum = i + 1;
-          const moveSpent = Math.max(0, prevClock - currClock + tc.incSec);
-          if (moveNum <= 10) {
-            spent1to10 += moveSpent;
-          } else if (moveNum <= 20) {
-            spent11to20 += moveSpent;
-          } else if (moveNum <= 30) {
-            spent21to30 += moveSpent;
-          }
-          prevClock = currClock;
+      for (let i = 0; i < playerClocks.length; i += 1) {
+        const currClock = playerClocks[i];
+        const moveNum = i + 1;
+        const moveSpent = Math.max(0, prevClock - currClock + tc.incSec);
+        if (moveNum <= 10) {
+          spent1to10 += moveSpent;
+        } else if (moveNum <= 20) {
+          spent11to20 += moveSpent;
+        } else if (moveNum <= 30) {
+          spent21to30 += moveSpent;
         }
+        prevClock = currClock;
+      }
 
-        if (playerClocks.length >= 10) p1FullSamples.push(spent1to10);
-        else p1PartialSamples.push(spent1to10);
+      const pct1 = (spent1to10 / baseSec) * 100;
+      const pct2 = (spent11to20 / baseSec) * 100;
+      const pct3 = (spent21to30 / baseSec) * 100;
 
-        if (playerClocks.length >= 20) p2FullSamples.push(spent11to20);
-        else if (playerClocks.length >= 11) p2PartialSamples.push(spent11to20);
+      if (playerClocks.length >= 10) {
+        p1FullSamples.push(spent1to10);
+        p1PctFullSamples.push(pct1);
+      } else {
+        p1PartialSamples.push(spent1to10);
+        p1PctPartialSamples.push(pct1);
+      }
 
-        if (playerClocks.length >= 30) p3FullSamples.push(spent21to30);
-        else if (playerClocks.length >= 21) p3PartialSamples.push(spent21to30);
+      if (playerClocks.length >= 20) {
+        p2FullSamples.push(spent11to20);
+        p2PctFullSamples.push(pct2);
+      } else if (playerClocks.length >= 11) {
+        p2PartialSamples.push(spent11to20);
+        p2PctPartialSamples.push(pct2);
+      }
+
+      if (playerClocks.length >= 30) {
+        p3FullSamples.push(spent21to30);
+        p3PctFullSamples.push(pct3);
+      } else if (playerClocks.length >= 21) {
+        p3PartialSamples.push(spent21to30);
+        p3PctPartialSamples.push(pct3);
       }
     }
   }
@@ -864,6 +1039,13 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
     return round1(sum / arr.length);
   };
 
+  const avgPctOf = (primary, fallback) => {
+    const arr = primary.length > 0 ? primary : fallback;
+    if (arr.length === 0) return 0;
+    const sum = arr.reduce((acc, v) => acc + v, 0);
+    return Math.round(sum / arr.length);
+  };
+
   const gamesAnalyzed = eligible.length;
   const winRate = gamesAnalyzed > 0 ? Math.round((wins / gamesAnalyzed) * 100) : 0;
   const timeoutLossPct = losses > 0 ? Math.round((timeoutLosses / losses) * 100) : 0;
@@ -872,6 +1054,7 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
     username: user,
     timeFilter: filter,
     gamesAnalyzed,
+    latestRating,
     wins,
     draws,
     losses,
@@ -912,6 +1095,10 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
       moves1to10AvgSec: avgOf(p1FullSamples, p1PartialSamples),
       moves11to20AvgSec: avgOf(p2FullSamples, p2PartialSamples),
       moves21to30AvgSec: avgOf(p3FullSamples, p3PartialSamples),
+      moves1to10AvgPct: avgPctOf(p1PctFullSamples, p1PctPartialSamples),
+      moves11to20AvgPct: avgPctOf(p2PctFullSamples, p2PctPartialSamples),
+      moves21to30AvgPct: avgPctOf(p3PctFullSamples, p3PctPartialSamples),
+      mixedTimeControls: uniqueBaseSecs.size > 1,
     },
     timeTrouble: {
       lowTimeLosses,
@@ -933,10 +1120,14 @@ export function analyzeCareerGames(username, games = [], { timeFilter = 'all' } 
     },
     topWhiteOpenings: formatOpeningLeaderboard(whiteOpeningMap, 5),
     topBlackOpenings: formatOpeningLeaderboard(blackOpeningMap, 5),
+    ratingContext: ratingContext || null,
+    blunderSummary: blunderSummary || null,
     diagnostics: [],
+    weeklyRoutine: [],
   };
 
-  report.diagnostics = evaluateCoachDiagnostics(report);
+  report.diagnostics = evaluateCoachDiagnostics(report, { ratingContext, blunderSummary });
+  report.weeklyRoutine = buildWeeklyRoutine(report.diagnostics);
   return report;
 }
 
@@ -999,7 +1190,13 @@ function buildProgressionKpi({
 export function analyzeLast20Progression(
   username,
   games = [],
-  { timeFilter = 'all', recentCount = 20, minBaselineGames = 5 } = {}
+  {
+    timeFilter = 'all',
+    recentCount = 20,
+    minBaselineGames = 5,
+    ratingContext = null,
+    blunderSummary = null,
+  } = {}
 ) {
   const user = sanitizeUsername(username);
   const filter = normalizeTimeFilter(timeFilter);
@@ -1014,9 +1211,16 @@ export function analyzeLast20Progression(
   const requiredTotal = Math.max(5, safeRecentCount) + safeMinBaseline;
   const gamesNeededForBaseline = hasBaseline ? 0 : Math.max(0, requiredTotal - sorted.length);
 
-  const recentReport = analyzeCareerGames(user, recentGames, { timeFilter: filter });
+  const recentReport = analyzeCareerGames(user, recentGames, {
+    timeFilter: filter,
+    ratingContext,
+    blunderSummary,
+  });
   const baselineReport = hasBaseline
-    ? analyzeCareerGames(user, baselineGames, { timeFilter: filter })
+    ? analyzeCareerGames(user, baselineGames, {
+        timeFilter: filter,
+        ratingContext,
+      })
     : null;
 
   // Dominant time_class guard for eloDelta
@@ -1124,7 +1328,7 @@ export function analyzeLast20Progression(
   });
 
   const lowTimeValid =
-    hasBaseline && recentReport.losses >= 3 && baselineReport.losses >= 3;
+    hasBaseline && recentReport.losses >= 6 && baselineReport.losses >= 6;
   const lowTimeLossKpi = buildProgressionKpi({
     recent: recentReport.timeTrouble.lowTimeLossPct,
     baseline: lowTimeValid ? baselineReport.timeTrouble.lowTimeLossPct : null,
@@ -1182,10 +1386,18 @@ export function analyzeLast20Progression(
     colorBalanceKpi = { status: colorStatus, score: colorScore };
   }
 
-  // Sudden single-color dip alert (delta <= -12 on White or Black)
+  // Sudden single-color dip alert (delta <= -12 on White or Black, requires >= 8 games per color)
   let colorDipAlert = null;
-  const whiteDip = whiteWinKpi.delta !== null && whiteWinKpi.delta <= -12;
-  const blackDip = blackWinKpi.delta !== null && blackWinKpi.delta <= -12;
+  const whiteDip =
+    whiteWinKpi.delta !== null &&
+    whiteWinKpi.delta <= -12 &&
+    recentReport.white.games >= 8 &&
+    baselineReport.white.games >= 8;
+  const blackDip =
+    blackWinKpi.delta !== null &&
+    blackWinKpi.delta <= -12 &&
+    recentReport.black.games >= 8 &&
+    baselineReport.black.games >= 8;
   if (whiteDip || blackDip) {
     let dipSide = 'black';
     if (whiteDip && !blackDip) {
@@ -1377,6 +1589,8 @@ export function loadCareerCache(storage = undefined) {
 export default {
   CAREER_CACHE_KEY,
   parsePgnClocks,
+  parseBaseTimeSec,
+  buildWeeklyRoutine,
   analyzeCareerGames,
   analyzeLast20Progression,
   evaluateCoachDiagnostics,

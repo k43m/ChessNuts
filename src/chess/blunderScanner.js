@@ -24,6 +24,57 @@ const ALREADY_LOST_CP = -600;
 const MAX_SCAN_MOVE_NUM = 40;
 const MIN_SCAN_MOVE_NUM = 4;
 
+/**
+ * Classify a blunder centipawn drop into a pedagogical motif.
+ *
+ * @param {number} dropCp
+ * @returns {'missed_mate' | 'hanging_piece' | 'tactical_drop'}
+ */
+export function classifyBlunderType(dropCp) {
+  const drop = Number(dropCp) || 0;
+  if (drop >= 10000) return 'missed_mate';
+  if (drop >= 400) return 'hanging_piece';
+  return 'tactical_drop';
+}
+
+/**
+ * Summarize a list of scanned blunder entries by motif counts.
+ *
+ * @param {Array<object>} [blunders=[]]
+ * @returns {{ total: number, missedMates: number, hangingPieces: number, tacticalDrops: number }}
+ */
+export function summarizeBlunderScan(blunders = []) {
+  if (!Array.isArray(blunders) || blunders.length === 0) {
+    return { total: 0, missedMates: 0, hangingPieces: 0, tacticalDrops: 0 };
+  }
+
+  let missedMates = 0;
+  let hangingPieces = 0;
+  let tacticalDrops = 0;
+
+  for (const item of blunders) {
+    if (!item || typeof item !== 'object') continue;
+    const explicitType = item.meta?.blunderType || item.blunderType;
+    const type =
+      explicitType === 'missed_mate' ||
+      explicitType === 'hanging_piece' ||
+      explicitType === 'tactical_drop'
+        ? explicitType
+        : classifyBlunderType(item.meta?.dropCp ?? item.dropCp);
+
+    if (type === 'missed_mate') missedMates += 1;
+    else if (type === 'hanging_piece') hangingPieces += 1;
+    else tacticalDrops += 1;
+  }
+
+  return {
+    total: missedMates + hangingPieces + tacticalDrops,
+    missedMates,
+    hangingPieces,
+    tacticalDrops,
+  };
+}
+
 function normalizeHandle(raw) {
   if (typeof raw !== 'string') return '';
   return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
@@ -210,6 +261,7 @@ export function scanGamesForBlunders(
           playedSan,
           bestSan,
           dropCp,
+          blunderType: classifyBlunderType(dropCp),
           openingName,
           gameId: String(gameId),
         },

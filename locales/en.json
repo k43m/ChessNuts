@@ -918,6 +918,90 @@
       "hint": "Ignore the hanging pawns! Your d3 Bishop and e4 Queen form a deadly battery—smash h7 with Qxh7# for INSTANT CHECKMATE!",
       "explain_best": "CHECKMATE ON THE SPOT! Qxh7# ends the game immediately—that's why C.C.T. (Checks BEFORE Captures) wins hundreds of Blitz Elo!",
       "explain_blunder": "Tunnel vision alert! Never grab a random pawn when you have checkmate in 1—your d3 Bishop guards h7, so Qxh7# wins right now!"
+    },
+    "blitz_m1_london_qf6": {
+      "title": "London Dark-Square Knockout",
+      "prompt": "Total middlegame chaos—24 pieces everywhere! Ignore the queenside noise and scan your CHECKS first: Black wrecked their dark squares around the King!",
+      "hint": "Your e5 pawn, g5 Bishop, and e7 Knight have Black's King locked in a dark-square cage! Slide your f3 Queen straight to f6 for INSTANT CHECKMATE!",
+      "explain_best": "BOOM! Qf6# is pure checkmate! Your e5 pawn protects the Queen, your g5 Bishop covers h6, and your e7 Knight seals g8—lights out in one click!",
+      "explain_blunder": "Never play slow moves when your opponent's King is trapped! Always scan checks first—Qf6# ends the game on the spot!"
+    },
+    "blitz_m1_back_rank_clutter": {
+      "title": "Back-Rank Sneak Attack",
+      "prompt": "Black got greedy and sent BOTH Rooks hunting on your side of the board! Don't panic about your a2 pawn—look all the way down the open e-file!",
+      "hint": "Black's King is trapped behind their f7–g7–h7 pawns with zero back-rank defenders! Launch your e1 Rook straight to e8 (Re8#)!",
+      "explain_best": "CHECKMATE! Re8# punishes Black's greedy Rooks immediately! Always check the opponent's back rank before defending random pawns!",
+      "explain_blunder": "Stop defending pawns when you have a checkmate on the board! Black abandoned their 8th rank—slam Re8# for an instant win!"
+    },
+    "blitz_m1_black_qg2": {
+      "title": "Sniper Bishop + Queen Mate",
+      "prompt": "White's Knight jumped forward looking flashy and abandoned their King! Your b7 Bishop is a hidden sniper—spot the 1-move checkmate through the clutter!",
+      "hint": "Trace your b7 Bishop straight down the long diagonal to g2! Smash g2 with your g5 Queen (...Qxg2#) for instant checkmate!",
+      "explain_best": "SNIPER CHECKMATE! ...Qxg2# wins immediately because your b7 Bishop guards the Queen and White's King has zero escape squares!",
+      "explain_blunder": "Don't get distracted by White's central pieces! Your b7 Bishop aims straight at g2—deliver ...Qxg2# right now!"
+    },
+    "blitz_m1_black_back_rank": {
+      "title": "Caro-Kann Back-Rank Punishment",
+      "prompt": "White threw their Queen and BOTH Rooks at your queenside—and forgot to leave a single defender on the 1st rank! Punish them in one move!",
+      "hint": "Look at White's boxed-in King on g1 behind f2–g2–h2! Drop your e8 Rook all the way down the open e-file with ...Re1#!",
+      "explain_best": "ICE COLD! ...Re1# ends the game on the spot! When your opponent goes all-in on one side of the board, ALWAYS check their back rank!",
+      "explain_blunder": "Never panic and defend b6 when you have checkmate in 1! White left the 1st rank wide open—slam ...Re1#!"
+    },
+    "blitz_hang_free_queen": {
+      "title": "Free Queen in Plain Sight!",
+      "prompt": "In 5-minute Blitz, opponents drop Queens on busy boards ALL the time—if you actually scan CAPTURES! Black just parked their Queen on an undefended square. Grab her!",
+      "hint": "Look at your sleepy c1 Bishop! Its diagonal to f4 is wide open—capture Black's completely undefended Queen with Bxf4!",
+      "explain_best": "THANK YOU VERY MUCH! Bxf4 scoops up a completely free Queen! Always scan your back-rank Bishops—they love sniping careless Queens!",
+      "explain_blunder": "You walked right past a FREE QUEEN! Before moving anything else, scan every capture—your c1 Bishop wins Black's Queen with Bxf4!"
+    },
+    "blitz_hang_free_knight": {
+      "title": "Punish the Loose Central Jump",
+      "prompt": "Black just jumped their Knight onto d4 attacking your Queen—classic Blitz hope chess! Don't blindly run away; check if that scary Knight is even defended!",
+      "hint": "Count Black's defenders on d4: ZERO! Don't retreat your Queen—just chop the free Knight off the board with Nxd4!",
+      "explain_best": "CLEAN PIECE UP! Nxd4 removes the threat to your Queen AND wins a totally undefended Knight—always check if you can capture the attacker first!",
+      "explain_blunder": "Never reflex-retreat when an enemy piece attacks you! Check if it's hanging first—Black's d4 Knight has ZERO defenders, so Nxd4 wins a free piece!"
+    },
+    "blitz_hang_black_free_rook": {
+      "title": "Corner Rook Heist (...Qxa1+!)",
+      "prompt": "White forgot to castle AND left the long diagonal wide open! Scan your Queen's checks and captures all the way to the corner of the board!",
+      "hint": "Look from your f6 Queen straight down to a1! White's a1 Rook is completely undefended—snatch it WITH CHECK (...Qxa1+)!",
+      "explain_best": "ROBBERY IN BROAD DAYLIGHT! ...Qxa1+ wins a clean Rook with check! Always scan the full board diagonals—corners hide free Rooks all the way to 1200 Elo!",
+      "explain_blunder": "Tunnel vision! Don't only look at the center—your f6 Queen can fly all the way to a1 and steal White's undefended Rook with check (...Qxa1+)!"
+    },
+    "blitz_hang_black_free_bishop": {
+      "title": "5th-Rank Queen Sweep",
+      "prompt": "White autopiloted Bg5 hoping to pin your Knight—without noticing your Queen on the far side of the board! Spot the free horizontal capture!",
+      "hint": "Look straight across the 5th rank from your a5 Queen to g5! White's g5 Bishop has ZERO defenders—take it for free with ...Qxg5!",
+      "explain_best": "HORIZONTAL SNIPE! ...Qxg5 scoops up a completely free Bishop! Players under 1000 miss sideways Queen captures constantly—now YOU won't!",
+      "explain_blunder": "Don't miss sideways Queen vision! The entire 5th rank is wide open and White's g5 Bishop is undefended—grab it with ...Qxg5!"
+    },
+    "blitz_save_queen_attack": {
+      "title": "Danger Radar: Rescue Your Queen!",
+      "prompt": "RED ALERT! Black just played ...Bc5 attacking your Queen on d4—and almost every forward square is a trap! Move her to a SAFE, active square right now!",
+      "hint": "Don't jump sideways into Black's pawns or Bishop! Pull your Queen back one step to d3 (Qd3!)—it's 100% safe, defends e4, and keeps her active!",
+      "explain_best": "CLUTCH SAVE! Qd3 rescues your Queen to a rock-solid, active square that keeps defending your e4 pawn and stays clear of every Black trap!",
+      "explain_blunder": "OUCH—Queen alert! Black's c5 Bishop is attacking your Queen, and forward squares like c4, a4, d5, or e3 are all covered! Retreat safely with Qd3!"
+    },
+    "blitz_stop_enemy_mate_w": {
+      "title": "Emergency Block: Stop ...Qxh2#!",
+      "prompt": "STOP EVERYTHING! Black lined up a deadly Bd6 + Qh4 battery threatening ...Qxh2# on the very next move! Defend your King AND kick their Queen!",
+      "hint": "Push g3! It slams the door on Black's d6 Bishop diagonal AND attacks Black's h4 Queen at the exact same time!",
+      "explain_best": "LIFE SAVER! g3 shuts down ...Qxh2# instantly AND boots Black's Queen out of your kingside—clean defense with tempo!",
+      "explain_blunder": "YOU WALKED INTO CHECKMATE! Black's d6 Bishop and h4 Queen threaten ...Qxh2# next move—slam the diagonal shut immediately with g3!"
+    },
+    "blitz_save_black_knight": {
+      "title": "Escape the Pawn Kick to an Outpost",
+      "prompt": "White just shoved e5 attacking your f6 Knight! Don't jump onto a blunder square (e4, g4, and h5 are ALL attacked)—hop onto the safe central outpost!",
+      "hint": "White's e5 push left the d5 square wide open—and your c6 pawn guards it! Hop straight to d5 (...Nd5!) for a monster safe Knight!",
+      "explain_best": "TEXTBOOK COUNTERPLAY! ...Nd5 saves your Knight AND lands on an unshakable central outpost guarded by c6—turning defense into strength!",
+      "explain_blunder": "Danger check! White's e5 pawn is about to eat your f6 Knight, and jumping to e4, g4, or h5 drops it for free! Hop safely into the center with ...Nd5!"
+    },
+    "blitz_stop_enemy_mate_b": {
+      "title": "Defuse the Qh7# Battery",
+      "prompt": "DANGER RADAR! White lined up Bd3 + Qe4 threatening Qxh7# in ONE move! Warning: ...h6 still gets mated! Find the cleanest defense that saves your King AND kicks the Queen!",
+      "hint": "Jump your d7 Knight to f6 (...Nf6!)—it guards h7 with ZERO pawn weaknesses AND attacks White's e4 Queen at the same time!",
+      "explain_best": "GRANDMASTER DEFENSE! ...Nf6 guards h7 cleanly, keeps your kingside pawns intact, AND forces White's Queen to retreat! (...g6 and ...f5 also stay safe.)",
+      "explain_blunder": "CHECKMATE INCOMING! White threatens Qxh7# (and ...h6 STILL allows Qh7#)! Bring your Knight to defend h7 with ...Nf6!"
     }
   },
   "openings": {
@@ -3419,7 +3503,13 @@
     "live_position": "Live",
     "hint_cta": "💡 Hint",
     "you_label": "You",
-    "material_even": "Even"
+    "material_even": "Even",
+    "clock_label": "Clock",
+    "clock_off": "Off",
+    "clock_3_2": "3+2",
+    "clock_5_0": "5+0",
+    "loss_timeout": "Time out! Try 3+2 increment or faster C.C.T. scans next game!",
+    "win_timeout": "You flagged the bot on time! (+40 🌰)"
   },
   "chesscom": {
     "card_title": "Chess.com Companion",
@@ -3478,6 +3568,7 @@
     "clock_early_mid": "Early Middlegame (11–20)",
     "clock_late_mid": "Late Middlegame (21–30)",
     "clock_low_time": "{pct}% of losses under 30s ({timeouts} timeouts)",
+    "clock_mixed_note": "Multiple time controls mixed — switch to Blitz or Rapid for exact clock percentages.",
     "section_phases": "Where Losses Happen",
     "phase_opening": "Opening (1–10)",
     "phase_early_mid": "Early Mid (11–20)",
@@ -3538,6 +3629,14 @@
       "status_regressed": "Dip",
       "status_steady": "Flat"
     },
+    "blunder_scan_title": "Real-Board Blunder Scan (Last 15 Games)",
+    "blunder_scan_cta": "🔍 Scan My Real Blunders",
+    "blunder_scan_running": "Scanning game {current}/{total}…",
+    "blunder_scan_empty": "Scan your latest 15 games to separate missed mates & hanging pieces from strategic issues.",
+    "blunder_motif_mates": "{count} Missed Mate(s)",
+    "blunder_motif_hanging": "{count} Hanging Piece(s)",
+    "blunder_motif_tactical": "{count} Tactical Drop(s)",
+    "blunder_scan_review_cta": "Fix in Review Queue ({count})",
     "advice": {
       "middlegame_clock_freeze": {
         "title": "Middlegame Clock Freeze (Moves 11–20)",
@@ -3604,6 +3703,18 @@
         "body": "You resigned early (Move ≤20) in {earlyResignPct}% of losses (with {abandonedLosses} abandoned). Below 1200 Elo, opponents blunder Queens back all the time—make them earn the win!",
         "action": "Practice Fighting Back vs Bot",
         "off_app": "Off-App Habit — \"Never Resign Under 1200\": Make your opponent actually checkmate you (or reach a hopeless King vs Queen endgame). You'll swindle 10–15% of \"lost\" Blitz games!"
+      },
+      "blitz_vs_rapid_gap": {
+        "title": "Clock Panic Gap: Rapid {rapidElo} vs. Blitz {blitzElo}",
+        "body": "Your Rapid rating ({rapidElo}) is {gap} points higher than your Blitz ({blitzElo})! That proves you ALREADY have the chess brain—5+0 clock panic is the only thing holding your Blitz Elo back. Build calm, fast instincts against our timed Sparring Bot!",
+        "action": "Train Under Clock (Sparring Bot)",
+        "off_app": "Off-App Habit: Play 5+3 or 3+2 increment Blitz for 7 days to kill time panic, and force a 1-second C.C.T. scan on every move instead of freezing for 20 seconds!"
+      },
+      "hanging_pieces_missed_tactics": {
+        "title": "Blunder Scan Alert: {total} One-Move Tactics Missed",
+        "body": "Your real-game scan caught {missedMates} missed checkmate(s) and {hangingPieces} hanging-piece blunder(s) ({total} tactical slips total)! Fixing these 1-move blind spots is the fastest +200 Elo jump in chess—drill your own mistakes right now!",
+        "action": "Drill My Scanned Blunders",
+        "off_app": "Off-App Habit: Before touching ANY piece in Blitz, run a 1-second Blunder Check—(1) Do I have Mate-in-1? (2) Did they leave a piece undefended? (3) Is my square safe?"
       }
     }
   },

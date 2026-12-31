@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   CAREER_CACHE_KEY,
   parsePgnClocks,
+  parseBaseTimeSec,
+  buildWeeklyRoutine,
   analyzeCareerGames,
   analyzeLast20Progression,
   evaluateCoachDiagnostics,
@@ -254,11 +256,16 @@ test('analyzeCareerGames filters by timeFilter (all/blitz/rapid) and computes cl
   assert.equal(blitz.castling.winRateCastledPct, 63); // 5/8
   assert.equal(blitz.castling.winRateNotCastledPct, 0); // 0/2
 
-  // Clock burn
+  // Clock burn (%-normalized & seconds)
   assert.equal(blitz.clockBurn.gamesWithClocks, 10);
+  assert.equal(blitz.clockBurn.mixedTimeControls, false);
   assert.ok(blitz.clockBurn.moves1to10AvgSec >= 40 && blitz.clockBurn.moves1to10AvgSec <= 46);
   assert.ok(blitz.clockBurn.moves11to20AvgSec >= 90 && blitz.clockBurn.moves11to20AvgSec <= 96);
   assert.ok(blitz.clockBurn.moves21to30AvgSec >= 65 && blitz.clockBurn.moves21to30AvgSec <= 75);
+  assert.ok(blitz.clockBurn.moves1to10AvgPct >= 13 && blitz.clockBurn.moves1to10AvgPct <= 16);
+  assert.ok(blitz.clockBurn.moves11to20AvgPct >= 30 && blitz.clockBurn.moves11to20AvgPct <= 33);
+  assert.ok(blitz.clockBurn.moves21to30AvgPct >= 21 && blitz.clockBurn.moves21to30AvgPct <= 25);
+  assert.equal(allReport.clockBurn.mixedTimeControls, true);
 
   // Top White & Black openings with recommendedCourseId
   assert.equal(blitz.topWhiteOpenings.length, 1);
@@ -274,11 +281,11 @@ test('analyzeCareerGames filters by timeFilter (all/blitz/rapid) and computes cl
   assert.equal(blitz.topBlackOpenings[0].recommendedCourseId, 'caro_kann');
 
   // Diagnostics are priority-ranked descending, with positive strength last (priorityRank: null)
+  // Note: time_trouble_flagging requires >= 6 losses (blitz has 5 here, so guarded cleanly)
   const diagIds = blitz.diagnostics.map((d) => d.ruleId);
   for (const expectedId of [
     'middlegame_clock_freeze',
     'late_or_missed_castling',
-    'time_trouble_flagging',
     'endgame_scramble_collapse',
     'white_opening_conversion',
     'strong_opening_foundation',
@@ -287,6 +294,13 @@ test('analyzeCareerGames filters by timeFilter (all/blitz/rapid) and computes cl
   ]) {
     assert.ok(diagIds.includes(expectedId), `Expected diagnostic ${expectedId} to fire`);
   }
+  assert.equal(diagIds.includes('time_trouble_flagging'), false);
+  // Dynamic weeklyRoutine contains top 3 actionable diagnostics (never positive cards)
+  assert.equal(blitz.weeklyRoutine.length, 3);
+  assert.deepEqual(
+    blitz.weeklyRoutine.map((r) => r.ruleId),
+    blitz.diagnostics.filter((d) => d.severity !== 'positive').slice(0, 3).map((d) => d.ruleId)
+  );
   const actionable = blitz.diagnostics.filter((d) => d.severity !== 'positive');
   const strengths = blitz.diagnostics.filter((d) => d.severity === 'positive');
   assert.equal(strengths.length, 1);
@@ -661,15 +675,16 @@ test('analyzeLast20Progression computes improving, warning, steady, insufficient
   assert.equal(insuff.recentReport.gamesAnalyzed, 18);
 
   // 2. Improving verdict (baseline weak -> recent 20 strong across Elo, winRate, clock, castling, lowTime, colors)
+  // Both batches have >= 6 losses so lowTimeLoss KPI is statistically valid under V3.5 >= 6 guard!
   const weakBaseline = makeBatch(20, 0, {
-    winPattern: (i) => i % 4 === 0, // 25% win rate
+    winPattern: (i) => i % 4 === 0, // 25% win rate (15 losses)
     castlePattern: (i) => i < 8, // 40% castle rate
     lowTimePattern: () => true, // 100% low-time losses
     midSec: 110,
     rating: 650,
   });
   const strongRecent = makeBatch(20, 20, {
-    winPattern: (i) => i % 4 !== 0, // 75% win rate
+    winPattern: (i) => i < 14, // 70% win rate (6 losses)
     castlePattern: () => true, // 100% castle rate
     lowTimePattern: () => false, // 0% low-time losses
     midSec: 65,
@@ -692,16 +707,16 @@ test('analyzeLast20Progression computes improving, warning, steady, insufficient
   assert.equal(improving.recentReport.gamesAnalyzed, 20);
   assert.equal(improving.baselineReport.gamesAnalyzed, 20);
 
-  // 3. Warning verdict (strong baseline -> slumping recent 20)
+  // 3. Warning verdict (strong baseline -> slumping recent 20, >= 6 losses in both windows)
   const slumpingRecent = makeBatch(20, 20, {
-    winPattern: (i) => i % 5 === 0, // 20% win rate
+    winPattern: (i) => i % 5 === 0, // 20% win rate (16 losses)
     castlePattern: (i) => i < 6, // 30% castle rate
     lowTimePattern: () => true, // 100% low-time losses
     midSec: 120,
     ratingFn: (i) => 750 - i * 3, // -57 Elo
   });
   const strongBaseline = makeBatch(20, 0, {
-    winPattern: (i) => i % 5 !== 0, // 80% win rate
+    winPattern: (i) => i < 14, // 70% win rate (6 losses)
     castlePattern: () => true, // 100% castle rate
     lowTimePattern: () => false, // 0% low-time losses
     midSec: 60,
@@ -866,4 +881,187 @@ test('saveCareerCache and loadCareerCache persist compact compiled summaries und
   assert.equal(loaded.progressions.all.verdict, 'insufficient_baseline');
   assert.equal(loaded.progressions.blitz.verdict, 'insufficient_baseline');
   assert.equal(loaded.progressions.rapid.verdict, 'insufficient_baseline');
+});
+
+test('CN-079 V3.5: %-normalized clock burn, mixedTimeControls guard, adaptive lowTime threshold, stricter >=8/>=6 guards, 2 new rules, <900 rebalance & dynamic weeklyRoutine', () => {
+  const hero = 'hk43m';
+
+  // 1. parseBaseTimeSec + %-normalized lowTime threshold (< min(30, baseSec * 0.12))
+  //    For 1+0 Bullet (baseSec=60), threshold is 7.2s: loss at 15s left is NOT low time, loss at 5s left IS!
+  assert.equal(parseBaseTimeSec({ time_control: '180+2' }), 180);
+  assert.equal(parseBaseTimeSec({ time_control: '600' }), 600);
+
+  const bulletGames = [
+    {
+      time_class: 'bullet',
+      time_control: '60',
+      end_time: 1700300000,
+      white: { username: hero, result: 'checkmated', rating: 700 },
+      black: { username: 'b1', result: 'win' },
+      pgn: buildSyntheticPgn({ fullMoves: 15, heroColor: 'white', baseSec: 60, spent1to10: 20, spent11to20: 15, endClockSec: 15, result: '0-1' }),
+    },
+    {
+      time_class: 'bullet',
+      time_control: '60',
+      end_time: 1700300500,
+      white: { username: hero, result: 'checkmated', rating: 695 },
+      black: { username: 'b2', result: 'win' },
+      pgn: buildSyntheticPgn({ fullMoves: 15, heroColor: 'white', baseSec: 60, spent1to10: 20, spent11to20: 25, endClockSec: 5, result: '0-1' }),
+    },
+  ];
+  const bulletReport = analyzeCareerGames(hero, bulletGames, { timeFilter: 'all' });
+  assert.equal(bulletReport.timeTrouble.lowTimeLosses, 1, 'Only the 5s-left bullet loss (< 7.2s) should count as low-time');
+  assert.equal(bulletReport.clockBurn.mixedTimeControls, false);
+
+  // 2. Mixed time controls (5+0 + 10+0) sets mixedTimeControls: true and skips middlegame_clock_freeze!
+  const mixedGames = [];
+  for (let i = 0; i < 6; i += 1) {
+    const isRapid = i >= 3;
+    const baseSec = isRapid ? 600 : 300;
+    mixedGames.push({
+      time_class: isRapid ? 'rapid' : 'blitz',
+      time_control: String(baseSec),
+      end_time: 1700400000 + i * 1800,
+      white: { username: hero, result: 'resigned', rating: isRapid ? 901 : 613 },
+      black: { username: `m_${i}`, result: 'win' },
+      pgn: buildSyntheticPgn({
+        fullMoves: 24,
+        heroColor: 'white',
+        baseSec,
+        spent1to10: baseSec * 0.1,
+        spent11to20: baseSec * 0.35,
+        spent21to30: baseSec * 0.15,
+        result: '0-1',
+      }),
+    });
+  }
+  const mixedReport = analyzeCareerGames(hero, mixedGames, { timeFilter: 'all' });
+  assert.equal(mixedReport.clockBurn.mixedTimeControls, true);
+  assert.equal(mixedReport.clockBurn.moves11to20AvgPct, 35);
+  assert.equal(
+    mixedReport.diagnostics.some((d) => d.ruleId === 'middlegame_clock_freeze'),
+    false,
+    'middlegame_clock_freeze must be skipped when mixedTimeControls === true'
+  );
+
+  // 3. Stricter >=8 (color_imbalance_black) & >=6 (time_trouble_flagging) guards in evaluateCoachDiagnostics
+  const borderlineReport = {
+    losses: 5, // < 6 -> blocks time_trouble_flagging
+    timeoutLossPct: 40,
+    white: { games: 10, winPct: 70 },
+    black: { games: 7, winPct: 20 }, // < 8 -> blocks color_imbalance_black
+    clockBurn: { gamesWithClocks: 10, moves1to10AvgPct: 12, moves11to20AvgPct: 32, mixedTimeControls: false },
+    castling: { eligibleGames: 10, castleRatePct: 90, avgCastleMove: 7 },
+    timeTrouble: { lowTimeLosses: 4, lowTimeLossPct: 80 },
+    lossPhase: { opening: 1, earlyMid: 2, lateMid: 2, endgame: 0 },
+  };
+  const borderDiag = evaluateCoachDiagnostics(borderlineReport);
+  assert.equal(borderDiag.some((d) => d.ruleId === 'time_trouble_flagging'), false);
+  assert.equal(borderDiag.some((d) => d.ruleId === 'color_imbalance_black'), false);
+  assert.equal(borderDiag.some((d) => d.ruleId === 'middlegame_clock_freeze'), true);
+
+  const passedGuardDiag = evaluateCoachDiagnostics({
+    ...borderlineReport,
+    losses: 6,
+    black: { games: 8, winPct: 20 },
+  });
+  assert.equal(passedGuardDiag.some((d) => d.ruleId === 'time_trouble_flagging'), true);
+  assert.equal(passedGuardDiag.some((d) => d.ruleId === 'color_imbalance_black'), true);
+
+  // 4. Stricter >=8 colorDipAlert & >=6 lowTimeLoss guards in analyzeLast20Progression
+  const makeSmallSplit = (count, offset, whiteWinFn, blackWinFn, lossLowTime) => {
+    const arr = [];
+    for (let i = 0; i < count; i += 1) {
+      // Only 6 Black games out of 20 (< 8!) -> should suppress colorDipAlert
+      const isWhite = i < 14;
+      const isWin = isWhite ? whiteWinFn(i) : blackWinFn(i - 14);
+      arr.push({
+        time_class: 'blitz',
+        time_control: '300',
+        end_time: 1700500000 + (offset + i) * 1800,
+        white: { username: isWhite ? hero : `o_${offset + i}`, result: isWhite ? (isWin ? 'win' : 'resigned') : (isWin ? 'resigned' : 'win'), rating: 700 },
+        black: { username: isWhite ? `o_${offset + i}` : hero, result: isWhite ? (isWin ? 'resigned' : 'win') : (isWin ? 'win' : 'resigned'), rating: 700 },
+        pgn: buildSyntheticPgn({
+          fullMoves: 24,
+          heroColor: isWhite ? 'white' : 'black',
+          castleMove: 7,
+          baseSec: 300,
+          endClockSec: !isWin && lossLowTime ? 10 : 80,
+          result: isWhite ? (isWin ? '1-0' : '0-1') : (isWin ? '0-1' : '1-0'),
+        }),
+      });
+    }
+    return arr;
+  };
+  const guardBase = makeSmallSplit(20, 0, () => true, () => true, false); // 0 losses (< 6)
+  const guardRecent = makeSmallSplit(20, 20, () => true, () => false, true); // 6 Black losses (only 6 Black games < 8!)
+  const guardProg = analyzeLast20Progression(hero, [...guardBase, ...guardRecent], { timeFilter: 'blitz' });
+  assert.equal(guardProg.colorDipAlert, null, 'colorDipAlert must NOT fire with only 6 Black games (< 8)');
+  assert.equal(guardProg.kpis.lowTimeLoss.status, 'na', 'lowTimeLoss KPI must be na when baseline has < 6 losses');
+
+  // 5. Two new V3.5 rules (hanging_pieces_missed_tactics + blitz_vs_rapid_gap) + <900 Elo priority rebalance + dynamic weeklyRoutine
+  const under900Report = {
+    timeFilter: 'blitz',
+    latestRating: 613,
+    losses: 10,
+    timeoutLossPct: 10,
+    white: { games: 10, winPct: 50 },
+    black: { games: 10, winPct: 50 },
+    clockBurn: { gamesWithClocks: 10, moves1to10AvgPct: 12, moves11to20AvgPct: 38, moves1to10AvgSec: 36, moves11to20AvgSec: 114, mixedTimeControls: false },
+    castling: { eligibleGames: 10, castleRatePct: 60, avgCastleMove: 11 },
+    timeTrouble: { lowTimeLosses: 1, lowTimeLossPct: 10 },
+    lossPhase: { opening: 1, earlyMid: 4, lateMid: 3, endgame: 2 },
+    tilt: { requeueWindowSec: 900, tiltLosses: 3, tiltLossPct: 30, maxLossStreak: 4 },
+    terminations: { checkmatedLosses: 4, checkmatedPct: 40, resignedLosses: 4, earlyResignLosses: 1, earlyResignPct: 10, abandonedLosses: 0 },
+  };
+  const v35Diag = evaluateCoachDiagnostics(under900Report, {
+    rapidElo: 901,
+    blitzElo: 613,
+    blunderSummary: { total: 4, missedMates: 1, hangingPieces: 2, tacticalDrops: 1 },
+  });
+
+  // Priority #1: hanging_pieces_missed_tactics (96) -> tab/review
+  assert.equal(v35Diag[0].ruleId, 'hanging_pieces_missed_tactics');
+  assert.equal(v35Diag[0].priorityScore, 96);
+  assert.equal(v35Diag[0].priorityRank, 1);
+  assert.equal(v35Diag[0].targetType, 'tab');
+  assert.equal(v35Diag[0].targetId, 'review');
+  assert.deepEqual(v35Diag[0].params, { total: 4, missedMates: 1, hangingPieces: 2 });
+
+  // blitz_vs_rapid_gap (88) -> sparring/sparring_bot
+  const gapRule = v35Diag.find((d) => d.ruleId === 'blitz_vs_rapid_gap');
+  assert.ok(gapRule);
+  assert.equal(gapRule.priorityScore, 88);
+  assert.equal(gapRule.targetType, 'sparring');
+  assert.equal(gapRule.targetId, 'sparring_bot');
+  assert.deepEqual(gapRule.params, { rapidElo: 901, blitzElo: 613, gap: 288 });
+
+  // <900 rebalance: checkmate_blindness (base 78) & tilt_requeue_spiral (base 76) BOTH outrank middlegame_clock_freeze (capped at 72)!
+  const mateRule = v35Diag.find((d) => d.ruleId === 'checkmate_blindness');
+  const tiltRule = v35Diag.find((d) => d.ruleId === 'tilt_requeue_spiral');
+  const clockRule = v35Diag.find((d) => d.ruleId === 'middlegame_clock_freeze');
+  const castleRule = v35Diag.find((d) => d.ruleId === 'late_or_missed_castling');
+  assert.ok(mateRule.priorityScore >= 78);
+  assert.ok(tiltRule.priorityScore >= 76);
+  assert.ok(clockRule.priorityScore <= 72);
+  assert.ok(mateRule.priorityRank < clockRule.priorityRank);
+  assert.ok(tiltRule.priorityRank < clockRule.priorityRank);
+  // <900 late_or_missed_castling routes to track/blunder_radar instead of middlegame_lab!
+  assert.equal(castleRule.targetType, 'track');
+  assert.equal(castleRule.targetId, 'blunder_radar');
+
+  // Dynamic weeklyRoutine picks top 3 actionable rules with exact schema
+  const routine = buildWeeklyRoutine(v35Diag);
+  assert.equal(routine.length, 3);
+  assert.equal(routine[0].ruleId, 'hanging_pieces_missed_tactics');
+  assert.ok(routine.every((item) => item.titleKey && item.bodyKey && item.actionKey && item.offAppKey && item.targetType && item.targetId));
+
+  // Verify blitz_vs_rapid_gap does NOT fire when gap < 150, and hanging_pieces_missed_tactics does NOT fire when missedMates=0 && hangingPieces=1
+  const noNewRules = evaluateCoachDiagnostics(under900Report, {
+    rapidElo: 900,
+    blitzElo: 760, // gap = 140 < 150
+    blunderSummary: { total: 2, missedMates: 0, hangingPieces: 1, tacticalDrops: 1 },
+  });
+  assert.equal(noNewRules.some((d) => d.ruleId === 'blitz_vs_rapid_gap'), false);
+  assert.equal(noNewRules.some((d) => d.ruleId === 'hanging_pieces_missed_tactics'), false);
 });
