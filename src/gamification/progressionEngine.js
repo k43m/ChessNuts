@@ -1130,6 +1130,17 @@ export function createProgressionEngine({
   }
 
   /**
+   * Credit a standalone bonus reward (e.g. V3.6 SOS Cool-Down +15 Nuts).
+   */
+  function recordBonusReward({ xpDelta = 0, nutsDelta = 0, piecesSaved = 0 } = {}) {
+    return applyReward({
+      xpDelta,
+      nutsDelta,
+      piecesSaved,
+    });
+  }
+
+  /**
    * Reload progression state from storage (used after cloud sync merge).
    */
   function reload() {
@@ -1147,6 +1158,7 @@ export function createProgressionEngine({
     recordReflexHit,
     recordMistakeMastered,
     recordSessionComplete,
+    recordBonusReward,
     claimQuest,
     claimBlunderJarReward,
     buyItem,

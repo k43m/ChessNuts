@@ -160,15 +160,21 @@ export function createDailySession({
   mistakeQueue = [],
   openingPool = [],
   drillPools = {},
+  customDrills = null,
   now = () => Date.now(),
   random = null,
   recentDrillIds = [],
 } = {}) {
+  function getNowMs() {
+    const raw = now();
+    return raw instanceof Date ? raw.getTime() : Number(raw) || Date.now();
+  }
+
   const resolvedGoalId = Object.prototype.hasOwnProperty.call(SESSION_TEMPLATES, dailyGoalId)
     ? dailyGoalId
     : 'regular';
   const template = SESSION_TEMPLATES[resolvedGoalId];
-  const dueMistakes = getDueMistakes(mistakeQueue, now());
+  const dueMistakes = getDueMistakes(mistakeQueue, getNowMs());
   const cursors = {};
   const recentSet = new Set(recentDrillIds || []);
 
@@ -189,41 +195,77 @@ export function createDailySession({
 
   let mistakeCursor = 0;
 
-  const items = template.map((requestedType, index) => {
-    let type = requestedType;
-    let payload = null;
-    let fromMistakeQueue = false;
-
-    if (requestedType === 'revenge') {
-      if (mistakeCursor < dueMistakes.length) {
-        payload = dueMistakes[mistakeCursor];
-        mistakeCursor += 1;
-        fromMistakeQueue = true;
-      } else {
-        // Fallback to bonus C.C.T. Save-the-Piece when mistake queue has no due items
-        type = 'cct';
-        payload = pickFromPool(preparedPools.cct, cursors, 'cct');
-      }
-    } else if (requestedType === 'opening') {
-      payload = pickFromPool(preparedPools.opening, cursors, 'opening');
-    } else {
-      const pool = preparedPools[requestedType] || preparePool(drillPools[requestedType], recentSet, random, numericElo);
-      payload = pickFromPool(pool, cursors, requestedType);
+  function buildStepDescriptor(rawStep, index) {
+    if (!rawStep || typeof rawStep !== 'object') {
+      return Object.freeze({
+        id: `step_${index + 1}_cct`,
+        stepIndex: index,
+        type: 'cct',
+        requestedType: 'cct',
+        labelKey: STEP_TYPE_KEYS.cct,
+        eloBand,
+        fromMistakeQueue: false,
+        warmupCategory: null,
+        payload: null,
+      });
     }
-
+    const isWrapped = rawStep.payload && typeof rawStep.payload === 'object';
+    const payload = isWrapped ? { ...rawStep.payload } : { ...rawStep };
+    const candidateType = isWrapped ? rawStep.type : rawStep.type;
+    const type =
+      typeof candidateType === 'string' && Object.prototype.hasOwnProperty.call(STEP_TYPE_KEYS, candidateType)
+        ? candidateType
+        : 'cct';
     return Object.freeze({
-      id: (payload && payload.id) || `step_${index + 1}_${type}`,
+      id: rawStep.id || payload.id || `step_${index + 1}_${type}`,
       stepIndex: index,
       type,
-      requestedType,
-      labelKey: STEP_TYPE_KEYS[type],
-      eloBand,
-      fromMistakeQueue,
-      payload: payload ? { ...payload } : null,
+      requestedType: rawStep.requestedType || type,
+      labelKey: rawStep.labelKey || STEP_TYPE_KEYS[type],
+      eloBand: rawStep.eloBand ?? payload.eloBand ?? eloBand,
+      fromMistakeQueue: Boolean(rawStep.fromMistakeQueue),
+      warmupCategory: rawStep.warmupCategory || payload.warmupCategory || null,
+      payload,
     });
-  });
+  }
 
-  const totalCount = items.length;
+  const items = Array.isArray(customDrills) && customDrills.length > 0
+    ? customDrills.map((drill, index) => buildStepDescriptor(drill, index))
+    : template.map((requestedType, index) => {
+        let type = requestedType;
+        let payload = null;
+        let fromMistakeQueue = false;
+
+        if (requestedType === 'revenge') {
+          if (mistakeCursor < dueMistakes.length) {
+            payload = dueMistakes[mistakeCursor];
+            mistakeCursor += 1;
+            fromMistakeQueue = true;
+          } else {
+            // Fallback to bonus C.C.T. Save-the-Piece when mistake queue has no due items
+            type = 'cct';
+            payload = pickFromPool(preparedPools.cct, cursors, 'cct');
+          }
+        } else if (requestedType === 'opening') {
+          payload = pickFromPool(preparedPools.opening, cursors, 'opening');
+        } else {
+          const pool = preparedPools[requestedType] || preparePool(drillPools[requestedType], recentSet, random, numericElo);
+          payload = pickFromPool(pool, cursors, requestedType);
+        }
+
+        return Object.freeze({
+          id: (payload && payload.id) || `step_${index + 1}_${type}`,
+          stepIndex: index,
+          type,
+          requestedType,
+          labelKey: STEP_TYPE_KEYS[type],
+          eloBand,
+          fromMistakeQueue,
+          warmupCategory: (payload && payload.warmupCategory) || null,
+          payload: payload ? { ...payload } : null,
+        });
+      });
+
   let currentIndex = 0;
   let completedCount = 0;
   let passedCount = 0;
@@ -234,6 +276,7 @@ export function createDailySession({
   let totalXp = 0;
   let totalNuts = 0;
   let piecesSaved = 0;
+  let stepStartedAtMs = getNowMs();
   const results = [];
 
   /** @type {Set<(state: ReturnType<typeof getState>) => void>} */
@@ -245,10 +288,15 @@ export function createDailySession({
   }
 
   function isComplete() {
-    return completedCount >= totalCount;
+    return completedCount >= items.length;
+  }
+
+  function getResults() {
+    return Object.freeze(results.map((r) => Object.freeze({ ...r })));
   }
 
   function getSummary() {
+    const totalCount = items.length;
     const flawless = isComplete() && totalBlunders === 0 && passedCount === totalCount;
     return Object.freeze({
       dailyGoalId: resolvedGoalId,
@@ -266,11 +314,12 @@ export function createDailySession({
       nutsEarned: totalNuts,
       piecesSaved,
       isComplete: isComplete(),
-      results: Object.freeze(results.map((r) => Object.freeze({ ...r }))),
+      results: getResults(),
     });
   }
 
   function getState() {
+    const totalCount = items.length;
     const complete = isComplete();
     return Object.freeze({
       dailyGoalId: resolvedGoalId,
@@ -315,6 +364,27 @@ export function createDailySession({
   }
 
   /**
+   * Append additional drills mid-session (e.g., adaptive Phase 1 -> Phase 2 warmup
+   * extension) without resetting completed progress or destroying active state.
+   *
+   * @param {Array<object>} extraSteps
+   */
+  function appendSteps(extraSteps = []) {
+    if (!Array.isArray(extraSteps) || extraSteps.length === 0) {
+      return getState();
+    }
+    const wasComplete = isComplete();
+    for (const rawStep of extraSteps) {
+      if (!rawStep || typeof rawStep !== 'object') continue;
+      items.push(buildStepDescriptor(rawStep, items.length));
+    }
+    if (wasComplete && !isComplete()) {
+      stepStartedAtMs = getNowMs();
+    }
+    return notify();
+  }
+
+  /**
    * Record the outcome of the current playlist step and advance to the next step.
    *
    * @param {object} [result]
@@ -324,6 +394,8 @@ export function createDailySession({
    * @param {number} [result.xp=0]
    * @param {number} [result.nuts=0]
    * @param {number} [result.piecesSaved=0]
+   * @param {number} [result.decisionMs]
+   * @param {boolean} [result.timedOut=false]
    */
   function recordStepResult({
     passed = true,
@@ -332,23 +404,31 @@ export function createDailySession({
     xp = 0,
     nuts = 0,
     piecesSaved: stepPiecesSaved = 0,
+    decisionMs = undefined,
+    timedOut = false,
   } = {}) {
     if (isComplete()) {
       return { state: getState(), summary: getSummary() };
     }
 
     const step = items[currentIndex];
+    const nowMs = getNowMs();
+    const resolvedDecisionMs =
+      typeof decisionMs === 'number' && Number.isFinite(decisionMs) && decisionMs >= 0
+        ? Math.round(decisionMs)
+        : Math.max(0, Math.round(nowMs - stepStartedAtMs));
+
     const safeBlunders = Math.max(0, Number(blunders) || 0);
     const safeXp = Math.max(0, Number(xp) || 0);
     const safeNuts = Math.max(0, Number(nuts) || 0);
     const safePiecesSaved = Math.max(0, Number(stepPiecesSaved) || 0);
-    const isClean = Boolean(passed) && Boolean(firstTry) && safeBlunders === 0;
+    const isClean = Boolean(passed) && Boolean(firstTry) && safeBlunders === 0 && !timedOut;
 
     completedCount += 1;
     if (passed) passedCount += 1;
     if (isClean) cleanStepsCount += 1;
 
-    if (passed && firstTry) {
+    if (passed && firstTry && !timedOut) {
       firstTryStreak += 1;
       if (firstTryStreak > bestStreak) {
         bestStreak = firstTryStreak;
@@ -366,15 +446,19 @@ export function createDailySession({
       stepId: step.id,
       stepIndex: currentIndex,
       type: step.type,
+      warmupCategory: step.warmupCategory || step.payload?.warmupCategory || null,
       passed: Boolean(passed),
       firstTry: Boolean(firstTry),
       blunders: safeBlunders,
+      timedOut: Boolean(timedOut),
+      decisionMs: resolvedDecisionMs,
       xp: safeXp,
       nuts: safeNuts,
       piecesSaved: safePiecesSaved,
     });
 
     currentIndex += 1;
+    stepStartedAtMs = nowMs;
 
     const state = notify();
     return {
@@ -387,6 +471,8 @@ export function createDailySession({
     getState,
     getCurrentStep,
     recordStepResult,
+    appendSteps,
+    getResults,
     getSummary,
     subscribe,
   });

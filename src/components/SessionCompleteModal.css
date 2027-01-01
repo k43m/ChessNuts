@@ -53,6 +53,183 @@
   animation: cn-victory-card-in 280ms var(--cn-ease-bounce) 1;
 }
 
+.cn-victory-modal__card.is-readiness-amber {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(232, 184, 90, 0.24) 0%, transparent 55%),
+    var(--cn-bg-surface);
+  border-color: rgba(232, 184, 90, 0.65);
+}
+
+.cn-victory-modal__card.is-readiness-red {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(229, 83, 83, 0.26) 0%, transparent 55%),
+    var(--cn-bg-surface);
+  border-color: rgba(229, 83, 83, 0.68);
+}
+
+/* ---- V3.6 Traffic-Light Readiness Verdict Card ---- */
+.cn-victory-modal__readiness {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: var(--cn-radius-lg);
+  border: 1.5px solid var(--cn-border-default);
+  text-align: center;
+  min-width: 0;
+}
+
+.cn-victory-modal__readiness.is-green {
+  background: linear-gradient(155deg, rgba(45, 117, 84, 0.34) 0%, var(--cn-success-soft) 100%);
+  border-color: var(--cn-forest-400);
+}
+
+[data-theme='light'] .cn-victory-modal__readiness.is-green {
+  background: linear-gradient(155deg, var(--cn-forest-100) 0%, #f3fbf1 100%);
+  border-color: var(--cn-forest-500);
+}
+
+.cn-victory-modal__readiness.is-amber {
+  background: linear-gradient(155deg, rgba(232, 184, 90, 0.26) 0%, var(--cn-warning-soft) 100%);
+  border-color: var(--cn-acorn-400);
+}
+
+[data-theme='light'] .cn-victory-modal__readiness.is-amber {
+  background: linear-gradient(155deg, #fff3d6 0%, #fffaf0 100%);
+  border-color: var(--cn-acorn-600);
+}
+
+.cn-victory-modal__readiness.is-red {
+  background: linear-gradient(155deg, rgba(229, 83, 83, 0.28) 0%, var(--cn-danger-soft) 100%);
+  border-color: var(--cn-danger);
+}
+
+[data-theme='light'] .cn-victory-modal__readiness.is-red {
+  background: linear-gradient(155deg, #fde8e8 0%, #fff5f5 100%);
+  border-color: var(--cn-danger);
+}
+
+.cn-victory-modal__readiness-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cn-victory-modal__lights {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(18, 14, 11, 0.45);
+  border: 1px solid var(--cn-border-subtle);
+}
+
+[data-theme='light'] .cn-victory-modal__lights {
+  background: rgba(24, 19, 15, 0.08);
+}
+
+.cn-victory-modal__light {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0.24;
+}
+
+.cn-victory-modal__light.is-red {
+  background: var(--cn-danger);
+}
+
+.cn-victory-modal__light.is-amber {
+  background: var(--cn-acorn-400);
+}
+
+.cn-victory-modal__light.is-green {
+  background: var(--cn-forest-400);
+}
+
+.cn-victory-modal__light.is-lit {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.cn-victory-modal__light.is-red.is-lit {
+  box-shadow: 0 0 10px rgba(229, 83, 83, 0.85);
+}
+
+.cn-victory-modal__light.is-amber.is-lit {
+  box-shadow: 0 0 10px rgba(232, 184, 90, 0.85);
+}
+
+.cn-victory-modal__light.is-green.is-lit {
+  box-shadow: 0 0 10px rgba(91, 180, 125, 0.85);
+}
+
+.cn-victory-modal__readiness-score {
+  padding: 3px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-default);
+  font-family: var(--cn-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  color: var(--cn-text-primary);
+}
+
+.cn-victory-modal__readiness-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cn-text-primary);
+}
+
+.cn-victory-modal__readiness-body {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--cn-text-secondary);
+}
+
+.cn-victory-modal__readiness-upgraded {
+  align-self: center;
+  padding: 4px 11px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(91, 180, 125, 0.22);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+}
+
+[data-theme='light'] .cn-victory-modal__readiness-upgraded {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
+.cn-victory-modal__tilt-veto {
+  padding: 7px 10px;
+  border-radius: var(--cn-radius-sm);
+  background: rgba(229, 83, 83, 0.22);
+  border: 1px solid rgba(229, 83, 83, 0.6);
+  color: #ffc5bd;
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+[data-theme='light'] .cn-victory-modal__tilt-veto {
+  background: #fdeaea;
+  border-color: var(--cn-danger);
+  color: var(--cn-danger-strong);
+}
+
 /* ---- Header & Confetti ---- */
 .cn-victory-modal__header {
   position: relative;
@@ -412,6 +589,9 @@
 }
 
 .cn-victory-modal__cta-chesscom,
+.cn-victory-modal__cta-spar,
+.cn-victory-modal__cta-blunder,
+.cn-victory-modal__cta-sos,
 .cn-victory-modal__cta-primary,
 .cn-victory-modal__cta-secondary {
   width: 100%;
@@ -439,6 +619,18 @@
   box-shadow: var(--cn-shadow-tactile-forest), 0 8px 20px rgba(45, 117, 84, 0.34);
 }
 
+.cn-victory-modal__cta-chesscom.is-secondary {
+  border: 1.5px solid var(--cn-border-forest);
+  background: var(--cn-bg-surface-forest);
+  color: var(--cn-forest-200);
+  box-shadow: none;
+}
+
+[data-theme='light'] .cn-victory-modal__cta-chesscom.is-secondary {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
 .cn-victory-modal__cta-chesscom:hover {
   filter: brightness(1.06);
 }
@@ -446,6 +638,54 @@
 .cn-victory-modal__cta-chesscom:active {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--cn-forest-800);
+}
+
+.cn-victory-modal__cta-spar {
+  border: none;
+  background: linear-gradient(180deg, var(--cn-teal-500) 0%, var(--cn-action-teal-bg) 100%);
+  color: var(--cn-action-teal-text);
+  box-shadow: var(--cn-shadow-tactile-teal);
+}
+
+.cn-victory-modal__cta-spar:hover {
+  filter: brightness(1.06);
+}
+
+.cn-victory-modal__cta-spar:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-teal-800);
+}
+
+.cn-victory-modal__cta-blunder {
+  border: 1.5px solid rgba(232, 184, 90, 0.58);
+  background: linear-gradient(135deg, rgba(232, 184, 90, 0.18), var(--cn-action-secondary-bg));
+  color: var(--cn-text-primary);
+}
+
+[data-theme='light'] .cn-victory-modal__cta-blunder {
+  background: linear-gradient(135deg, var(--cn-acorn-200), var(--cn-parchment-100));
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-wood-900);
+}
+
+.cn-victory-modal__cta-blunder:hover {
+  filter: brightness(1.05);
+}
+
+.cn-victory-modal__cta-sos {
+  border: none;
+  background: linear-gradient(180deg, #ef6666 0%, var(--cn-danger-strong) 100%);
+  color: var(--cn-parchment-50);
+  box-shadow: 0 4px 0 #7b1e1e, 0 8px 18px rgba(229, 83, 83, 0.28);
+}
+
+.cn-victory-modal__cta-sos:hover {
+  filter: brightness(1.06);
+}
+
+.cn-victory-modal__cta-sos:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #7b1e1e;
 }
 
 .cn-victory-modal__cta-primary {
@@ -530,6 +770,8 @@
   }
 
   .cn-victory-modal__cta-chesscom:active,
+  .cn-victory-modal__cta-spar:active,
+  .cn-victory-modal__cta-sos:active,
   .cn-victory-modal__cta-primary:active {
     transform: none;
   }

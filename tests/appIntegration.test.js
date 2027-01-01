@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v17 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v18 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -583,7 +583,7 @@ test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Openi
 
 test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
   assert.ok(swSource.includes("'./chess/pgnParser.js'"), 'sw.js must precache pgnParser.js');
   assert.ok(swSource.includes("'./integrations/chessComApi.js'"), 'sw.js must precache chessComApi.js');
 
@@ -679,15 +679,15 @@ test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup sessio
   assert.equal(app.profileStore.getState().chessComUsername, null);
   assert.equal(app.getChessComState().snapshot, null);
 
-  // 5. startWarmupSession launches a 3-step (reflex + cct + opening) session flagged isWarmup: true
+  // 5. startWarmupSession launches a 6-step Phase 1 Adaptive Readiness Warmup flagged isWarmup: true
   const warmup = app.startWarmupSession({ random: () => 0.25 });
   assert.ok(warmup, 'startWarmupSession should create an activeSession');
   assert.equal(warmup.isWarmup, true);
   const warmupState = warmup.runner.getState();
-  assert.equal(warmupState.totalCount, 3);
+  assert.equal(warmupState.totalCount, 6);
   assert.deepEqual(
-    warmupState.items.map((item) => item.type),
-    ['reflex', 'cct', 'opening']
+    warmupState.items.map((item) => item.warmupCategory),
+    ['reflex', 'mate', 'free_piece', 'safety', 'reflex', 'cct']
   );
 
   app.destroy();
@@ -695,7 +695,7 @@ test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup sessio
 
 test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
   assert.ok(swSource.includes("'./chess/blunderScanner.js'"), 'sw.js must precache blunderScanner.js');
   assert.ok(swSource.includes("'./chess/blunderWorker.js'"), 'sw.js must precache blunderWorker.js');
 
@@ -832,7 +832,7 @@ test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n
 
 test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, target launches, and sw.js v17', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
   assert.ok(swSource.includes("'./integrations/careerAnalyzer.js'"), 'sw.js must precache careerAnalyzer.js');
   assert.ok(swSource.includes("'./data/middlegamePack.js'"), 'sw.js must precache middlegamePack.js');
   assert.ok(swSource.includes("'./components/CareerAnalyzerView.js'"), 'sw.js must precache CareerAnalyzerView.js');
@@ -894,11 +894,11 @@ test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, 
   });
   await app.start();
 
-  // 1. Open Career Analyzer via TrainHub trackId 'career_analyzer' -> defaults username to 'HK43M'
+  // 1. Open Career Analyzer via TrainHub trackId 'career_analyzer' -> defaults username cleanly to '' (no hardcoded 'HK43M')
   app.startTrackSession('career_analyzer');
   const openedState = app.getCareerAnalyzerState();
   assert.equal(openedState.open, true);
-  assert.equal(openedState.username, 'HK43M');
+  assert.equal(openedState.username, '');
   assert.equal(openedState.timeFilter, 'all');
 
   // 2. Analyze full history -> fetches both archives, caches all/blitz/rapid, syncs chessComUsername
@@ -953,9 +953,9 @@ test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, 
   app.destroy();
 });
 
-test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v17', async () => {
+test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v18', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
 
   const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
   assert.match(appJs, /scopeFilter:\s*analyzerState\.scopeFilter/);
@@ -1052,9 +1052,9 @@ test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparr
   app.destroy();
 });
 
-test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer blunder scan integration, middlegamePack eloRange & sw.js v17', async () => {
+test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer blunder scan integration, middlegamePack eloRange & sw.js v18', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v17'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
 
   const { MIDDLEGAME_LAB_COURSE } = await import('../src/data/middlegamePack.js');
   assert.equal(MIDDLEGAME_LAB_COURSE.eloRange, '800–1400');
@@ -1247,6 +1247,181 @@ test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer bl
   assert.equal(botFlagSpar.clockIntervalId, null);
   assert.equal(intervals.get(botIntervalId).cleared, true);
   assert.equal(app.progressionEngine.getState().nutsBalance - nutsBefore, 40);
+
+  app.destroy();
+});
+
+test('CN-082 V3.6: ?user= invite param, empty default analyzer username, adaptive 6->10 warmup, SOS cooldown + retest lock, and sw.js v18', async () => {
+  // 1. Verify sw.js v18 precaches readinessEngine.js & SosCoachView.{js,css}
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.ok(swSource.includes("'./drills/readinessEngine.js'"), 'sw.js must precache readinessEngine.js');
+  assert.ok(swSource.includes("'./components/SosCoachView.js'"), 'sw.js must precache SosCoachView.js');
+  assert.ok(swSource.includes("'./components/SosCoachView.css'"), 'sw.js must precache SosCoachView.css');
+
+  // 2. Clean fresh app without ?user= has empty default Career Analyzer username (never 'HK43M')
+  const cleanApp = createChessNutsApp({
+    document: null,
+    window: { location: { search: '' } },
+    navigator: null,
+    storage: createMemoryStorage(),
+    dictionaries: loadDictionaries(),
+  });
+  await cleanApp.start();
+  assert.equal(cleanApp.getCareerAnalyzerState().username, '');
+  cleanApp.openCareerAnalyzer();
+  assert.equal(cleanApp.getCareerAnalyzerState().username, '');
+  cleanApp.destroy();
+
+  // 3. ?user=Friend_Beta! URL invite param auto-sanitizes, sets chessComUsername, and triggers syncChessCom
+  let clockMs = 1_700_800_000_000;
+  const fetchedUrls = [];
+  const intervals = new Map();
+  let nextIntId = 1;
+  const fakeWin = {
+    location: { search: '?user=Friend_Beta!' },
+    setInterval(fn, ms) {
+      const id = nextIntId++;
+      intervals.set(id, { fn, ms, cleared: false });
+      return id;
+    },
+    clearInterval(id) {
+      const entry = intervals.get(id);
+      if (entry) entry.cleared = true;
+    },
+  };
+  const mockFetch = async (url) => {
+    fetchedUrls.push(url);
+    if (url.endsWith('/stats')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chess_rapid: { last: { rating: 880 } },
+          chess_blitz: { last: { rating: 720 } },
+        }),
+      };
+    }
+    if (url.endsWith('/games/archives')) {
+      return { ok: true, status: 200, json: async () => ({ archives: [] }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ games: [] }) };
+  };
+
+  const storage = createMemoryStorage();
+  const app = createChessNutsApp({
+    document: null,
+    window: fakeWin,
+    navigator: null,
+    storage,
+    dictionaries: loadDictionaries(),
+    fetchFn: mockFetch,
+    now: () => clockMs,
+  });
+  await app.start();
+  assert.equal(app.profileStore.getState().chessComUsername, 'friend_beta');
+  assert.equal(app.getCareerAnalyzerState().username, 'friend_beta');
+  assert.ok(
+    fetchedUrls.some((u) => u.includes('/player/friend_beta/stats')),
+    '?user= invite must trigger syncChessCom(handle)'
+  );
+
+  // 4. Adaptive 6 -> 10 Warmup Extension: 4/6 in Phase 1 appends 4 targeted Phase 2 drills, shows phase2_banner, and upgrades to GREEN on 4/4 fast Phase 2
+  const warmup = app.startWarmupSession('adaptive', { random: () => 0.25 });
+  assert.equal(warmup.runner.getState().totalCount, 6);
+
+  // Complete Phase 1: 4 clean, 2 misses (mate + safety)
+  for (let i = 0; i < 6; i += 1) {
+    const clean = i !== 1 && i !== 3;
+    app.advanceActiveStep({
+      passed: clean,
+      firstTry: clean,
+      blunders: clean ? 0 : 1,
+      decisionMs: 5000,
+    });
+  }
+
+  // Session extended mid-flight to 10 drills without losing progress
+  assert.ok(app.getActiveSession(), 'Warmup should extend to Phase 2 instead of finishing');
+  assert.equal(app.getActiveSession().runner.getState().totalCount, 10);
+  assert.equal(app.getActiveSession().runner.getState().completedCount, 6);
+  assert.equal(app.getActiveSession().warmupMeta.extendedToPhase2, true);
+  assert.ok(
+    app.getActiveSession().stepRuntime.coachMessage.includes(app.i18n.t('copilot.phase2_banner')),
+    'Step 7 coach bar must display copilot.phase2_banner'
+  );
+
+  // Complete Phase 2: 4/4 clean & fast -> upgrades verdict to GREEN and persists copilotState
+  for (let i = 0; i < 4; i += 1) {
+    app.advanceActiveStep({ passed: true, firstTry: true, blunders: 0, decisionMs: 4500 });
+  }
+  assert.equal(app.getActiveSession(), null);
+  const victory = app.getActiveVictoryModal();
+  assert.ok(victory && victory.readiness);
+  assert.equal(victory.readiness.verdict, 'green');
+  assert.equal(victory.readiness.extendedToPhase2, true);
+  assert.equal(victory.readiness.upgradedInPhase2, true);
+  assert.equal(app.getCopilotState().lastVerdict, 'green');
+  assert.ok(storage.getItem('chessnuts_copilot_state'));
+
+  // 5. SOS Coach: 15-min Cool-Down timer + +15 nuts reward
+  const sosOpened = app.openSosCoach();
+  assert.equal(sosOpened.open, true);
+  const cdStarted = app.startSosCooldown();
+  assert.equal(cdStarted.cooldownRunning, true);
+  assert.equal(cdStarted.cooldownReadyToClaim, false);
+  assert.ok(intervals.size >= 1, 'Cool-Down must start a 1000ms ticker');
+
+  // Cannot claim before 15 minutes pass
+  assert.equal(app.claimSosCooldownReward().ok, false);
+
+  // Advance clock by 15 minutes -> claim +15 nuts once
+  clockMs += 15 * 60 * 1000;
+  const nutsBeforeCooldown = app.progressionEngine.getState().nutsBalance;
+  const claimRes = app.claimSosCooldownReward();
+  assert.equal(claimRes.ok, true);
+  assert.equal(claimRes.rewardNuts, 15);
+  assert.equal(app.progressionEngine.getState().nutsBalance - nutsBeforeCooldown, 15);
+  assert.equal(app.claimSosCooldownReward().ok, false, 'Double claim must be blocked');
+
+  // 6. SOS Branch 2: Zero-risk Revenge falls back to Sparring Bot when no due mistakes exist
+  const revengeFallback = app.startSosRevenge();
+  assert.equal(revengeFallback.mode, 'sparring');
+  assert.ok(app.getActiveSparringSession());
+
+  // 7. SOS Branch 3: Strict 3/3 Re-Test (hintsDisabled: true) -> fail locks 10 min; after 10 min, 3/3 fast pass unlocks GREEN
+  app.openSosCoach();
+  const retestStart = app.startSosRetest({ random: () => 0.1 });
+  assert.equal(retestStart.ok, true);
+  assert.equal(app.getActiveSession().hintsDisabled, true);
+  assert.equal(app.getActiveSession().runner.getState().totalCount, 3);
+
+  // Fail step 2 -> sets lastVerdict='red' and retestLockedUntil = now + 10min
+  app.advanceActiveStep({ passed: true, firstTry: true, blunders: 0, decisionMs: 2000 });
+  app.advanceActiveStep({ passed: false, firstTry: false, blunders: 1, decisionMs: 7000 });
+  app.advanceActiveStep({ passed: true, firstTry: true, blunders: 0, decisionMs: 6000 });
+
+  assert.equal(app.getActiveVictoryModal().readiness.verdict, 'red');
+  assert.equal(app.getCopilotState().lastVerdict, 'red');
+  assert.equal(app.getCopilotState().retestLockedUntil, clockMs + 10 * 60 * 1000);
+
+  // Immediate retry is locked
+  const lockedAttempt = app.startSosRetest();
+  assert.equal(lockedAttempt.ok, false);
+  assert.equal(lockedAttempt.locked, true);
+  assert.equal(app.getSosCoachState().retestLockedMins, 10);
+
+  // Advance clock 10 minutes -> re-test unlocks; pass 3/3 fast -> lastVerdict='green'!
+  clockMs += 10 * 60 * 1000 + 1000;
+  const retryStart = app.startSosRetest({ random: () => 0.3 });
+  assert.equal(retryStart.ok, true);
+  app.advanceActiveStep({ passed: true, firstTry: true, blunders: 0, decisionMs: 1800 });
+  app.advanceActiveStep({ passed: true, firstTry: true, blunders: 0, decisionMs: 6000 });
+  app.advanceActiveStep({ passed: true, firstTry: true, blunders: 0, decisionMs: 7000 });
+
+  assert.equal(app.getActiveVictoryModal().readiness.verdict, 'green');
+  assert.equal(app.getCopilotState().lastVerdict, 'green');
+  assert.equal(app.getCopilotState().retestLockedUntil, null);
 
   app.destroy();
 });

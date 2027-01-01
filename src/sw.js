@@ -13,7 +13,7 @@
  */
 
 const CACHE_PREFIX = 'chessnuts-pwa-';
-const CACHE_NAME = 'chessnuts-pwa-v17';
+const CACHE_NAME = 'chessnuts-pwa-v18';
 
 const PRECACHE_URLS = [
   // App shell
@@ -42,6 +42,7 @@ const PRECACHE_URLS = [
   './drills/dailySession.js',
   './drills/mistakeQueue.js',
   './drills/openingLineRunner.js',
+  './drills/readinessEngine.js',
   './gamification/progressionEngine.js',
   './sync/gistSync.js',
   './data/mvpDrills.js',
@@ -67,6 +68,7 @@ const PRECACHE_URLS = [
   './components/SessionCompleteModal.js',
   './components/SessionProgressBar.js',
   './components/SettingsDrawer.js',
+  './components/SosCoachView.js',
   './components/SparringControls.js',
   './components/TrainHub.js',
 
@@ -87,6 +89,7 @@ const PRECACHE_URLS = [
   './components/SessionCompleteModal.css',
   './components/SessionProgressBar.css',
   './components/SettingsDrawer.css',
+  './components/SosCoachView.css',
   './components/SparringControls.css',
   './components/TrainHub.css',
 

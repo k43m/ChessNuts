@@ -63,7 +63,7 @@ export function createSettingsDrawer(options = {}) {
     advancedExpanded: Boolean(options.advancedExpanded),
     syncExpanded: Boolean(options.syncExpanded),
     syncConfig: {
-      profile: options.syncConfig?.profile || 'HK43M',
+      profile: options.syncConfig?.profile || '',
       token: options.syncConfig?.token || '',
       gistId: options.syncConfig?.gistId || '',
       lastSync: options.syncConfig?.lastSync || '',
@@ -175,8 +175,8 @@ export function createSettingsDrawer(options = {}) {
       className: 'cn-settings__input',
       attrs: {
         type: 'text',
-        value: state.syncConfig.profile || 'HK43M',
-        placeholder: 'HK43M',
+        value: state.syncConfig.profile || '',
+        placeholder: 'player_profile',
         autocomplete: 'username',
         'aria-label': tWithFallback(
           'settings.sync.profile_label',

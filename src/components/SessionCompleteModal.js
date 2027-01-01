@@ -18,6 +18,25 @@ const CONFETTI_PIECES = Object.freeze([
   Object.freeze({ glyph: '🍂', left: '89%', delay: '30ms', drift: '-10px' }),
 ]);
 
+const VALID_VERDICTS = Object.freeze(['green', 'amber', 'red']);
+
+function normalizeReadiness(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const verdict = VALID_VERDICTS.includes(raw.verdict) ? raw.verdict : 'amber';
+  const score = Math.min(100, Math.max(0, Math.round(Number(raw.score ?? 0) || 0)));
+  const rawSec = Number(raw.avgSec ?? 0);
+  const avgSec = Number.isFinite(rawSec) ? Math.max(0, Math.round(rawSec * 10) / 10) : 0;
+  return {
+    verdict,
+    score,
+    avgSec,
+    upgradedInPhase2: Boolean(raw.upgradedInPhase2),
+    tiltVeto: Boolean(raw.tiltVeto),
+    recentLosses45m: Math.max(0, Math.trunc(Number(raw.recentLosses45m ?? 0) || 0)),
+    isSosRetest: Boolean(raw.isSosRetest),
+  };
+}
+
 /**
  * Create the celebratory SessionCompleteModal component (Spec 07).
  *
@@ -27,6 +46,15 @@ const CONFETTI_PIECES = Object.freeze([
  * @param {boolean} [options.open=false]
  * @param {boolean} [options.isFlawless=false]
  * @param {boolean} [options.isWarmup=false]
+ * @param {{
+ *   verdict: 'green' | 'amber' | 'red',
+ *   score: number,
+ *   avgSec: number,
+ *   upgradedInPhase2?: boolean,
+ *   tiltVeto?: boolean,
+ *   recentLosses45m?: number,
+ *   isSosRetest?: boolean,
+ * } | null} [options.readiness=null]
  * @param {number} [options.accuracyPct=100]
  * @param {number} [options.nutsEarned=0]
  * @param {number} [options.streak=1]
@@ -44,6 +72,9 @@ const CONFETTI_PIECES = Object.freeze([
  * @param {() => void} [options.onHome]
  * @param {() => void} [options.onBonus]
  * @param {(questId: string) => void} [options.onClaimQuest]
+ * @param {() => void} [options.onSparSafe]
+ * @param {() => void} [options.onFixBlunder]
+ * @param {() => void} [options.onOpenSosCoach]
  * @param {() => void} [options.onClose]
  */
 export function createSessionCompleteModal(options = {}) {
@@ -54,6 +85,7 @@ export function createSessionCompleteModal(options = {}) {
     open: Boolean(options.open),
     isFlawless: Boolean(options.isFlawless),
     isWarmup: Boolean(options.isWarmup),
+    readiness: normalizeReadiness(options.readiness),
     accuracyPct: Math.min(100, Math.max(0, Math.round(Number(options.accuracyPct ?? 100) || 0))),
     nutsEarned: Math.max(0, Math.trunc(Number(options.nutsEarned ?? 0) || 0)),
     streak: Math.max(0, Math.trunc(Number(options.streak ?? 0) || 0)),
@@ -75,6 +107,9 @@ export function createSessionCompleteModal(options = {}) {
     onBonus: typeof options.onBonus === 'function' ? options.onBonus : () => {},
     onNextLesson: typeof options.onNextLesson === 'function' ? options.onNextLesson : null,
     onClaimQuest: typeof options.onClaimQuest === 'function' ? options.onClaimQuest : () => {},
+    onSparSafe: typeof options.onSparSafe === 'function' ? options.onSparSafe : () => {},
+    onFixBlunder: typeof options.onFixBlunder === 'function' ? options.onFixBlunder : () => {},
+    onOpenSosCoach: typeof options.onOpenSosCoach === 'function' ? options.onOpenSosCoach : () => {},
     onClose: typeof options.onClose === 'function' ? options.onClose : null,
   };
 
@@ -134,7 +169,22 @@ export function createSessionCompleteModal(options = {}) {
     const stageBeforeToken = growthStages[state.stageBefore] ?? growthStages.acorn;
     const stageAfterToken = growthStages[state.stageAfter] ?? growthStages.acorn;
     const didStageUp = stageAfterToken.order > stageBeforeToken.order;
-    const happyToken = mascotStates.happy;
+    const readiness = state.readiness;
+    const showConfetti = !readiness || readiness.verdict === 'green';
+    const mascotToken = readiness
+      ? readiness.verdict === 'red'
+        ? mascotStates.shocked
+        : readiness.verdict === 'amber'
+          ? mascotStates.thinking
+          : mascotStates.happy
+      : mascotStates.happy;
+    const avatarBadgeGlyph = readiness
+      ? readiness.verdict === 'red'
+        ? '🛡️'
+        : readiness.verdict === 'amber'
+          ? '🟠'
+          : '🟢'
+      : '✨';
 
     const pctBefore = calcXpPct(state.xpBefore);
     const pctAfter = calcXpPct(state.xpAfter);
@@ -146,31 +196,34 @@ export function createSessionCompleteModal(options = {}) {
       on: { click: handleDismiss },
     });
 
-    const confettiLayer = createEl(
-      'div',
-      { className: 'cn-victory-modal__confetti', attrs: { 'aria-hidden': 'true' } },
-      CONFETTI_PIECES.map((piece) =>
-        createEl('span', {
-          className: 'cn-victory-modal__confetti-item',
-          style: {
-            left: piece.left,
-            animationDelay: piece.delay,
-            '--cn-confetti-drift': piece.drift,
-          },
-          text: piece.glyph,
-        })
-      )
-    );
+    const confettiLayer = showConfetti
+      ? createEl(
+          'div',
+          { className: 'cn-victory-modal__confetti', attrs: { 'aria-hidden': 'true' } },
+          CONFETTI_PIECES.map((piece) =>
+            createEl('span', {
+              className: 'cn-victory-modal__confetti-item',
+              style: {
+                left: piece.left,
+                animationDelay: piece.delay,
+                '--cn-confetti-drift': piece.drift,
+              },
+              text: piece.glyph,
+            })
+          )
+        )
+      : null;
 
-    const header = createEl('div', { className: 'cn-victory-modal__header' }, [
-      confettiLayer,
+    const headerChildren = [];
+    if (confettiLayer) headerChildren.push(confettiLayer);
+    headerChildren.push(
       createEl(
         'div',
         {
-          className: `cn-victory-modal__avatar-ring ${happyToken.animation}`,
+          className: `cn-victory-modal__avatar-ring ${mascotToken.animation}`,
           style: {
-            '--cn-happy-ring': happyToken.ringColor,
-            '--cn-happy-glow': happyToken.glowColor,
+            '--cn-happy-ring': mascotToken.ringColor,
+            '--cn-happy-glow': mascotToken.glowColor,
           },
         },
         [
@@ -183,20 +236,111 @@ export function createSessionCompleteModal(options = {}) {
           createEl('span', {
             className: 'cn-victory-modal__sparkle',
             attrs: { 'aria-hidden': 'true' },
-            text: '✨',
+            text: avatarBadgeGlyph,
           }),
         ]
-      ),
-      createEl('h2', {
-        id: titleId,
-        className: 'cn-victory-modal__title',
-        text: state.isWarmup
-          ? t('chesscom.warmup_ready_title')
-          : state.isFlawless
-            ? t('victory.title_flawless')
-            : t('victory.title_great'),
-      }),
-    ]);
+      )
+    );
+
+    if (!readiness) {
+      headerChildren.push(
+        createEl('h2', {
+          id: titleId,
+          className: 'cn-victory-modal__title',
+          text: state.isWarmup
+            ? t('chesscom.warmup_ready_title')
+            : state.isFlawless
+              ? t('victory.title_flawless')
+              : t('victory.title_great'),
+        })
+      );
+    }
+
+    const header = createEl('div', { className: 'cn-victory-modal__header' }, headerChildren);
+
+    let readinessCard = null;
+    if (readiness) {
+      const verdict = readiness.verdict;
+      const verdictTitle = readiness.isSosRetest
+        ? verdict === 'green'
+          ? t('copilot.sos_retest_pass_title')
+          : t('copilot.sos_retest_fail_title')
+        : t(`copilot.verdict_${verdict}_title`);
+      const verdictBody = readiness.isSosRetest
+        ? verdict === 'green'
+          ? t('copilot.sos_retest_pass_body', { avgSec: readiness.avgSec })
+          : t('copilot.sos_retest_fail_body')
+        : t(`copilot.verdict_${verdict}_body`);
+
+      const trafficLights = createEl(
+        'div',
+        { className: 'cn-victory-modal__lights', attrs: { 'aria-hidden': 'true' } },
+        ['red', 'amber', 'green'].map((light) =>
+          createEl('span', {
+            className: `cn-victory-modal__light is-${light}${verdict === light ? ' is-lit' : ''}`,
+          })
+        )
+      );
+
+      const topMetaChildren = [trafficLights];
+      if (!readiness.isSosRetest) {
+        topMetaChildren.push(
+          createEl('span', {
+            className: 'cn-victory-modal__readiness-score',
+            text: t('copilot.readiness_score', {
+              score: readiness.score,
+              avgSec: readiness.avgSec,
+            }),
+          })
+        );
+      }
+
+      const readinessChildren = [
+        createEl('div', { className: 'cn-victory-modal__readiness-top' }, topMetaChildren),
+        createEl('h2', {
+          id: titleId,
+          className: 'cn-victory-modal__readiness-title',
+          text: verdictTitle,
+        }),
+        createEl('p', {
+          className: 'cn-victory-modal__readiness-body',
+          text: verdictBody,
+        }),
+      ];
+
+      if (readiness.upgradedInPhase2) {
+        readinessChildren.push(
+          createEl('span', {
+            className: 'cn-victory-modal__readiness-upgraded',
+            text: t('copilot.verdict_green_upgraded'),
+          })
+        );
+      }
+
+      if (readiness.tiltVeto) {
+        readinessChildren.push(
+          createEl('div', {
+            className: 'cn-victory-modal__tilt-veto',
+            attrs: { role: 'status', 'aria-live': 'polite' },
+            text: t('copilot.verdict_tilt_veto', {
+              losses: readiness.recentLosses45m,
+            }),
+          })
+        );
+      }
+
+      readinessCard = createEl(
+        'section',
+        {
+          className: `cn-victory-modal__readiness is-${verdict}`,
+          dataset: {
+            verdict,
+            isSosRetest: String(readiness.isSosRetest),
+          },
+        },
+        readinessChildren
+      );
+    }
 
     const statPills = createEl('div', { className: 'cn-victory-modal__stats' }, [
       createEl('div', { className: 'cn-victory-modal__stat is-accuracy' }, [
@@ -258,7 +402,11 @@ export function createSessionCompleteModal(options = {}) {
       ]),
     ]);
 
-    const cardChildren = [header, statPills, xpSection];
+    const cardChildren = [header];
+    if (readinessCard) {
+      cardChildren.push(readinessCard);
+    }
+    cardChildren.push(statPills, xpSection);
 
     if (didStageUp) {
       const stageAsset = STAGE_ASSET_FILES[state.stageAfter] ?? STAGE_ASSET_FILES.acorn;
@@ -363,39 +511,131 @@ export function createSessionCompleteModal(options = {}) {
 
     const actionButtons = [];
 
-    if (state.isWarmup) {
+    if (readiness) {
+      if (readiness.verdict === 'green') {
+        actionButtons.push(
+          createEl('a', {
+            className: 'cn-victory-modal__cta-chesscom',
+            href: 'https://www.chess.com/play/online',
+            dataset: { action: 'open-chesscom' },
+            attrs: {
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+            text: t('chesscom.warmup_open_chesscom'),
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-primary',
+            text: t('victory.cta_home'),
+            on: { click: () => state.onHome() },
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-secondary',
+            text: t('victory.cta_next_lesson'),
+            on: {
+              click: () => {
+                if (state.onNextLesson) state.onNextLesson();
+                else state.onBonus();
+              },
+            },
+          })
+        );
+      } else if (readiness.verdict === 'amber') {
+        actionButtons.push(
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-spar',
+            dataset: { action: 'spar-safe' },
+            text: t('copilot.cta_spar_safe'),
+            on: { click: () => state.onSparSafe() },
+          }),
+          createEl('a', {
+            className: 'cn-victory-modal__cta-chesscom is-secondary',
+            href: 'https://www.chess.com/play/online',
+            dataset: { action: 'open-chesscom' },
+            attrs: {
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+            text: t('chesscom.warmup_open_chesscom'),
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-secondary',
+            text: t('victory.cta_home'),
+            on: { click: () => state.onHome() },
+          })
+        );
+      } else {
+        // RED verdict — ELO SHIELD PROTECTION: completely hide Ranked Chess.com link!
+        actionButtons.push(
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-sos',
+            dataset: { action: 'open-sos-coach' },
+            text: t('copilot.cta_open_sos'),
+            on: { click: () => state.onOpenSosCoach() },
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-spar',
+            dataset: { action: 'spar-safe' },
+            text: t('copilot.cta_spar_safe'),
+            on: { click: () => state.onSparSafe() },
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-blunder',
+            dataset: { action: 'fix-blunder' },
+            text: t('copilot.cta_fix_blunder'),
+            on: { click: () => state.onFixBlunder() },
+          }),
+          createEl('button', {
+            type: 'button',
+            className: 'cn-victory-modal__cta-secondary',
+            text: t('victory.cta_home'),
+            on: { click: () => state.onHome() },
+          })
+        );
+      }
+    } else {
+      if (state.isWarmup) {
+        actionButtons.push(
+          createEl('a', {
+            className: 'cn-victory-modal__cta-chesscom',
+            href: 'https://www.chess.com/play/online',
+            dataset: { action: 'open-chesscom' },
+            attrs: {
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+            text: t('chesscom.warmup_open_chesscom'),
+          })
+        );
+      }
+
       actionButtons.push(
-        createEl('a', {
-          className: 'cn-victory-modal__cta-chesscom',
-          href: 'https://www.chess.com/play/online',
-          attrs: {
-            target: '_blank',
-            rel: 'noopener noreferrer',
+        createEl('button', {
+          type: 'button',
+          className: 'cn-victory-modal__cta-primary',
+          text: t('victory.cta_home'),
+          on: { click: () => state.onHome() },
+        }),
+        createEl('button', {
+          type: 'button',
+          className: 'cn-victory-modal__cta-secondary',
+          text: t('victory.cta_next_lesson'),
+          on: {
+            click: () => {
+              if (state.onNextLesson) state.onNextLesson();
+              else state.onBonus();
+            },
           },
-          text: t('chesscom.warmup_open_chesscom'),
         })
       );
     }
-
-    actionButtons.push(
-      createEl('button', {
-        type: 'button',
-        className: 'cn-victory-modal__cta-primary',
-        text: t('victory.cta_home'),
-        on: { click: () => state.onHome() },
-      }),
-      createEl('button', {
-        type: 'button',
-        className: 'cn-victory-modal__cta-secondary',
-        text: t('victory.cta_next_lesson'),
-        on: {
-          click: () => {
-            if (state.onNextLesson) state.onNextLesson();
-            else state.onBonus();
-          },
-        },
-      })
-    );
 
     const actions = createEl('div', { className: 'cn-victory-modal__actions' }, actionButtons);
 
@@ -404,7 +644,7 @@ export function createSessionCompleteModal(options = {}) {
     const dialog = createEl(
       'div',
       {
-        className: 'cn-victory-modal__card',
+        className: `cn-victory-modal__card${readiness ? ` is-readiness-${readiness.verdict}` : ''}`,
         attrs: {
           role: 'dialog',
           'aria-modal': 'true',
@@ -433,6 +673,9 @@ export function createSessionCompleteModal(options = {}) {
     if (nextProps.open !== undefined) state.open = Boolean(nextProps.open);
     if (nextProps.isFlawless !== undefined) state.isFlawless = Boolean(nextProps.isFlawless);
     if (nextProps.isWarmup !== undefined) state.isWarmup = Boolean(nextProps.isWarmup);
+    if (nextProps.readiness !== undefined) {
+      state.readiness = normalizeReadiness(nextProps.readiness);
+    }
     if (nextProps.accuracyPct !== undefined) {
       state.accuracyPct = Math.min(100, Math.max(0, Math.round(Number(nextProps.accuracyPct) || 0)));
     }
@@ -478,6 +721,11 @@ export function createSessionCompleteModal(options = {}) {
       state.onNextLesson = typeof nextProps.onNextLesson === 'function' ? nextProps.onNextLesson : null;
     }
     if (typeof nextProps.onClaimQuest === 'function') state.onClaimQuest = nextProps.onClaimQuest;
+    if (typeof nextProps.onSparSafe === 'function') state.onSparSafe = nextProps.onSparSafe;
+    if (typeof nextProps.onFixBlunder === 'function') state.onFixBlunder = nextProps.onFixBlunder;
+    if (typeof nextProps.onOpenSosCoach === 'function') {
+      state.onOpenSosCoach = nextProps.onOpenSosCoach;
+    }
     if (nextProps.onClose !== undefined) {
       state.onClose = typeof nextProps.onClose === 'function' ? nextProps.onClose : null;
     }

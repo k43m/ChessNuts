@@ -93,3 +93,8 @@ export {
   createCareerAnalyzerView,
   ANALYZER_TIME_FILTERS,
 } from './CareerAnalyzerView.js';
+
+export {
+  SosCoachView,
+  createSosCoachView,
+} from './SosCoachView.js';

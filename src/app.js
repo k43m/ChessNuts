@@ -38,6 +38,21 @@ import {
   createDailySession,
   createBlunderReflexSession,
 } from './drills/dailySession.js';
+import {
+  COPILOT_STORAGE_KEY,
+  COOLDOWN_DURATION_MS,
+  RETEST_LOCK_MS,
+  COOLDOWN_REWARD_NUTS,
+  detectRecentChessComTilt,
+  buildWarmupPhase1Drills,
+  buildWarmupPhase2Drills,
+  buildSosRetestDrills,
+  evaluateWarmupPhase1,
+  evaluateWarmupFinal,
+  evaluateSosRetest,
+  loadCopilotState,
+  saveCopilotState,
+} from './drills/readinessEngine.js';
 import { createMistakeQueue } from './drills/mistakeQueue.js';
 import {
   SHOP_ITEMS,
@@ -141,6 +156,7 @@ const BACKUP_KNOWN_KEYS = Object.freeze([
   'chessnuts_mistake_queue',
   'chessnuts_opening_progress',
   'chessnuts_recent_drills',
+  COPILOT_STORAGE_KEY,
   CHESSCOM_CACHE_KEY,
   CAREER_CACHE_KEY,
 ]);
@@ -374,6 +390,7 @@ export function createChessNutsApp({
           ...careerAnalyzerState,
           cache: loadCareerCache(resolvedStorage),
         };
+        copilotState = loadCopilotState(resolvedStorage);
         syncTheme();
       } finally {
         applyingRemoteSync = false;
@@ -569,8 +586,9 @@ export function createChessNutsApp({
         username:
           profileStore.getState().chessComUsername ||
           restoredCareerCache?.username ||
-          'HK43M',
+          '',
       };
+      copilotState = loadCopilotState(resolvedStorage);
       const restoredLocale = resolvedStorage.getItem('chessnuts_locale');
       if (restoredLocale === 'en' || restoredLocale === 'fr') {
         i18n.setLocale(restoredLocale, { persist: false });
@@ -595,13 +613,17 @@ export function createChessNutsApp({
   let openingSideFilter = 'all';
   let activeCourseOpeningId = null;
   let activeCareerAnalyzer = false;
+  let activeSosCoach = false;
   let recentDrillIds = loadRecentDrillIds();
+  let copilotState = loadCopilotState(resolvedStorage);
+  let sosCooldownInterval = null;
+  let activeSosViewComponent = null;
   const initialCareerCache = loadCareerCache(resolvedStorage);
   let careerAnalyzerState = {
     username:
       profileStore.getState().chessComUsername ||
       initialCareerCache?.username ||
-      'HK43M',
+      '',
     timeFilter: 'all',
     scopeFilter: 'full',
     loading: false,
@@ -684,9 +706,22 @@ export function createChessNutsApp({
     session.clockIntervalId = null;
   }
 
+  function clearSosCooldownTimer() {
+    if (sosCooldownInterval === null || sosCooldownInterval === undefined) return;
+    const clearIntFn =
+      win && typeof win.clearInterval === 'function' ? win.clearInterval.bind(win) : clearInterval;
+    try {
+      clearIntFn(sosCooldownInterval);
+    } catch {
+      // Ignore clearInterval errors in headless contexts.
+    }
+    sosCooldownInterval = null;
+  }
+
   function clearTimers() {
     clearPendingAnimations();
     clearSparringClock();
+    clearSosCooldownTimer();
     if (activeReflexInterval !== null) {
       clearInterval(activeReflexInterval);
       activeReflexInterval = null;
@@ -705,6 +740,7 @@ export function createChessNutsApp({
     }
     currentMainComponents = [];
     activeBoardComponent = null;
+    activeSosViewComponent = null;
     if (mainViewEl) {
       mainViewEl.replaceChildren();
     }
@@ -898,6 +934,17 @@ export function createChessNutsApp({
         now,
       });
 
+      const phase2BannerPrefix =
+        activeSession.warmupMeta && activeSession.warmupMeta.pendingPhase2Banner
+          ? tWithFallback(
+              'copilot.phase2_banner',
+              'Still warming up! Adding 4 targeted drills to wake up your radar…'
+            )
+          : '';
+      if (activeSession.warmupMeta && activeSession.warmupMeta.pendingPhase2Banner) {
+        activeSession.warmupMeta.pendingPhase2Banner = false;
+      }
+      const reflexPrompt = i18n.t(rawDrill.promptKey || 'reflex.ready_prompt', rawDrill.meta || {});
       activeSession.stepRuntime = {
         mode: 'reflex',
         drill: rawDrill,
@@ -909,8 +956,8 @@ export function createChessNutsApp({
         arrows: [],
         highlights: [],
         cctBadges: [],
-        coachState: 'idle',
-        coachMessage: i18n.t(rawDrill.promptKey || 'reflex.ready_prompt', rawDrill.meta || {}),
+        coachState: phase2BannerPrefix ? 'thinking' : 'idle',
+        coachMessage: phase2BannerPrefix ? `${phase2BannerPrefix} ${reflexPrompt}`.trim() : reflexPrompt,
         stepDone: false,
         stepResult: null,
       };
@@ -951,6 +998,17 @@ export function createChessNutsApp({
       ? i18n.t('onboarding.first_move_tip.coach_prompt')
       : i18n.t(rawDrill.promptKey || 'cct.prompt', rawDrill.meta || {});
 
+    const phase2BannerPrefix =
+      activeSession.warmupMeta && activeSession.warmupMeta.pendingPhase2Banner
+        ? tWithFallback(
+            'copilot.phase2_banner',
+            'Still warming up! Adding 4 targeted drills to wake up your radar…'
+          )
+        : '';
+    if (activeSession.warmupMeta && activeSession.warmupMeta.pendingPhase2Banner) {
+      activeSession.warmupMeta.pendingPhase2Banner = false;
+    }
+
     const hasOpeningPreAnim =
       drillType === 'opening' &&
       Boolean(rawDrill.preFen && rawDrill.opponentMove) &&
@@ -969,8 +1027,10 @@ export function createChessNutsApp({
       highlights: [],
       cctBadges: [],
       activeCctCategory: null,
-      coachState: 'idle',
-      coachMessage: initialCoachMessage,
+      coachState: phase2BannerPrefix ? 'thinking' : 'idle',
+      coachMessage: phase2BannerPrefix
+        ? `${phase2BannerPrefix} ${initialCoachMessage}`.trim()
+        : initialCoachMessage,
       stepDone: false,
       stepResult: null,
       openingPlayed: drillType === 'opening',
@@ -1008,12 +1068,246 @@ export function createChessNutsApp({
     }
   }
 
+  function getNowMs() {
+    const raw = now();
+    return raw instanceof Date ? raw.getTime() : Number(raw) || Date.now();
+  }
+
+  function updateCopilotState(partial) {
+    copilotState = saveCopilotState({ ...copilotState, ...partial }, resolvedStorage);
+    return copilotState;
+  }
+
+  function getLiveTiltState() {
+    const profile = profileStore.getState();
+    const snap = chessComState.snapshot;
+    const username = profile.chessComUsername || snap?.username || '';
+    const recentGames = Array.isArray(snap?.recentGames) ? snap.recentGames : [];
+    return detectRecentChessComTilt(username, recentGames, getNowMs());
+  }
+
+  function getEffectiveCopilotStatus(tiltState = getLiveTiltState()) {
+    if (tiltState && tiltState.severity === 'red') return 'red';
+    const nowMs = getNowMs();
+    const VERDICT_TTL_MS = 4 * 60 * 60 * 1000;
+    const hasFreshVerdict =
+      (copilotState.lastVerdict === 'green' ||
+        copilotState.lastVerdict === 'amber' ||
+        copilotState.lastVerdict === 'red') &&
+      (!copilotState.lastVerdictAt || nowMs - copilotState.lastVerdictAt <= VERDICT_TTL_MS);
+    if (hasFreshVerdict) {
+      if (copilotState.lastVerdict === 'green' && tiltState && tiltState.severity === 'amber') {
+        return 'amber';
+      }
+      return copilotState.lastVerdict;
+    }
+    if (tiltState && tiltState.severity === 'amber') return 'amber';
+    return null;
+  }
+
+  function setWarmupMode(nextMode) {
+    const normalized = nextMode === 'deep' ? 'deep' : 'adaptive';
+    updateCopilotState({ warmupMode: normalized });
+    render();
+    return copilotState.warmupMode;
+  }
+
+  function getSosCoachState() {
+    const nowMs = getNowMs();
+    const tiltState = getLiveTiltState();
+    const cooldownEndsAt = copilotState.cooldownEndsAt || null;
+    const cooldownRemainingMs = cooldownEndsAt
+      ? Math.max(0, cooldownEndsAt - nowMs)
+      : COOLDOWN_DURATION_MS;
+    const cooldownRunning = Boolean(cooldownEndsAt && cooldownEndsAt > nowMs);
+    const cooldownReadyToClaim = Boolean(
+      cooldownEndsAt && cooldownEndsAt <= nowMs && !copilotState.cooldownClaimed
+    );
+    const retestLockedUntil = copilotState.retestLockedUntil || null;
+    const retestLockRemainingMs = retestLockedUntil ? Math.max(0, retestLockedUntil - nowMs) : 0;
+    const retestLockedMins =
+      retestLockRemainingMs > 0 ? Math.ceil(retestLockRemainingMs / 60000) : 0;
+    const unmasteredMistakes = mistakeQueue.getUnmasteredCount();
+    const dueMistakesCount = mistakeQueue.getDueItems().length;
+
+    return {
+      open: activeSosCoach,
+      lastVerdict: copilotState.lastVerdict,
+      lastVerdictAt: copilotState.lastVerdictAt,
+      warmupMode: copilotState.warmupMode,
+      tiltState,
+      cooldownEndsAt,
+      cooldownRemainingMs,
+      cooldownRunning,
+      cooldownReadyToClaim,
+      cooldownClaimed: Boolean(copilotState.cooldownClaimed),
+      cooldownRewardNuts: COOLDOWN_REWARD_NUTS,
+      retestLockedUntil,
+      retestLockRemainingMs,
+      retestLockedMins,
+      retestLocked: retestLockRemainingMs > 0,
+      dueMistakesCount,
+      hasReviewMistakes: unmasteredMistakes > 0,
+    };
+  }
+
+  function syncSosCoachView() {
+    if (!activeSosCoach) return;
+    if (activeSosViewComponent && typeof activeSosViewComponent.update === 'function') {
+      const sos = getSosCoachState();
+      activeSosViewComponent.update({
+        t: i18n.t,
+        tiltState: sos.tiltState,
+        cooldownRemainingMs: sos.cooldownRemainingMs,
+        cooldownRunning: sos.cooldownRunning,
+        cooldownReadyToClaim: sos.cooldownReadyToClaim,
+        cooldownClaimed: sos.cooldownClaimed,
+        retestLockedMins: sos.retestLockedMins,
+        hasReviewMistakes: sos.hasReviewMistakes,
+      });
+    }
+  }
+
+  function tickSosCooldown() {
+    if (!activeSosCoach) {
+      clearSosCooldownTimer();
+      return;
+    }
+    const sos = getSosCoachState();
+    if (!sos.cooldownRunning) {
+      clearSosCooldownTimer();
+    }
+    syncSosCoachView();
+  }
+
+  function startSosCooldownTicker() {
+    clearSosCooldownTimer();
+    const nowMs = getNowMs();
+    if (!copilotState.cooldownEndsAt || copilotState.cooldownEndsAt <= nowMs) {
+      return;
+    }
+    if (win && typeof win.setInterval === 'function') {
+      sosCooldownInterval = win.setInterval(() => {
+        tickSosCooldown();
+      }, 1000);
+    }
+  }
+
+  function openSosCoach() {
+    clearTimers();
+    activeSession = null;
+    activeOpeningSession = null;
+    activeSparringSession = null;
+    activeCareerAnalyzer = false;
+    activeCourseOpeningId = null;
+    activeSosCoach = true;
+    render();
+    if (copilotState.cooldownEndsAt && copilotState.cooldownEndsAt > getNowMs()) {
+      startSosCooldownTicker();
+    }
+    return getSosCoachState();
+  }
+
+  function closeSosCoach() {
+    clearSosCooldownTimer();
+    activeSosCoach = false;
+    render();
+  }
+
+  function startSosCooldown() {
+    const endsAt = getNowMs() + COOLDOWN_DURATION_MS;
+    updateCopilotState({
+      cooldownEndsAt: endsAt,
+      cooldownClaimed: false,
+    });
+    startSosCooldownTicker();
+    if (activeSosCoach && activeSosViewComponent) {
+      syncSosCoachView();
+    } else if (activeSosCoach) {
+      render();
+    }
+    return getSosCoachState();
+  }
+
+  function claimSosCooldownReward() {
+    const nowMs = getNowMs();
+    if (!copilotState.cooldownEndsAt || copilotState.cooldownEndsAt > nowMs) {
+      return { ok: false, reason: 'cooldown_not_finished', state: getSosCoachState() };
+    }
+    if (copilotState.cooldownClaimed) {
+      return { ok: false, reason: 'already_claimed', state: getSosCoachState() };
+    }
+    clearSosCooldownTimer();
+    progressionEngine.recordBonusReward({ nutsDelta: COOLDOWN_REWARD_NUTS });
+    updateCopilotState({ cooldownClaimed: true });
+    sfxEngine.playBrilliant();
+    triggerHaptic([20, 30, 45]);
+    if (activeSosCoach && activeSosViewComponent) {
+      syncSosCoachView();
+    } else {
+      render();
+    }
+    return { ok: true, rewardNuts: COOLDOWN_REWARD_NUTS, state: getSosCoachState() };
+  }
+
+  function startSosRevenge() {
+    clearSosCooldownTimer();
+    activeSosCoach = false;
+    const due = mistakeQueue.getDueItems();
+    if (due.length > 0) {
+      startRevengeSession(due[0].id);
+      return { mode: 'revenge', drillId: due[0].id, session: activeSession };
+    }
+    const sparring = startSparringSession({
+      fen: INITIAL_FEN,
+      playerSide: 'white',
+      level: 'squirrel_1050',
+    });
+    return { mode: 'sparring', session: sparring };
+  }
+
+  function startSosRetest({ random = Math.random } = {}) {
+    const nowMs = getNowMs();
+    if (copilotState.retestLockedUntil && copilotState.retestLockedUntil > nowMs) {
+      return {
+        ok: false,
+        locked: true,
+        remainingMs: copilotState.retestLockedUntil - nowMs,
+      };
+    }
+    clearSosCooldownTimer();
+    activeSosCoach = false;
+    const profile = profileStore.getState();
+    const drills = buildSosRetestDrills(MVP_DRILLS, { random });
+    const runner = createDailySession({
+      dailyGoalId: 'warmup',
+      eloBand: profile.eloEstimate,
+      customDrills: drills,
+      now,
+    });
+    startSessionWithRunner(runner, {
+      isDailyWorkout: false,
+      isWarmup: false,
+      isSosRetest: true,
+      hintsDisabled: true,
+    });
+    return { ok: true, locked: false, session: activeSession };
+  }
+
   function startSessionWithRunner(
     runner,
-    { isDailyWorkout = false, isWarmup = false, bonusNuts = 0 } = {}
+    {
+      isDailyWorkout = false,
+      isWarmup = false,
+      isSosRetest = false,
+      hintsDisabled = false,
+      warmupMeta = null,
+      bonusNuts = 0,
+    } = {}
   ) {
     clearTimers();
     activeCareerAnalyzer = false;
+    activeSosCoach = false;
     activeOpeningSession = null;
     activeSparringSession = null;
     const progBefore = progressionEngine.getState();
@@ -1021,6 +1315,9 @@ export function createChessNutsApp({
       runner,
       isDailyWorkout,
       isWarmup: Boolean(isWarmup),
+      isSosRetest: Boolean(isSosRetest),
+      hintsDisabled: Boolean(hintsDisabled),
+      warmupMeta: warmupMeta ? { ...warmupMeta } : null,
       bonusNuts: Math.max(0, Number(bonusNuts) || 0),
       xpBefore: progBefore.xp,
       stageBefore: progBefore.stage.id,
@@ -1058,27 +1355,57 @@ export function createChessNutsApp({
     startSessionWithRunner(runner, { isDailyWorkout: true });
   }
 
-  function startWarmupSession({ random = Math.random } = {}) {
+  function startWarmupSession(modeOrOptions = undefined, extraOptions = {}) {
+    let modeArg = null;
+    let randomFn = Math.random;
+    if (typeof modeOrOptions === 'string') {
+      modeArg = modeOrOptions;
+      if (extraOptions && typeof extraOptions.random === 'function') {
+        randomFn = extraOptions.random;
+      }
+    } else if (modeOrOptions && typeof modeOrOptions === 'object') {
+      modeArg = modeOrOptions.mode || null;
+      if (typeof modeOrOptions.random === 'function') {
+        randomFn = modeOrOptions.random;
+      }
+    }
+
+    const resolvedMode =
+      modeArg === 'deep' || modeArg === 'adaptive'
+        ? modeArg
+        : copilotState.warmupMode === 'deep'
+          ? 'deep'
+          : 'adaptive';
+    if (resolvedMode !== copilotState.warmupMode) {
+      updateCopilotState({ warmupMode: resolvedMode });
+    }
+
     const profile = profileStore.getState();
-    const pools = getStarterDrillPools({ openingTier: profile.openingTier });
+    const phase1Drills = buildWarmupPhase1Drills(MVP_DRILLS, {
+      openingTier: profile.openingTier,
+      random: randomFn,
+    });
     const runner = createDailySession({
       dailyGoalId: 'warmup',
       eloBand: profile.eloEstimate,
-      mistakeQueue: [],
-      openingPool: pools.opening,
-      drillPools: pools,
+      customDrills: phase1Drills,
       now,
-      random,
-      recentDrillIds,
     });
-    const pickedIds = runner
-      .getState()
-      .items.filter((item) => item.id)
-      .map((item) => item.id);
+    const pickedIds = phase1Drills.map((d) => d.id).filter(Boolean);
     if (pickedIds.length > 0) {
       recentDrillIds = saveRecentDrillIds([...recentDrillIds, ...pickedIds]);
     }
-    startSessionWithRunner(runner, { isDailyWorkout: false, isWarmup: true });
+    startSessionWithRunner(runner, {
+      isDailyWorkout: false,
+      isWarmup: true,
+      warmupMeta: {
+        mode: resolvedMode,
+        extendedToPhase2: false,
+        random: randomFn,
+        usedIds: [...pickedIds],
+        pendingPhase2Banner: false,
+      },
+    });
     return activeSession;
   }
 
@@ -1636,7 +1963,7 @@ export function createChessNutsApp({
     const scannableGames = getAnalyzerGamesForCurrentFilter();
     return {
       open: activeCareerAnalyzer,
-      username: profile.chessComUsername || careerAnalyzerState.username || 'HK43M',
+      username: profile.chessComUsername || careerAnalyzerState.username || '',
       timeFilter,
       scopeFilter,
       loading: Boolean(careerAnalyzerState.loading),
@@ -1666,17 +1993,13 @@ export function createChessNutsApp({
     activeOpeningSession = null;
     activeSparringSession = null;
     activeCourseOpeningId = null;
+    activeSosCoach = false;
     activeCareerAnalyzer = true;
     const savedUser = profileStore.getState().chessComUsername;
     if (savedUser) {
       careerAnalyzerState = {
         ...careerAnalyzerState,
         username: savedUser,
-      };
-    } else if (!careerAnalyzerState.username) {
-      careerAnalyzerState = {
-        ...careerAnalyzerState,
-        username: 'HK43M',
       };
     }
     render();
@@ -1710,7 +2033,7 @@ export function createChessNutsApp({
 
   async function analyzeCareerHistory(rawUsername, { maxArchives = 12 } = {}) {
     const fallbackUser =
-      profileStore.getState().chessComUsername || careerAnalyzerState.username || 'HK43M';
+      profileStore.getState().chessComUsername || careerAnalyzerState.username || '';
     const raw =
       rawUsername !== undefined && rawUsername !== null && String(rawUsername).trim()
         ? String(rawUsername)
@@ -1857,6 +2180,7 @@ export function createChessNutsApp({
     sfxEngine.unlock();
     clearTimers();
     activeCareerAnalyzer = false;
+    activeSosCoach = false;
     activeSession = null;
     activeOpeningSession = null;
     activeSparringSession = null;
@@ -1898,6 +2222,7 @@ export function createChessNutsApp({
     sfxEngine.unlock();
     clearTimers();
     activeCareerAnalyzer = false;
+    activeSosCoach = false;
     activeSession = null;
     activeOpeningSession = null;
     activeSparringSession = null;
@@ -2170,6 +2495,7 @@ export function createChessNutsApp({
   } = {}) {
     clearTimers();
     activeCareerAnalyzer = false;
+    activeSosCoach = false;
     activeSession = null;
     activeOpeningSession = null;
 
@@ -2874,6 +3200,7 @@ export function createChessNutsApp({
 
     clearTimers();
     activeCareerAnalyzer = false;
+    activeSosCoach = false;
     activeSession = null;
     activeSparringSession = null;
     const runner = createOpeningLineRunner({ opening, line, mode });
@@ -3091,10 +3418,64 @@ export function createChessNutsApp({
     triggerHaptic([20, 30, 45]);
 
     const firstClaimable = progAfter.quests.find((q) => q.claimable) || null;
+    const sessionResults =
+      completedSession &&
+      completedSession.runner &&
+      typeof completedSession.runner.getResults === 'function'
+        ? completedSession.runner.getResults()
+        : summary && Array.isArray(summary.results)
+          ? summary.results
+          : [];
+
+    let readiness = null;
+    if (completedSession && completedSession.isWarmup) {
+      const tiltState = getLiveTiltState();
+      readiness = evaluateWarmupFinal(sessionResults, {
+        extendedToPhase2: Boolean(completedSession.warmupMeta?.extendedToPhase2),
+        mode: completedSession.warmupMeta?.mode || 'adaptive',
+        tiltState,
+      });
+      updateCopilotState({
+        lastVerdict: readiness.verdict,
+        lastVerdictAt: getNowMs(),
+      });
+    } else if (completedSession && completedSession.isSosRetest) {
+      const retestEval = evaluateSosRetest(sessionResults);
+      const nowMs = getNowMs();
+      if (retestEval.passed) {
+        updateCopilotState({
+          lastVerdict: 'green',
+          lastVerdictAt: nowMs,
+          retestLockedUntil: null,
+        });
+      } else {
+        updateCopilotState({
+          lastVerdict: 'red',
+          lastVerdictAt: nowMs,
+          retestLockedUntil: nowMs + RETEST_LOCK_MS,
+        });
+      }
+      readiness = {
+        verdict: retestEval.verdict,
+        score: retestEval.passed ? 95 : Math.round((retestEval.cleanCount / 3) * 50),
+        avgSec: retestEval.avgSec,
+        cleanCount: retestEval.cleanCount,
+        total: retestEval.total,
+        extendedToPhase2: false,
+        upgradedInPhase2: false,
+        tiltVeto: false,
+        isSosRetest: true,
+        retestPassed: retestEval.passed,
+        retestLockedUntil: retestEval.passed ? null : nowMs + RETEST_LOCK_MS,
+        recentLosses45m: getLiveTiltState().recentLosses45m,
+      };
+    }
 
     activeVictoryModal = {
       open: true,
-      isWarmup: Boolean(completedSession && completedSession.isWarmup),
+      isWarmup: Boolean(completedSession && (completedSession.isWarmup || completedSession.isSosRetest)),
+      isSosRetest: Boolean(completedSession && completedSession.isSosRetest),
+      readiness,
       isFlawless: Boolean(summary && summary.flawless),
       accuracyPct: summary ? summary.accuracy : 100,
       nutsEarned: totalNutsShown,
@@ -3123,11 +3504,56 @@ export function createChessNutsApp({
     render();
   }
 
-  function advanceActiveStep() {
-    if (!activeSession || !activeSession.stepRuntime || !activeSession.stepRuntime.stepResult) {
-      return;
+  function advanceActiveStep(overrideStepResult = undefined) {
+    if (!activeSession) return;
+    const stepResult =
+      overrideStepResult !== undefined
+        ? overrideStepResult
+        : activeSession.stepRuntime?.stepResult;
+    if (!stepResult) return;
+
+    const { state, summary } = activeSession.runner.recordStepResult(stepResult);
+
+    // Adaptive 6 -> 10 Phase 1 -> Phase 2 check
+    if (
+      activeSession.isWarmup &&
+      activeSession.warmupMeta &&
+      !activeSession.warmupMeta.extendedToPhase2 &&
+      state.completedCount === 6
+    ) {
+      const tiltState = getLiveTiltState();
+      const resultsSoFar =
+        typeof activeSession.runner.getResults === 'function'
+          ? activeSession.runner.getResults()
+          : summary?.results || [];
+      const p1Eval = evaluateWarmupPhase1(resultsSoFar, {
+        mode: activeSession.warmupMeta.mode,
+        tiltState,
+      });
+
+      if (p1Eval.action === 'extend_phase2' && typeof activeSession.runner.appendSteps === 'function') {
+        const profile = profileStore.getState();
+        const phase2Drills = buildWarmupPhase2Drills(
+          MVP_DRILLS,
+          resultsSoFar,
+          activeSession.warmupMeta.usedIds,
+          {
+            openingTier: profile.openingTier,
+            random: activeSession.warmupMeta.random,
+          }
+        );
+        if (phase2Drills.length > 0) {
+          activeSession.runner.appendSteps(phase2Drills);
+          activeSession.warmupMeta.extendedToPhase2 = true;
+          activeSession.warmupMeta.usedIds.push(...phase2Drills.map((d) => d.id));
+          activeSession.warmupMeta.pendingPhase2Banner = true;
+          initStepRuntime();
+          render();
+          return;
+        }
+      }
     }
-    const { summary } = activeSession.runner.recordStepResult(activeSession.stepRuntime.stepResult);
+
     if (summary) {
       finishActiveSession(summary);
       return;
@@ -3272,6 +3698,26 @@ export function createChessNutsApp({
           startDailyWorkout();
         }
       },
+      onSparSafe: () => {
+        activeVictoryModal = null;
+        sfxEngine.unlock();
+        startSparringSession({ fen: INITIAL_FEN, playerSide: 'white', level: 'squirrel_1050' });
+      },
+      onFixBlunder: () => {
+        activeVictoryModal = null;
+        sfxEngine.unlock();
+        const unmastered = mistakeQueue.getUnmasteredItems();
+        if (unmastered.length > 0) {
+          startRevengeSession(unmastered[0].id);
+        } else {
+          startTrackSession('blunder_radar');
+        }
+      },
+      onOpenSosCoach: () => {
+        activeVictoryModal = null;
+        sfxEngine.unlock();
+        openSosCoach();
+      },
       onClose: () => {
         const courseId = activeVictoryModal && activeVictoryModal.returnToOpeningCourseId;
         const returnTab = (activeVictoryModal && activeVictoryModal.returnToTab) || 'openings';
@@ -3305,7 +3751,9 @@ export function createChessNutsApp({
       reviewCount: mistakeQueue.getUnmasteredCount(),
       onTabChange: (tabId) => {
         clearPendingAnimations();
+        clearSosCooldownTimer();
         activeCareerAnalyzer = false;
+        activeSosCoach = false;
         if (
           (tabId !== 'openings' && !isTrainCourseId(activeCourseOpeningId)) ||
           (tabId !== 'train' && isTrainCourseId(activeCourseOpeningId))
@@ -3426,6 +3874,7 @@ export function createChessNutsApp({
       mainViewEl.appendChild(banner);
     }
 
+    const liveTiltState = getLiveTiltState();
     const hero = Components.createHomeHeroCard({
       container: mainViewEl,
       t: i18n.t,
@@ -3444,6 +3893,9 @@ export function createChessNutsApp({
       quests: mapQuestsForHome(prog.quests),
       lastCourse: resolveLastCourse(profile.lastCourseId),
       chessCom: getChessComProp(),
+      copilotStatus: getEffectiveCopilotStatus(liveTiltState),
+      warmupMode: copilotState.warmupMode,
+      tiltAlert: liveTiltState,
       assetBasePath: resolvedAssetBase,
       onOpenSettings: () => {
         settingsOpen = true;
@@ -3453,9 +3905,16 @@ export function createChessNutsApp({
         sfxEngine.unlock();
         startDailyWorkout();
       },
-      onStartWarmup: () => {
+      onWarmupModeChange: (nextMode) => {
+        setWarmupMode(nextMode);
+      },
+      onStartWarmup: (mode) => {
         sfxEngine.unlock();
-        startWarmupSession();
+        startWarmupSession(mode);
+      },
+      onOpenSosCoach: () => {
+        sfxEngine.unlock();
+        openSosCoach();
       },
       onSyncChessCom: (username) => syncChessCom(username),
       onUnlinkChessCom: () => unlinkChessCom(),
@@ -4182,7 +4641,7 @@ export function createChessNutsApp({
         launchReflexRound(hud, board);
       });
       controlsSlot.appendChild(startBtn);
-    } else if (rt.mode === 'move' && !rt.stepDone) {
+    } else if (rt.mode === 'move' && !rt.stepDone && !(activeSession && activeSession.hintsDisabled)) {
       const hintBtn = doc.createElement('button');
       hintBtn.type = 'button';
       hintBtn.className = 'cn-btn cn-btn--secondary cn-drill-btn cn-drill-btn--hint';
@@ -4573,6 +5032,8 @@ export function createChessNutsApp({
         passed: true,
         firstTry: true,
         blunders: 0,
+        timedOut: false,
+        decisionMs: typeof outcome.reactionMs === 'number' ? outcome.reactionMs : undefined,
         xp: reward.xpDelta,
         nuts: reward.nutsDelta,
         piecesSaved: 1,
@@ -4623,6 +5084,8 @@ export function createChessNutsApp({
         passed: false,
         firstTry: false,
         blunders: 1,
+        timedOut: outcome.status === 'timeout',
+        decisionMs: typeof outcome.reactionMs === 'number' ? outcome.reactionMs : undefined,
         xp: 0,
         nuts: 0,
         piecesSaved: 0,
@@ -4821,6 +5284,62 @@ export function createChessNutsApp({
     mainViewEl.appendChild(fallback);
   }
 
+  function renderSosCoachView() {
+    renderBottomNav(false);
+    const sos = getSosCoachState();
+
+    if (typeof Components.createSosCoachView === 'function') {
+      const view = Components.createSosCoachView({
+        container: mainViewEl,
+        t: i18n.t,
+        tiltState: sos.tiltState,
+        cooldownRemainingMs: sos.cooldownRemainingMs,
+        cooldownRunning: sos.cooldownRunning,
+        cooldownReadyToClaim: sos.cooldownReadyToClaim,
+        cooldownClaimed: sos.cooldownClaimed,
+        retestLockedMins: sos.retestLockedMins,
+        hasReviewMistakes: sos.hasReviewMistakes,
+        onBack: () => closeSosCoach(),
+        onStartCooldown: () => {
+          sfxEngine.unlock();
+          startSosCooldown();
+        },
+        onClaimCooldown: () => {
+          sfxEngine.unlock();
+          claimSosCooldownReward();
+        },
+        onFixBlunder: () => {
+          sfxEngine.unlock();
+          startSosRevenge();
+        },
+        onPlaySparring: () => {
+          sfxEngine.unlock();
+          clearSosCooldownTimer();
+          activeSosCoach = false;
+          startSparringSession({ fen: INITIAL_FEN, playerSide: 'white', level: 'squirrel_1050' });
+        },
+        onStartRetest: () => {
+          sfxEngine.unlock();
+          startSosRetest();
+        },
+      });
+      activeSosViewComponent = view;
+      currentMainComponents.push(view);
+      return;
+    }
+
+    if (!doc || !mainViewEl) return;
+    const fallback = doc.createElement('section');
+    fallback.className = 'cn-sos-coach-fallback';
+    const backBtn = doc.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'cn-btn cn-btn--secondary';
+    backBtn.textContent = tWithFallback('copilot.sos_back', 'Back');
+    backBtn.addEventListener('click', () => closeSosCoach());
+    fallback.appendChild(backBtn);
+    mainViewEl.appendChild(fallback);
+  }
+
   function render() {
     if (flushPendingSwReloadIfIdle()) return;
     if (!mounted || !mainViewEl) return;
@@ -4835,6 +5354,8 @@ export function createChessNutsApp({
       renderActiveOpeningLineView();
     } else if (activeSession) {
       renderActiveDrillView();
+    } else if (activeSosCoach) {
+      renderSosCoachView();
     } else if (activeCareerAnalyzer) {
       renderCareerAnalyzerView();
     } else if (!profile.onboardingCompleted) {
@@ -4868,6 +5389,30 @@ export function createChessNutsApp({
       // Ignore storage persistence errors.
     }
 
+    // Read ?user=<handle> friend beta invite URL param
+    let inviteHandle = '';
+    try {
+      const search = win && win.location && typeof win.location.search === 'string'
+        ? win.location.search
+        : '';
+      if (search) {
+        const params = new URLSearchParams(search);
+        const rawHandle = params.get('user');
+        if (rawHandle) {
+          inviteHandle = sanitizeUsername(rawHandle);
+          if (inviteHandle) {
+            profileStore.setChessComUsername(inviteHandle);
+            careerAnalyzerState = {
+              ...careerAnalyzerState,
+              username: inviteHandle,
+            };
+          }
+        }
+      }
+    } catch {
+      // Ignore URL parsing failures in non-browser contexts.
+    }
+
     if (ensureShellLayers()) {
       mounted = true;
       const triggerAutoSync = () => {
@@ -4896,6 +5441,10 @@ export function createChessNutsApp({
         })
       );
       render();
+    }
+
+    if (inviteHandle) {
+      syncChessCom(inviteHandle).catch(() => {});
     }
 
     if (gistSync.isConfigured() && gistSync.getConfig().autoSync) {
@@ -4943,6 +5492,18 @@ export function createChessNutsApp({
     startOpeningLine,
     startSparringSession,
     startBlindOpeningQuiz,
+    advanceActiveStep,
+    getCopilotState: () => ({ ...copilotState }),
+    setWarmupMode,
+    getTiltState: () => getLiveTiltState(),
+    getEffectiveCopilotStatus: () => getEffectiveCopilotStatus(),
+    openSosCoach,
+    closeSosCoach,
+    getSosCoachState,
+    startSosCooldown,
+    claimSosCooldownReward,
+    startSosRevenge,
+    startSosRetest,
     syncChessCom,
     unlinkChessCom,
     trainScoutLeak,

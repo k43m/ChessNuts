@@ -19,6 +19,25 @@ const COSMETIC_FRAMES = Object.freeze({
   prestige_oak_crown: Object.freeze({ badge: '🏆', className: 'is-frame-prestige-oak-crown' }),
 });
 
+const COPILOT_STATUSES = Object.freeze(['green', 'amber', 'red']);
+const WARMUP_MODES = Object.freeze(['adaptive', 'deep']);
+
+function normalizeCopilotStatus(value) {
+  return COPILOT_STATUSES.includes(value) ? value : null;
+}
+
+function normalizeWarmupMode(value) {
+  return WARMUP_MODES.includes(value) ? value : 'adaptive';
+}
+
+function normalizeTiltAlert(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    isTiltAlert: Boolean(raw.isTiltAlert),
+    recentLosses45m: Math.max(0, Math.trunc(Number(raw.recentLosses45m ?? 0) || 0)),
+  };
+}
+
 function normalizeChessCom(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -180,7 +199,12 @@ const DEFAULT_QUESTS = Object.freeze([
  * @param {(modeId: 'opening' | 'blunder_reflex') => void} [options.onQuickLaunch]
  * @param {{ id: string, titleKey: string, progressPct?: number } | null} [options.lastCourse=null]
  * @param {(courseId: string) => void} [options.onResumeCourse]
- * @param {() => void} [options.onStartWarmup]
+ * @param {(mode?: 'adaptive' | 'deep') => void} [options.onStartWarmup]
+ * @param {'green' | 'amber' | 'red' | null} [options.copilotStatus=null]
+ * @param {'adaptive' | 'deep'} [options.warmupMode='adaptive']
+ * @param {{ isTiltAlert: boolean, recentLosses45m: number } | null} [options.tiltAlert=null]
+ * @param {(mode: 'adaptive' | 'deep') => void} [options.onWarmupModeChange]
+ * @param {() => void} [options.onOpenSosCoach]
  * @param {{
  *   username?: string | null,
  *   syncing?: boolean,
@@ -239,6 +263,12 @@ export function createHomeHeroCard(options = {}) {
         : null,
     onResumeCourse: typeof options.onResumeCourse === 'function' ? options.onResumeCourse : () => {},
     onStartWarmup: typeof options.onStartWarmup === 'function' ? options.onStartWarmup : null,
+    copilotStatus: normalizeCopilotStatus(options.copilotStatus),
+    warmupMode: normalizeWarmupMode(options.warmupMode),
+    tiltAlert: normalizeTiltAlert(options.tiltAlert),
+    onWarmupModeChange:
+      typeof options.onWarmupModeChange === 'function' ? options.onWarmupModeChange : () => {},
+    onOpenSosCoach: typeof options.onOpenSosCoach === 'function' ? options.onOpenSosCoach : null,
     chessCom: normalizeChessCom(options.chessCom),
     chessComDraft: '',
     onSyncChessCom: typeof options.onSyncChessCom === 'function' ? options.onSyncChessCom : null,
@@ -494,41 +524,179 @@ export function createHomeHeroCard(options = {}) {
     return createEl('div', { className: 'cn-daily-cta' }, ctaChildren);
   }
 
-  function buildWarmupCta() {
-    if (!state.onStartWarmup) return null;
+  function buildTiltAlertBanner() {
+    if (!state.tiltAlert || !state.tiltAlert.isTiltAlert) return null;
     const t = state.t;
+    const bannerText = t('copilot.sos_auto_banner', {
+      losses: state.tiltAlert.recentLosses45m,
+    });
+    const hasGlyph =
+      typeof bannerText === 'string' && (bannerText.includes('🆘') || bannerText.includes('🚨') || bannerText.includes('⚠️'));
+
+    const children = [];
+    if (!hasGlyph) {
+      children.push(
+        createEl('span', {
+          className: 'cn-home__tilt-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '🆘',
+        })
+      );
+    }
+    children.push(
+      createEl('span', {
+        className: 'cn-home__tilt-text',
+        text: bannerText,
+      }),
+      createEl('span', {
+        className: 'cn-home__tilt-arrow',
+        attrs: { 'aria-hidden': 'true' },
+        text: '→',
+      })
+    );
 
     return createEl(
       'button',
       {
         type: 'button',
-        className: 'cn-home__warmup-btn',
-        dataset: { action: 'start-warmup' },
-        on: { click: () => state.onStartWarmup() },
+        className: 'cn-home__tilt-banner',
+        dataset: { action: 'open-sos-banner' },
+        attrs: { role: 'button' },
+        on: {
+          click: () => {
+            if (state.onOpenSosCoach) state.onOpenSosCoach();
+          },
+        },
       },
-      [
-        createEl('span', {
-          className: 'cn-home__warmup-badge',
-          attrs: { 'aria-hidden': 'true' },
-          text: '⏱️',
-        }),
-        createEl('span', { className: 'cn-home__warmup-copy' }, [
+      children
+    );
+  }
+
+  function buildWarmupCta() {
+    if (!state.onStartWarmup && !state.onOpenSosCoach && !state.copilotStatus) return null;
+    const t = state.t;
+    const blockChildren = [];
+
+    if (state.copilotStatus) {
+      blockChildren.push(
+        createEl('div', {
+          className: `cn-home__copilot-status is-${state.copilotStatus}`,
+          dataset: { copilotStatus: state.copilotStatus },
+          attrs: { role: 'status', 'aria-live': 'polite' },
+        }, [
           createEl('span', {
-            className: 'cn-home__warmup-title',
-            text: t('chesscom.warmup_cta'),
+            className: 'cn-home__copilot-dot',
+            attrs: { 'aria-hidden': 'true' },
           }),
           createEl('span', {
-            className: 'cn-home__warmup-sub',
-            text: t('chesscom.warmup_subtitle'),
+            className: 'cn-home__copilot-status-text',
+            text: t(`copilot.status_${state.copilotStatus}`),
           }),
-        ]),
+        ])
+      );
+    }
+
+    if (state.onStartWarmup) {
+      const modeToggle = createEl(
+        'div',
+        {
+          className: 'cn-home__warmup-toggle',
+          dataset: { role: 'warmup-mode-toggle' },
+          attrs: { role: 'group', 'aria-label': t('chesscom.warmup_cta') },
+        },
+        WARMUP_MODES.map((mode) => {
+          const active = state.warmupMode === mode;
+          return createEl('button', {
+            type: 'button',
+            className: `cn-home__warmup-pill${active ? ' is-active' : ''}`,
+            dataset: { warmupMode: mode },
+            attrs: { 'aria-pressed': String(active) },
+            text: t(`copilot.warmup_mode_${mode}`),
+            on: {
+              click: () => {
+                if (state.warmupMode === mode) return;
+                state.warmupMode = mode;
+                state.onWarmupModeChange(mode);
+                render();
+              },
+            },
+          });
+        })
+      );
+
+      const warmupBtn = createEl(
+        'button',
+        {
+          type: 'button',
+          className: 'cn-home__warmup-btn',
+          dataset: { action: 'start-warmup', warmupMode: state.warmupMode },
+          on: { click: () => state.onStartWarmup(state.warmupMode) },
+        },
+        [
+          createEl('span', {
+            className: 'cn-home__warmup-badge',
+            attrs: { 'aria-hidden': 'true' },
+            text: '⏱️',
+          }),
+          createEl('span', { className: 'cn-home__warmup-copy' }, [
+            createEl('span', {
+              className: 'cn-home__warmup-title',
+              text: t('chesscom.warmup_cta'),
+            }),
+            createEl('span', {
+              className: 'cn-home__warmup-sub',
+              text: t('chesscom.warmup_subtitle'),
+            }),
+          ]),
+          createEl('span', {
+            className: 'cn-home__warmup-arrow',
+            attrs: { 'aria-hidden': 'true' },
+            text: '→',
+          }),
+        ]
+      );
+
+      blockChildren.push(modeToggle, warmupBtn);
+    }
+
+    if (state.onOpenSosCoach) {
+      const sosLabel = t('copilot.sos_cta');
+      const hasSosIcon = typeof sosLabel === 'string' && sosLabel.includes('🆘');
+      const sosChildren = [];
+      if (!hasSosIcon) {
+        sosChildren.push(
+          createEl('span', {
+            className: 'cn-home__sos-icon',
+            attrs: { 'aria-hidden': 'true' },
+            text: '🆘',
+          })
+        );
+      }
+      sosChildren.push(
+        createEl('span', { className: 'cn-home__sos-label', text: sosLabel }),
         createEl('span', {
-          className: 'cn-home__warmup-arrow',
+          className: 'cn-home__sos-arrow',
           attrs: { 'aria-hidden': 'true' },
           text: '→',
-        }),
-      ]
-    );
+        })
+      );
+
+      const isUrgent = state.copilotStatus === 'red' || Boolean(state.tiltAlert?.isTiltAlert);
+      blockChildren.push(
+        createEl(
+          'button',
+          {
+            type: 'button',
+            className: `cn-home__sos-btn${isUrgent ? ' is-urgent' : ''}`,
+            dataset: { action: 'open-sos-coach' },
+            on: { click: () => state.onOpenSosCoach() },
+          },
+          sosChildren
+        )
+      );
+    }
+
+    return createEl('section', { className: 'cn-home__copilot' }, blockChildren);
   }
 
   function buildCareerAnalyzerBtn(t) {
@@ -1171,11 +1339,17 @@ export function createHomeHeroCard(options = {}) {
     root.dataset.stage = state.stageId;
     root.replaceChildren();
 
-    const shellChildren = [
-      buildTopBar(),
+    const shellChildren = [buildTopBar()];
+
+    const tiltBanner = buildTiltAlertBanner();
+    if (tiltBanner) {
+      shellChildren.push(tiltBanner);
+    }
+
+    shellChildren.push(
       buildHeroMascotCard(),
-      buildDailyWorkoutCta(),
-    ];
+      buildDailyWorkoutCta()
+    );
 
     const warmupCta = buildWarmupCta();
     if (warmupCta) {
@@ -1244,6 +1418,22 @@ export function createHomeHeroCard(options = {}) {
     if (nextProps.onStartWarmup !== undefined) {
       state.onStartWarmup =
         typeof nextProps.onStartWarmup === 'function' ? nextProps.onStartWarmup : null;
+    }
+    if (nextProps.copilotStatus !== undefined) {
+      state.copilotStatus = normalizeCopilotStatus(nextProps.copilotStatus);
+    }
+    if (nextProps.warmupMode !== undefined) {
+      state.warmupMode = normalizeWarmupMode(nextProps.warmupMode);
+    }
+    if (nextProps.tiltAlert !== undefined) {
+      state.tiltAlert = normalizeTiltAlert(nextProps.tiltAlert);
+    }
+    if (typeof nextProps.onWarmupModeChange === 'function') {
+      state.onWarmupModeChange = nextProps.onWarmupModeChange;
+    }
+    if (nextProps.onOpenSosCoach !== undefined) {
+      state.onOpenSosCoach =
+        typeof nextProps.onOpenSosCoach === 'function' ? nextProps.onOpenSosCoach : null;
     }
     if (nextProps.chessCom !== undefined) {
       state.chessCom = normalizeChessCom(nextProps.chessCom);

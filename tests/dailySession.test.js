@@ -212,3 +212,54 @@ test('CN-054: adaptive Elo weighting prioritizes drills closest to player eloBan
     .map((i) => i.id);
   assert.deepEqual(clubCctIds, ['sharp_1300', 'club_1150']);
 });
+
+test('CN-082: tracks per-step decisionMs, supports appendSteps() mid-session, and exposes getResults()', () => {
+  let clock = 50000;
+  const session = createDailySession({
+    dailyGoalId: 'warmup',
+    customDrills: [
+      { id: 'd1', type: 'reflex', warmupCategory: 'reflex' },
+      { id: 'd2', type: 'cct', warmupCategory: 'mate' },
+    ],
+    now: () => clock,
+  });
+
+  assert.equal(session.getState().totalCount, 2);
+
+  // Step 1: auto-computed decisionMs from now() - stepStartedAtMs
+  clock += 2350;
+  session.recordStepResult({ passed: true, firstTry: true, blunders: 0 });
+  assert.equal(session.getResults().length, 1);
+  assert.equal(session.getResults()[0].decisionMs, 2350);
+  assert.equal(session.getResults()[0].warmupCategory, 'reflex');
+
+  // Step 2: explicit decisionMs override
+  clock += 9000;
+  const afterStep2 = session.recordStepResult({
+    passed: true,
+    firstTry: false,
+    blunders: 1,
+    decisionMs: 11200,
+  });
+  assert.equal(afterStep2.state.isComplete, true);
+  assert.equal(session.getResults()[1].decisionMs, 11200);
+
+  // Append 2 Phase 2 steps seamlessly without losing completed progress
+  const extendedState = session.appendSteps([
+    { id: 'd3', type: 'cct', warmupCategory: 'mate' },
+    { id: 'd4', type: 'reflex', warmupCategory: 'reflex' },
+  ]);
+  assert.equal(extendedState.totalCount, 4);
+  assert.equal(extendedState.completedCount, 2);
+  assert.equal(extendedState.isComplete, false);
+  assert.equal(extendedState.currentStep.id, 'd3');
+
+  clock += 4100;
+  session.recordStepResult({ passed: true, firstTry: true, blunders: 0 });
+  clock += 1900;
+  const finalRes = session.recordStepResult({ passed: true, firstTry: true, blunders: 0 });
+  assert.equal(finalRes.state.isComplete, true);
+  assert.equal(session.getResults().length, 4);
+  assert.equal(session.getResults()[2].decisionMs, 4100);
+  assert.equal(session.getResults()[3].decisionMs, 1900);
+});

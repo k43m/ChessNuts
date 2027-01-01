@@ -477,6 +477,272 @@
   line-height: 1;
 }
 
+/* ---- V3.6 Mental Co-Pilot: Auto-Tilt Banner, Status Pill, Warmup Mode & SOS CTA ---- */
+.cn-home__tilt-banner {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 13px;
+  border-radius: var(--cn-radius-lg);
+  border: 1.5px solid rgba(229, 83, 83, 0.72);
+  background: linear-gradient(
+    135deg,
+    rgba(229, 83, 83, 0.28) 0%,
+    rgba(217, 117, 56, 0.24) 65%,
+    var(--cn-danger-soft) 100%
+  );
+  color: #ffe2dc;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(229, 83, 83, 0.22);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-home__tilt-banner {
+  background: linear-gradient(135deg, #fdeaea 0%, #fff0e3 100%);
+  border-color: var(--cn-danger);
+  color: var(--cn-danger-strong);
+  box-shadow: 0 8px 18px rgba(184, 50, 50, 0.14);
+}
+
+.cn-home__tilt-banner:hover {
+  filter: brightness(1.05);
+}
+
+.cn-home__tilt-banner:active {
+  transform: scale(0.985);
+}
+
+.cn-home__tilt-icon {
+  font-size: 1.2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-home__tilt-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cn-home__tilt-arrow {
+  font-size: var(--cn-text-base);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-home__copilot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--cn-radius-xl);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  box-shadow: var(--cn-shadow-card);
+  min-width: 0;
+}
+
+[data-theme='light'] .cn-home__copilot {
+  background: #ffffff;
+}
+
+.cn-home__copilot-status {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--cn-radius-pill);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 100%;
+}
+
+.cn-home__copilot-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cn-home__copilot-status-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cn-home__copilot-status.is-green {
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+}
+
+.cn-home__copilot-status.is-green .cn-home__copilot-dot {
+  background: var(--cn-forest-400);
+  box-shadow: 0 0 8px rgba(91, 180, 125, 0.7);
+}
+
+[data-theme='light'] .cn-home__copilot-status.is-green {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
+.cn-home__copilot-status.is-amber {
+  background: var(--cn-warning-soft);
+  border: 1px solid rgba(232, 184, 90, 0.6);
+  color: var(--cn-acorn-300);
+}
+
+.cn-home__copilot-status.is-amber .cn-home__copilot-dot {
+  background: var(--cn-acorn-400);
+  box-shadow: 0 0 8px rgba(232, 184, 90, 0.7);
+}
+
+[data-theme='light'] .cn-home__copilot-status.is-amber {
+  background: #fff3dd;
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-acorn-700);
+}
+
+.cn-home__copilot-status.is-red {
+  background: var(--cn-danger-soft);
+  border: 1px solid rgba(229, 83, 83, 0.65);
+  color: var(--cn-danger-light);
+}
+
+.cn-home__copilot-status.is-red .cn-home__copilot-dot {
+  background: var(--cn-danger);
+  box-shadow: 0 0 8px rgba(229, 83, 83, 0.75);
+}
+
+[data-theme='light'] .cn-home__copilot-status.is-red {
+  background: #fdeaea;
+  border-color: var(--cn-danger);
+  color: var(--cn-danger-strong);
+}
+
+.cn-home__warmup-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-subtle);
+}
+
+.cn-home__warmup-pill {
+  min-height: var(--cn-touch-min);
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--cn-radius-sm);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-home__warmup-pill.is-active {
+  background: var(--cn-action-teal-bg);
+  border-color: var(--cn-teal-400);
+  color: var(--cn-action-teal-text);
+  box-shadow: 0 2px 6px rgba(15, 52, 54, 0.32);
+}
+
+.cn-home__warmup-pill:hover:not(.is-active) {
+  background: var(--cn-action-secondary-hover);
+  color: var(--cn-text-primary);
+}
+
+.cn-home__sos-btn {
+  width: 100%;
+  min-height: var(--cn-touch-min);
+  padding: 9px 13px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid rgba(229, 83, 83, 0.45);
+  background: linear-gradient(
+    135deg,
+    rgba(229, 83, 83, 0.14) 0%,
+    var(--cn-bg-surface-elevated) 75%
+  );
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-home__sos-btn {
+  background: linear-gradient(135deg, #fff0ee 0%, var(--cn-parchment-100) 78%);
+  border-color: rgba(184, 50, 50, 0.45);
+  color: var(--cn-danger-strong);
+}
+
+.cn-home__sos-btn.is-urgent {
+  border-color: var(--cn-danger);
+  background: linear-gradient(135deg, rgba(229, 83, 83, 0.28) 0%, var(--cn-danger-soft) 100%);
+  color: #ffe2dc;
+}
+
+[data-theme='light'] .cn-home__sos-btn.is-urgent {
+  background: linear-gradient(135deg, #fde4e4 0%, #fff1e5 100%);
+  color: var(--cn-danger-strong);
+}
+
+.cn-home__sos-btn:hover {
+  border-color: var(--cn-danger);
+  filter: brightness(1.05);
+}
+
+.cn-home__sos-btn:active {
+  transform: scale(0.985);
+}
+
+.cn-home__sos-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-home__sos-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cn-home__sos-arrow {
+  font-size: var(--cn-text-base);
+  line-height: 1;
+  flex-shrink: 0;
+  color: var(--cn-danger-light);
+}
+
+[data-theme='light'] .cn-home__sos-arrow {
+  color: var(--cn-danger-strong);
+}
+
 /* ---- 90s Warmup Before Chess.com Compact CTA ---- */
 .cn-home__warmup-btn {
   width: 100%;
@@ -1512,6 +1778,8 @@
   }
 
   .cn-daily-cta__btn:active,
+  .cn-home__tilt-banner:active,
+  .cn-home__sos-btn:active,
   .cn-home__warmup-btn:active,
   .cn-home__chesscom-sync-btn:active:not(:disabled),
   .cn-home__chesscom-action-btn:active:not(:disabled),
