@@ -193,11 +193,11 @@
     }
   },
   "nav": {
-    "today": "Aujourd'hui",
-    "train": "Entraîner",
+    "today": "Coach",
+    "train": "Exercices",
     "openings": "Ouvertures",
-    "oak": "Mon Chêne",
-    "review": "Réviser"
+    "oak": "Progrès",
+    "review": "Parties"
   },
   "home": {
     "daily_session": {
@@ -509,9 +509,23 @@
       "cracked_done": "Tirelire cassée cette semaine ! Revenez la semaine prochaine."
     },
     "tabs": {
-      "growth": "Croissance",
+      "growth": "Chess.com",
       "shop": "Boutique",
       "badges": "Badges"
+    },
+    "stages_elo_subtitle": "Les paliers se débloquent grâce à ton vrai Elo Chess.com.",
+    "chesscom_progress": {
+      "title": "Progression Chess.com",
+      "peak_label": "Record {elo}",
+      "diamond_title": "Précision Diamant",
+      "diamond_sub": "Moyenne sur {count} parties analysées",
+      "diamond_empty": "Ouvre un Bilan de partie sur Chess.com pour synchroniser ton % Diamant ici.",
+      "last20_label": "Forme (20 dern.)",
+      "open_report_cta": "📊 Ouvrir le Bilan 360°",
+      "unlinked_banner": "Lie ton compte Chess.com pour suivre tes vrais paliers Elo et ta Précision Diamant.",
+      "connect_cta": "Connecter Chess.com",
+      "training_fuel_title": "Énergie d'entraînement",
+      "training_fuel_sub": "{xp} XP d'exercices · {nuts} Glands gagnés"
     }
   },
   "review": {
@@ -3562,6 +3576,8 @@
     "summary_games": "{count} parties · {winRate} % de victoires",
     "summary_record": "{wins}V · {draws}N · {losses}D",
     "summary_sides": "Blancs {whitePct} % · Noirs {blackPct} %",
+    "diamond_accuracy_summary": "💎 {pct}% Diamant ({count})",
+    "progress_kpi_diamond": "💎 Précision Diamant",
     "section_advice": "Diagnostic de Maître Noisette",
     "section_clock": "Temps brûlé par phase",
     "clock_opening": "Ouverture (Coups 1–10)",
@@ -3904,5 +3920,46 @@
     "sos_retest_pass_body": "3/3 propre et rapide ({avgSec}s/coup) ! Tu as repris le contrôle — lance 1 partie test sereine.",
     "sos_retest_fail_title": "🔴 STOP — Les chiffres parlent",
     "sos_retest_fail_body": "Ton cerveau réagit en retard pour le moment. Re-test verrouillé 10 min — protège ton Elo avec la pause ou le Bot !"
+  },
+  "coach": {
+    "elo_climb_label": "Progression Elo Chess.com",
+    "points_to_rank": "{pts} Elo vers {stage}",
+    "max_stage_reached": "Palier Grand Chêne atteint !",
+    "diamond_accuracy_pill": "💎 {pct}% Diamant",
+    "prescription_badge": "🐿️ Priorité #1 du Coach",
+    "prescription_cta": "🎯 Lancer la séance du Coach",
+    "prescription_leak_title": "Corriger {opening} ({winRate}% victoires)",
+    "prescription_leak_body": "Tes dernières parties Chess.com montrent que cette ouverture te coûte de l'Elo. On la corrige maintenant.",
+    "format_blitz": "Blitz",
+    "format_rapid": "Rapide",
+    "delta_last20": "{delta} (20 dern.)",
+    "delta_week": "{delta} cette sem."
+  },
+  "games_hub": {
+    "tabs": {
+      "games": "Mes Parties",
+      "blunders": "Gaffes",
+      "analyzer": "Bilan 360°"
+    },
+    "title": "Parties Chess.com",
+    "subtitle": "Revois tes dernières parties, ouvre l'Analyse Diamant ou transforme tes gaffes en exercices.",
+    "sync_cta": "Actualiser",
+    "unlinked_title": "Connecte Chess.com pour voir tes parties",
+    "unlinked_body": "Lie ton pseudo dans l'onglet Coach pour importer tes dernières parties, ta Précision Diamant et ton Bilan 360°.",
+    "unlinked_cta": "Aller au Coach",
+    "empty_games": "Aucune partie Blitz ou Rapide en cache. Appuie sur Actualiser pour synchroniser.",
+    "vs_opponent": "contre {opponent}",
+    "result_win": "Victoire",
+    "result_draw": "Nulle",
+    "result_loss": "Défaite",
+    "diamond_acc": "💎 {pct}%",
+    "btn_diamond": "💎 Diamant",
+    "btn_scan": "🔍 Scanner",
+    "btn_scanning": "Analyse…",
+    "btn_spar": "⚔️ Rejouer",
+    "scan_found_one": "1 gaffe ajoutée en SRS !",
+    "scan_found_many": "{count} gaffes ajoutées en SRS !",
+    "scan_clean": "Partie propre ! 0 grosse gaffe.",
+    "spar_title": "Rejouer contre {opponent}"
   }
 }

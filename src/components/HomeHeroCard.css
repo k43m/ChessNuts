@@ -364,6 +364,308 @@
   flex-shrink: 0;
 }
 
+/* ---- V4.0 Real Chess.com Elo Hero & Coach Prescription ---- */
+.cn-home__hero-card.is-chesscom-hero .cn-home__hero-main {
+  align-items: flex-start;
+}
+
+.cn-home__coach-id-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cn-home__coach-handle {
+  font-family: var(--cn-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cn-forest-300);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+[data-theme='light'] .cn-home__coach-handle {
+  color: var(--cn-forest-700);
+}
+
+.cn-home__format-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(18, 14, 11, 0.44);
+  border: 1px solid var(--cn-border-subtle);
+  width: 100%;
+  max-width: 210px;
+}
+
+[data-theme='light'] .cn-home__format-toggle {
+  background: var(--cn-parchment-200);
+}
+
+.cn-home__format-pill {
+  min-height: var(--cn-touch-min);
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-home__format-pill.is-active {
+  background: var(--cn-action-forest-bg);
+  border-color: var(--cn-forest-400);
+  color: var(--cn-action-forest-text);
+  box-shadow: 0 2px 0 var(--cn-forest-800);
+}
+
+.cn-home__format-pill:hover:not(.is-active) {
+  color: var(--cn-text-primary);
+}
+
+.cn-home__elo-live-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cn-home__elo-live-val {
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-2xl);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--cn-text-accent);
+  letter-spacing: -0.01em;
+}
+
+.cn-home__elo-format-chip {
+  padding: 2px 8px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(15, 52, 54, 0.72);
+  border: 1px solid var(--cn-border-teal);
+  color: var(--cn-teal-300);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+[data-theme='light'] .cn-home__elo-format-chip {
+  background: var(--cn-teal-100);
+  color: var(--cn-teal-800);
+}
+
+.cn-home__elo-delta {
+  padding: 2px 8px;
+  border-radius: var(--cn-radius-pill);
+  font-family: var(--cn-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cn-home__elo-delta.is-positive {
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+}
+
+[data-theme='light'] .cn-home__elo-delta.is-positive {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
+.cn-home__elo-delta.is-negative {
+  background: var(--cn-danger-soft);
+  border: 1px solid rgba(229, 83, 83, 0.55);
+  color: var(--cn-danger-light);
+}
+
+[data-theme='light'] .cn-home__elo-delta.is-negative {
+  background: #fdeaea;
+  color: var(--cn-danger-strong);
+}
+
+.cn-home__climb-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--cn-text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-home__xp-fill.is-elo {
+  background: linear-gradient(90deg, var(--cn-forest-500), var(--cn-teal-400), var(--cn-acorn-400));
+}
+
+.cn-home__hero-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cn-home__diamond-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(15, 52, 54, 0.76);
+  border: 1px solid var(--cn-teal-400);
+  color: var(--cn-teal-200);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cn-home__diamond-pill.is-interactive {
+  min-height: var(--cn-touch-min);
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: filter var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-home__diamond-pill.is-interactive:hover {
+  filter: brightness(1.08);
+}
+
+.cn-home__diamond-pill.is-interactive:active {
+  transform: scale(0.97);
+}
+
+[data-theme='light'] .cn-home__diamond-pill {
+  background: var(--cn-teal-100);
+  border-color: var(--cn-teal-600);
+  color: var(--cn-teal-800);
+}
+
+/* ---- Coach's #1 Priority Prescription Card ---- */
+.cn-home__prescription {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(232, 184, 90, 0.22) 0%, transparent 56%),
+    linear-gradient(148deg, var(--cn-forest-900) 0%, var(--cn-wood-850) 68%);
+  border: 1.5px solid var(--cn-acorn-500);
+  box-shadow: var(--cn-shadow-card), 0 0 22px rgba(232, 184, 90, 0.14);
+  min-width: 0;
+}
+
+[data-theme='light'] .cn-home__prescription {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(232, 184, 90, 0.24) 0%, transparent 56%),
+    linear-gradient(148deg, var(--cn-forest-100) 0%, #ffffff 72%);
+  border-color: var(--cn-acorn-600);
+}
+
+.cn-home__prescription-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cn-home__prescription-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(232, 184, 90, 0.2);
+  border: 1px solid rgba(232, 184, 90, 0.58);
+  color: var(--cn-acorn-300);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+[data-theme='light'] .cn-home__prescription-badge {
+  background: #fdf4db;
+  border-color: var(--cn-acorn-600);
+  color: var(--cn-acorn-700);
+}
+
+.cn-home__prescription-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--cn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.cn-home__prescription-body {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  font-weight: 600;
+  line-height: 1.46;
+  color: var(--cn-text-secondary);
+}
+
+.cn-home__prescription-cta {
+  width: 100%;
+  min-height: var(--cn-touch-comfort);
+  padding: 11px var(--cn-space-4);
+  border: none;
+  border-radius: var(--cn-radius-lg);
+  background: linear-gradient(180deg, var(--cn-forest-400) 0%, var(--cn-action-forest-bg) 100%);
+  color: var(--cn-action-forest-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  box-shadow: var(--cn-shadow-tactile-forest), 0 8px 18px rgba(45, 117, 84, 0.28);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-home__prescription-cta:hover {
+  filter: brightness(1.06);
+}
+
+.cn-home__prescription-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-forest-800);
+}
+
+@media (max-width: 390px) {
+  .cn-home__stage-frame {
+    width: 76px;
+    height: 76px;
+  }
+
+  .cn-home__elo-live-val {
+    font-size: 1.5rem;
+  }
+}
+
 /* ---- Coach Daily Tip Bubble inside Hero Card ---- */
 .cn-home__coach-tip {
   display: flex;
@@ -1778,6 +2080,8 @@
   }
 
   .cn-daily-cta__btn:active,
+  .cn-home__prescription-cta:active,
+  .cn-home__diamond-pill.is-interactive:active,
   .cn-home__tilt-banner:active,
   .cn-home__sos-btn:active,
   .cn-home__warmup-btn:active,

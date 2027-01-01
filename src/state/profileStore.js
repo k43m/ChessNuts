@@ -45,6 +45,7 @@ export const DAILY_GOALS = Object.freeze({
 });
 
 export const NAV_TABS = Object.freeze(['today', 'train', 'openings', 'oak', 'review']);
+export const ELO_FORMATS = Object.freeze(['auto', 'blitz', 'rapid']);
 export const THEME_MODES = Object.freeze(['dark', 'light']);
 export const BOARD_THEMES = Object.freeze(['woodland', 'oakWood', 'tealClub']);
 
@@ -82,6 +83,7 @@ export function createDefaultProfileState() {
     activeTab: 'today',
     lastCourseId: null,
     chessComUsername: null,
+    preferredEloFormat: 'auto',
     settings: {
       themeMode: 'dark',
       boardTheme: 'woodland',
@@ -214,6 +216,12 @@ function loadInitialState(storage) {
           state.chessComUsername = cleanUser || null;
         } else if (parsed.chessComUsername === null) {
           state.chessComUsername = null;
+        }
+        if (
+          typeof parsed.preferredEloFormat === 'string' &&
+          ELO_FORMATS.includes(parsed.preferredEloFormat)
+        ) {
+          state.preferredEloFormat = parsed.preferredEloFormat;
         }
         if (parsed.settings && typeof parsed.settings === 'object') {
           if (THEME_MODES.includes(parsed.settings.themeMode)) {
@@ -524,6 +532,22 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
   }
 
   /**
+   * Set the player's preferred Chess.com Elo display format (`auto | blitz | rapid`).
+   *
+   * @param {'auto' | 'blitz' | 'rapid'} format
+   */
+  function setPreferredEloFormat(format) {
+    if (!ELO_FORMATS.includes(format) || state.preferredEloFormat === format) {
+      return getState();
+    }
+    state = {
+      ...state,
+      preferredEloFormat: format,
+    };
+    return commit();
+  }
+
+  /**
    * Calibrate the player's live `eloEstimate` (e.g. from Chess.com Rapid/Blitz).
    * Auto-updates `openingTier` (`<1000` vs `1000_to_1400`) unless `openingTierManual` is true.
    *
@@ -651,6 +675,7 @@ export function createProfileStore({ storage = undefined, autoMigrate = true } =
     setActiveTab,
     setLastCourseId,
     setChessComUsername,
+    setPreferredEloFormat,
     setEloEstimate,
     updateSettings,
     setThemeMode,

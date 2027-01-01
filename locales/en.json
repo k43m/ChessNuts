@@ -193,11 +193,11 @@
     }
   },
   "nav": {
-    "today": "Today",
-    "train": "Train",
+    "today": "Coach",
+    "train": "Drills",
     "openings": "Openings",
-    "oak": "My Oak",
-    "review": "Review"
+    "oak": "Progress",
+    "review": "My Games"
   },
   "home": {
     "daily_session": {
@@ -509,9 +509,23 @@
       "cracked_done": "Jar cracked this week! Come back next week."
     },
     "tabs": {
-      "growth": "Growth",
+      "growth": "Chess.com",
       "shop": "Shop",
       "badges": "Badges"
+    },
+    "stages_elo_subtitle": "Ranks unlock from your real Chess.com rating.",
+    "chesscom_progress": {
+      "title": "Chess.com Progression",
+      "peak_label": "Peak {elo}",
+      "diamond_title": "Diamond Accuracy",
+      "diamond_sub": "Avg across {count} reviewed games",
+      "diamond_empty": "Open a Game Review on Chess.com to sync your Diamond % here.",
+      "last20_label": "Last 20 Form",
+      "open_report_cta": "📊 Open Full 360° Report",
+      "unlinked_banner": "Link your Chess.com account to track real Elo milestones & Diamond Accuracy.",
+      "connect_cta": "Connect Chess.com",
+      "training_fuel_title": "Training Energy & Drills",
+      "training_fuel_sub": "{xp} Training XP · {nuts} Acorns earned"
     }
   },
   "review": {
@@ -3562,6 +3576,8 @@
     "summary_games": "{count} games · {winRate}% win rate",
     "summary_record": "{wins}W · {draws}D · {losses}L",
     "summary_sides": "White {whitePct}% · Black {blackPct}%",
+    "diamond_accuracy_summary": "💎 {pct}% Diamond ({count})",
+    "progress_kpi_diamond": "💎 Diamond Accuracy",
     "section_advice": "Master Nutty's Diagnosis",
     "section_clock": "Clock Burn by Phase",
     "clock_opening": "Opening (Moves 1–10)",
@@ -3904,5 +3920,46 @@
     "sos_retest_pass_body": "3/3 clean and fast ({avgSec}s/move)! You're back in control—play 1 calm test game.",
     "sos_retest_fail_title": "🔴 STOP — Numbers Don't Lie",
     "sos_retest_fail_body": "Your brain is reacting late right now. Re-test locked 10 min—protect your Elo with a Cool-Down or Sparring Bot!"
+  },
+  "coach": {
+    "elo_climb_label": "Chess.com Elo Climb",
+    "points_to_rank": "{pts} Elo to {stage}",
+    "max_stage_reached": "Mighty Oak tier reached!",
+    "diamond_accuracy_pill": "💎 {pct}% Diamond",
+    "prescription_badge": "🐿️ Coach's #1 Priority",
+    "prescription_cta": "🎯 Start Coach's Session",
+    "prescription_leak_title": "Fix {opening} ({winRate}% wins)",
+    "prescription_leak_body": "Your recent Chess.com games show this opening is costing you Elo. Let's patch it now.",
+    "format_blitz": "Blitz",
+    "format_rapid": "Rapid",
+    "delta_last20": "{delta} (Last 20)",
+    "delta_week": "{delta} this week"
+  },
+  "games_hub": {
+    "tabs": {
+      "games": "My Games",
+      "blunders": "Blunders",
+      "analyzer": "360° Report"
+    },
+    "title": "Chess.com Games",
+    "subtitle": "Review your latest games, open Diamond Analysis, or turn blunders into drills.",
+    "sync_cta": "Refresh Games",
+    "unlinked_title": "Connect Chess.com to see your games",
+    "unlinked_body": "Link your username on the Coach tab to import your latest games, Diamond Accuracy scores, and 360° diagnostics.",
+    "unlinked_cta": "Go to Coach",
+    "empty_games": "No recent Blitz or Rapid games cached yet. Tap Refresh to sync.",
+    "vs_opponent": "vs {opponent}",
+    "result_win": "Win",
+    "result_draw": "Draw",
+    "result_loss": "Loss",
+    "diamond_acc": "💎 {pct}%",
+    "btn_diamond": "💎 Diamond",
+    "btn_scan": "🔍 Scan",
+    "btn_scanning": "Scanning…",
+    "btn_spar": "⚔️ Spar",
+    "scan_found_one": "1 blunder added to SRS!",
+    "scan_found_many": "{count} blunders added to SRS!",
+    "scan_clean": "Clean game! 0 major blunders.",
+    "spar_title": "Replay vs {opponent}"
   }
 }

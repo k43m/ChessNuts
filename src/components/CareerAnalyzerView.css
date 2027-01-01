@@ -17,6 +17,15 @@
   overflow-x: hidden;
 }
 
+.cn-analyzer.is-embedded {
+  padding: 0;
+  background: transparent;
+}
+
+.cn-analyzer.is-embedded .cn-analyzer__shell {
+  max-width: 100%;
+}
+
 .cn-analyzer *,
 .cn-analyzer *::before,
 .cn-analyzer *::after {
@@ -489,6 +498,28 @@
   font-weight: 700;
   color: var(--cn-text-secondary);
   line-height: 1.4;
+}
+
+.cn-analyzer__diamond-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(15, 52, 54, 0.78);
+  border: 1px solid var(--cn-teal-400);
+  color: var(--cn-teal-200);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+[data-theme='light'] .cn-analyzer__diamond-chip {
+  background: var(--cn-teal-100);
+  border-color: var(--cn-teal-600);
+  color: var(--cn-teal-800);
 }
 
 /* ---- 3b. Last-20 Games vs. Career Baseline Progression Card (V3.4) ---- */
@@ -1819,7 +1850,7 @@
 }
 
 @media (max-width: 390px) {
-  .cn-analyzer {
+  .cn-analyzer:not(.is-embedded) {
     padding-left: var(--cn-space-3);
     padding-right: var(--cn-space-3);
   }

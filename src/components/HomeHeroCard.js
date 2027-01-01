@@ -21,6 +21,139 @@ const COSMETIC_FRAMES = Object.freeze({
 
 const COPILOT_STATUSES = Object.freeze(['green', 'amber', 'red']);
 const WARMUP_MODES = Object.freeze(['adaptive', 'deep']);
+const NEXT_STAGE_MAP = Object.freeze({
+  acorn: 'sprout',
+  sprout: 'sapling',
+  sapling: 'mightyOak',
+  mightyOak: null,
+});
+
+function toFiniteNumberOrNull(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function formatAccuracyPct(value) {
+  const num = toFiniteNumberOrNull(value);
+  if (num === null) return null;
+  const clamped = Math.max(0, Math.min(100, num));
+  return Math.round(clamped * 10) / 10;
+}
+
+function formatSignedDelta(value) {
+  const num = toFiniteNumberOrNull(value);
+  if (num === null) return '0';
+  const rounded = Math.round(num);
+  return rounded > 0 ? `+${rounded}` : String(rounded);
+}
+
+function normalizeChessComProgression(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ratingNum = toFiniteNumberOrNull(raw.rating);
+  if (ratingNum === null || ratingNum <= 0) return null;
+
+  const rapidNum = toFiniteNumberOrNull(raw.rapid);
+  const blitzNum = toFiniteNumberOrNull(raw.blitz);
+  const rapid = rapidNum !== null && rapidNum > 0 ? Math.round(rapidNum) : null;
+  const blitz = blitzNum !== null && blitzNum > 0 ? Math.round(blitzNum) : null;
+  const rapidPeakNum = toFiniteNumberOrNull(raw.rapidPeak);
+  const blitzPeakNum = toFiniteNumberOrNull(raw.blitzPeak);
+  const peakRatingNum = toFiniteNumberOrNull(raw.peakRating);
+
+  const stageId = normalizeStageId(raw.stageId ?? 'acorn');
+  const stageMinElo = Math.max(0, Math.round(toFiniteNumberOrNull(raw.stageMinElo) ?? 0));
+  const stageNextElo = Math.max(
+    stageMinElo + 1,
+    Math.round(toFiniteNumberOrNull(raw.stageNextElo) ?? Math.max(800, ratingNum))
+  );
+  const rating = Math.round(ratingNum);
+  const rawPct = toFiniteNumberOrNull(raw.stageProgressPct);
+  const computedPct = Math.round(
+    ((rating - stageMinElo) / Math.max(1, stageNextElo - stageMinElo)) * 100
+  );
+  const stageProgressPct = Math.max(0, Math.min(100, Math.round(rawPct ?? computedPct)));
+  const rawPts = toFiniteNumberOrNull(raw.pointsToNextRank);
+  const pointsToNextRank = Math.max(0, Math.round(rawPts ?? Math.max(0, stageNextElo - rating)));
+
+  const rawDiamond =
+    raw.diamondAccuracy && typeof raw.diamondAccuracy === 'object' ? raw.diamondAccuracy : {};
+  const diamondAvg = formatAccuracyPct(rawDiamond.avg);
+  const diamondCount = Math.max(0, Math.trunc(toFiniteNumberOrNull(rawDiamond.count) ?? 0));
+
+  const rawDelta = toFiniteNumberOrNull(raw.eloDelta);
+
+  return {
+    username:
+      typeof raw.username === 'string' && raw.username.trim().length > 0
+        ? raw.username.trim()
+        : null,
+    activeFormat: raw.activeFormat === 'rapid' ? 'rapid' : 'blitz',
+    hasBothFormats:
+      typeof raw.hasBothFormats === 'boolean'
+        ? raw.hasBothFormats
+        : Boolean(rapid !== null && blitz !== null),
+    rating,
+    rapid,
+    blitz,
+    rapidPeak: rapidPeakNum !== null && rapidPeakNum > 0 ? Math.round(rapidPeakNum) : null,
+    blitzPeak: blitzPeakNum !== null && blitzPeakNum > 0 ? Math.round(blitzPeakNum) : null,
+    peakRating: peakRatingNum !== null && peakRatingNum > 0 ? Math.round(peakRatingNum) : null,
+    stageId,
+    stageMinElo,
+    stageNextElo,
+    stageProgressPct,
+    pointsToNextRank,
+    eloGoal: Math.max(0, Math.round(toFiniteNumberOrNull(raw.eloGoal) ?? 0)),
+    eloDelta: rawDelta !== null ? Math.round(rawDelta) : null,
+    eloDeltaScope: raw.eloDeltaScope === 'last20' ? 'last20' : 'week',
+    diamondAccuracy: {
+      avg: diamondAvg,
+      count: diamondCount,
+      last20Avg: formatAccuracyPct(rawDiamond.last20Avg),
+      last20Delta: toFiniteNumberOrNull(rawDiamond.last20Delta),
+    },
+    totalGamesAnalyzed: Math.max(0, Math.trunc(toFiniteNumberOrNull(raw.totalGamesAnalyzed) ?? 0)),
+  };
+}
+
+function normalizeTopCoachPrescription(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const hasTitle = typeof raw.titleKey === 'string' && raw.titleKey.trim().length > 0;
+  const hasOpening = typeof raw.openingName === 'string' && raw.openingName.trim().length > 0;
+  if (!hasTitle && !hasOpening) return null;
+
+  const params = raw.params && typeof raw.params === 'object' ? { ...raw.params } : {};
+  if (hasOpening && params.opening === undefined) {
+    params.opening = raw.openingName.trim();
+  }
+  if (raw.winRate !== undefined && params.winRate === undefined) {
+    const wr = toFiniteNumberOrNull(raw.winRate);
+    if (wr !== null) params.winRate = Math.max(0, Math.min(100, Math.round(wr)));
+  }
+
+  return {
+    titleKey: hasTitle ? raw.titleKey.trim() : 'coach.prescription_leak_title',
+    bodyKey:
+      typeof raw.bodyKey === 'string' && raw.bodyKey.trim().length > 0
+        ? raw.bodyKey.trim()
+        : hasOpening
+          ? 'coach.prescription_leak_body'
+          : '',
+    actionKey:
+      typeof raw.actionKey === 'string' && raw.actionKey.trim().length > 0
+        ? raw.actionKey.trim()
+        : '',
+    params,
+    severity:
+      raw.severity === 'high' || raw.severity === 'medium' || raw.severity === 'positive'
+        ? raw.severity
+        : 'high',
+    targetType: typeof raw.targetType === 'string' ? raw.targetType : '',
+    targetId: typeof raw.targetId === 'string' ? raw.targetId : '',
+    _raw: raw,
+  };
+}
 
 function normalizeCopilotStatus(value) {
   return COPILOT_STATUSES.includes(value) ? value : null;
@@ -227,6 +360,11 @@ const DEFAULT_QUESTS = Object.freeze([
  * @param {(courseId: string) => void} [options.onTrainScoutLeak]
  * @param {() => void} [options.onScanChessComBlunders]
  * @param {() => void} [options.onOpenCareerAnalyzer]
+ * @param {object | null} [options.chessComProgression=null]
+ * @param {object | null} [options.topCoachPrescription=null]
+ * @param {(format: 'blitz' | 'rapid') => void} [options.onSelectEloFormat]
+ * @param {(prescription: object) => void} [options.onLaunchCoachPrescription]
+ * @param {(subTab?: 'games' | 'blunders' | 'analyzer') => void} [options.onOpenGamesHub]
  */
 export function createHomeHeroCard(options = {}) {
   const initialGreetingSeed =
@@ -282,6 +420,16 @@ export function createHomeHeroCard(options = {}) {
         : null,
     onOpenCareerAnalyzer:
       typeof options.onOpenCareerAnalyzer === 'function' ? options.onOpenCareerAnalyzer : null,
+    chessComProgression: normalizeChessComProgression(options.chessComProgression),
+    topCoachPrescription: normalizeTopCoachPrescription(options.topCoachPrescription),
+    onSelectEloFormat:
+      typeof options.onSelectEloFormat === 'function' ? options.onSelectEloFormat : null,
+    onLaunchCoachPrescription:
+      typeof options.onLaunchCoachPrescription === 'function'
+        ? options.onLaunchCoachPrescription
+        : null,
+    onOpenGamesHub:
+      typeof options.onOpenGamesHub === 'function' ? options.onOpenGamesHub : null,
   };
 
   const root = createEl('section', {
@@ -370,17 +518,14 @@ export function createHomeHeroCard(options = {}) {
 
   function buildHeroMascotCard() {
     const t = state.t;
-    const stageToken = growthStages[state.stageId] ?? growthStages.acorn;
-    const stageFile = STAGE_ASSET_FILES[state.stageId] ?? STAGE_ASSET_FILES.acorn;
+    const prog = state.chessComProgression;
+    const effectiveStageId = prog ? prog.stageId : state.stageId;
+    const stageToken = growthStages[effectiveStageId] ?? growthStages.acorn;
+    const stageFile = STAGE_ASSET_FILES[effectiveStageId] ?? STAGE_ASSET_FILES.acorn;
     const frameConfig = Object.prototype.hasOwnProperty.call(COSMETIC_FRAMES, state.equippedFrame)
       ? COSMETIC_FRAMES[state.equippedFrame]
       : COSMETIC_FRAMES.frame_classic;
     const badgeGlyph = state.cosmeticBadge ?? frameConfig.badge;
-    const { pct, remaining } = computeXpMetrics();
-    const eloRangeText =
-      typeof state.eloRange === 'string' && state.eloRange.length > 0
-        ? state.eloRange
-        : t(`progression.stage.${state.stageId}.elo_range`);
 
     const avatarChildren = [
       createEl('img', {
@@ -414,45 +559,193 @@ export function createHomeHeroCard(options = {}) {
       avatarChildren
     );
 
-    const xpFill = createEl('div', {
-      className: 'cn-home__xp-fill',
-      style: { width: `${pct}%` },
-    });
+    let stageInfo;
 
-    const xpBar = createEl(
-      'div',
-      {
-        className: 'cn-home__xp-track',
-        attrs: {
-          role: 'progressbar',
-          'aria-valuemin': '0',
-          'aria-valuemax': '100',
-          'aria-valuenow': String(pct),
-          'aria-label': t('progression.xp_to_next', { xp: remaining }),
+    if (prog) {
+      // ---- V4.0 Linked Real-Elo Coach Briefing Hero ----
+      const headChildren = [
+        createEl('div', { className: 'cn-home__coach-id-row' }, [
+          createEl('h1', { className: 'cn-home__stage-title', text: t(stageToken.titleKey) }),
+          prog.username
+            ? createEl('span', {
+                className: 'cn-home__coach-handle',
+                text: `@${prog.username}`,
+              })
+            : null,
+        ]),
+      ];
+
+      if (prog.hasBothFormats) {
+        const formatToggle = createEl(
+          'div',
+          {
+            className: 'cn-home__format-toggle',
+            dataset: { role: 'elo-format-toggle' },
+            attrs: { role: 'group', 'aria-label': t('coach.elo_climb_label') },
+          },
+          ['blitz', 'rapid'].map((fmt) => {
+            const isActive = prog.activeFormat === fmt;
+            return createEl('button', {
+              type: 'button',
+              className: `cn-home__format-pill${isActive ? ' is-active' : ''}`,
+              dataset: { eloFormat: fmt },
+              attrs: { 'aria-pressed': String(isActive) },
+              text: t(`coach.format_${fmt}`),
+              on: {
+                click: () => {
+                  if (prog.activeFormat === fmt) return;
+                  if (state.onSelectEloFormat) state.onSelectEloFormat(fmt);
+                },
+              },
+            });
+          })
+        );
+        headChildren.push(formatToggle);
+      }
+
+      const liveRowChildren = [
+        createEl('span', {
+          className: 'cn-home__elo-live-val',
+          dataset: { eloRating: String(prog.rating) },
+          text: String(prog.rating),
+        }),
+        createEl('span', {
+          className: 'cn-home__elo-format-chip',
+          text: t(`coach.format_${prog.activeFormat}`),
+        }),
+      ];
+
+      if (prog.eloDelta !== null && prog.eloDelta !== 0) {
+        const isPos = prog.eloDelta > 0;
+        const deltaKey =
+          prog.eloDeltaScope === 'last20' ? 'coach.delta_last20' : 'coach.delta_week';
+        liveRowChildren.push(
+          createEl('span', {
+            className: `cn-home__elo-delta ${isPos ? 'is-positive' : 'is-negative'}`,
+            text: t(deltaKey, { delta: formatSignedDelta(prog.eloDelta) }),
+          })
+        );
+      }
+
+      const nextStageId = NEXT_STAGE_MAP[effectiveStageId];
+      const climbStatusText =
+        nextStageId && prog.pointsToNextRank > 0
+          ? t('coach.points_to_rank', {
+              pts: prog.pointsToNextRank,
+              stage: t(growthStages[nextStageId].titleKey),
+            })
+          : t('coach.max_stage_reached');
+
+      const eloClimbBar = createEl(
+        'div',
+        {
+          className: 'cn-home__xp-track is-elo',
+          attrs: {
+            role: 'progressbar',
+            'aria-valuemin': '0',
+            'aria-valuemax': '100',
+            'aria-valuenow': String(prog.stageProgressPct),
+            'aria-label': climbStatusText,
+          },
         },
-      },
-      [xpFill]
-    );
+        [
+          createEl('div', {
+            className: 'cn-home__xp-fill is-elo',
+            style: { width: `${prog.stageProgressPct}%` },
+          }),
+        ]
+      );
 
-    const stageInfo = createEl('div', { className: 'cn-home__stage-info' }, [
-      createEl('div', { className: 'cn-home__stage-head' }, [
-        createEl('h1', { className: 'cn-home__stage-title', text: t(stageToken.titleKey) }),
-        createEl('span', { className: 'cn-home__elo-pill', text: eloRangeText }),
-      ]),
-      createEl('div', { className: 'cn-home__xp-block' }, [
-        xpBar,
-        createEl('div', { className: 'cn-home__xp-meta' }, [
+      const infoChildren = [
+        createEl('div', { className: 'cn-home__stage-head is-coach' }, headChildren),
+        createEl('div', { className: 'cn-home__elo-live-row' }, liveRowChildren),
+        createEl('div', { className: 'cn-home__xp-block is-elo-climb' }, [
+          createEl('div', { className: 'cn-home__xp-meta' }, [
+            createEl('span', {
+              className: 'cn-home__climb-label',
+              text: t('coach.elo_climb_label'),
+            }),
+            createEl('span', {
+              className: 'cn-home__xp-ratio',
+              text: `${prog.rating} / ${prog.stageNextElo}`,
+            }),
+          ]),
+          eloClimbBar,
           createEl('span', {
             className: 'cn-home__xp-next',
-            text: t('progression.xp_to_next', { xp: remaining }),
-          }),
-          createEl('span', {
-            className: 'cn-home__xp-ratio',
-            text: `${state.xp}/${state.xpNextStage}`,
+            text: climbStatusText,
           }),
         ]),
-      ]),
-    ]);
+      ];
+
+      if (prog.diamondAccuracy.avg !== null) {
+        const diamondText = t('coach.diamond_accuracy_pill', {
+          pct: prog.diamondAccuracy.avg,
+        });
+        const diamondPill = state.onOpenGamesHub
+          ? createEl('button', {
+              type: 'button',
+              className: 'cn-home__diamond-pill is-interactive',
+              dataset: { action: 'open-games-hub' },
+              text: diamondText,
+              on: { click: () => state.onOpenGamesHub('games') },
+            })
+          : createEl('span', {
+              className: 'cn-home__diamond-pill',
+              text: diamondText,
+            });
+        infoChildren.push(createEl('div', { className: 'cn-home__hero-pills' }, [diamondPill]));
+      }
+
+      stageInfo = createEl('div', { className: 'cn-home__stage-info is-coach' }, infoChildren);
+    } else {
+      // ---- Classic Unlinked Stage + XP Hero ----
+      const { pct, remaining } = computeXpMetrics();
+      const eloRangeText =
+        typeof state.eloRange === 'string' && state.eloRange.length > 0
+          ? state.eloRange
+          : t(`progression.stage.${effectiveStageId}.elo_range`);
+
+      const xpFill = createEl('div', {
+        className: 'cn-home__xp-fill',
+        style: { width: `${pct}%` },
+      });
+
+      const xpBar = createEl(
+        'div',
+        {
+          className: 'cn-home__xp-track',
+          attrs: {
+            role: 'progressbar',
+            'aria-valuemin': '0',
+            'aria-valuemax': '100',
+            'aria-valuenow': String(pct),
+            'aria-label': t('progression.xp_to_next', { xp: remaining }),
+          },
+        },
+        [xpFill]
+      );
+
+      stageInfo = createEl('div', { className: 'cn-home__stage-info' }, [
+        createEl('div', { className: 'cn-home__stage-head' }, [
+          createEl('h1', { className: 'cn-home__stage-title', text: t(stageToken.titleKey) }),
+          createEl('span', { className: 'cn-home__elo-pill', text: eloRangeText }),
+        ]),
+        createEl('div', { className: 'cn-home__xp-block' }, [
+          xpBar,
+          createEl('div', { className: 'cn-home__xp-meta' }, [
+            createEl('span', {
+              className: 'cn-home__xp-next',
+              text: t('progression.xp_to_next', { xp: remaining }),
+            }),
+            createEl('span', {
+              className: 'cn-home__xp-ratio',
+              text: `${state.xp}/${state.xpNextStage}`,
+            }),
+          ]),
+        ]),
+      ]);
+    }
 
     const heroMain = createEl('div', { className: 'cn-home__hero-main' }, [avatarWrap, stageInfo]);
 
@@ -471,10 +764,68 @@ export function createHomeHeroCard(options = {}) {
     return createEl(
       'article',
       {
-        className: 'cn-home__hero-card',
+        className: `cn-home__hero-card${prog ? ' is-chesscom-hero' : ''}`,
+        dataset: { heroMode: prog ? 'chesscom' : 'classic' },
         style: { '--cn-stage-glow': stageToken.glow, '--cn-stage-accent': stageToken.accent },
       },
       [heroMain, coachTip]
+    );
+  }
+
+  function buildCoachPrescriptionCard() {
+    const rx = state.topCoachPrescription;
+    if (!rx) return null;
+    const t = state.t;
+
+    const children = [
+      createEl('div', { className: 'cn-home__prescription-head' }, [
+        createEl('span', {
+          className: 'cn-home__prescription-badge',
+          text: t('coach.prescription_badge'),
+        }),
+      ]),
+      createEl('h2', {
+        className: 'cn-home__prescription-title',
+        text: t(rx.titleKey, rx.params),
+      }),
+    ];
+
+    if (rx.bodyKey) {
+      children.push(
+        createEl('p', {
+          className: 'cn-home__prescription-body',
+          text: t(rx.bodyKey, rx.params),
+        })
+      );
+    }
+
+    children.push(
+      createEl('button', {
+        type: 'button',
+        className: 'cn-home__prescription-cta',
+        dataset: {
+          action: 'launch-coach-prescription',
+          targetType: rx.targetType || undefined,
+          targetId: rx.targetId || undefined,
+        },
+        text: t('coach.prescription_cta'),
+        on: {
+          click: () => {
+            if (state.onLaunchCoachPrescription) {
+              state.onLaunchCoachPrescription(rx._raw);
+            }
+          },
+        },
+      })
+    );
+
+    return createEl(
+      'section',
+      {
+        className: `cn-home__prescription is-severity-${rx.severity}`,
+        dataset: { prescriptionSeverity: rx.severity },
+      },
+      children
     );
   }
 
@@ -1336,7 +1687,10 @@ export function createHomeHeroCard(options = {}) {
   }
 
   function render() {
-    root.dataset.stage = state.stageId;
+    const effectiveStageId = state.chessComProgression
+      ? state.chessComProgression.stageId
+      : state.stageId;
+    root.dataset.stage = effectiveStageId;
     root.replaceChildren();
 
     const shellChildren = [buildTopBar()];
@@ -1346,24 +1700,35 @@ export function createHomeHeroCard(options = {}) {
       shellChildren.push(tiltBanner);
     }
 
-    shellChildren.push(
-      buildHeroMascotCard(),
-      buildDailyWorkoutCta()
-    );
+    shellChildren.push(buildHeroMascotCard());
+
+    const chessComCard = buildChessComCard();
+
+    // When unlinked, surface the Chess.com Connect card immediately below the Hero
+    if (!state.chessComProgression && chessComCard) {
+      shellChildren.push(chessComCard);
+    }
+
+    const prescriptionCard = buildCoachPrescriptionCard();
+    if (prescriptionCard) {
+      shellChildren.push(prescriptionCard);
+    }
 
     const warmupCta = buildWarmupCta();
     if (warmupCta) {
       shellChildren.push(warmupCta);
     }
 
+    // Below the fold (100% preserved, zero deletions):
+    if (state.chessComProgression && chessComCard) {
+      shellChildren.push(chessComCard);
+    }
+
+    shellChildren.push(buildDailyWorkoutCta());
+
     const resumePill = buildResumeCoursePill();
     if (resumePill) {
       shellChildren.push(resumePill);
-    }
-
-    const chessComCard = buildChessComCard();
-    if (chessComCard) {
-      shellChildren.push(chessComCard);
     }
 
     shellChildren.push(buildQuestsStrip(), buildQuickLaunchShelf());
@@ -1461,6 +1826,26 @@ export function createHomeHeroCard(options = {}) {
         typeof nextProps.onOpenCareerAnalyzer === 'function'
           ? nextProps.onOpenCareerAnalyzer
           : null;
+    }
+    if (nextProps.chessComProgression !== undefined) {
+      state.chessComProgression = normalizeChessComProgression(nextProps.chessComProgression);
+    }
+    if (nextProps.topCoachPrescription !== undefined) {
+      state.topCoachPrescription = normalizeTopCoachPrescription(nextProps.topCoachPrescription);
+    }
+    if (nextProps.onSelectEloFormat !== undefined) {
+      state.onSelectEloFormat =
+        typeof nextProps.onSelectEloFormat === 'function' ? nextProps.onSelectEloFormat : null;
+    }
+    if (nextProps.onLaunchCoachPrescription !== undefined) {
+      state.onLaunchCoachPrescription =
+        typeof nextProps.onLaunchCoachPrescription === 'function'
+          ? nextProps.onLaunchCoachPrescription
+          : null;
+    }
+    if (nextProps.onOpenGamesHub !== undefined) {
+      state.onOpenGamesHub =
+        typeof nextProps.onOpenGamesHub === 'function' ? nextProps.onOpenGamesHub : null;
     }
     render();
   }

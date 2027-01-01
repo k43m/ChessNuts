@@ -5,24 +5,24 @@ import {
 } from './domUtils.js';
 
 export const BOTTOM_TABS = Object.freeze([
-  Object.freeze({ id: 'today', icon: '🏠', labelKey: 'nav.today' }),
-  Object.freeze({ id: 'train', icon: '⚡', labelKey: 'nav.train' }),
+  Object.freeze({ id: 'today', icon: '🐿️', labelKey: 'nav.today' }),
+  Object.freeze({ id: 'review', icon: '🔍', labelKey: 'nav.review' }),
+  Object.freeze({ id: 'train', icon: '🎯', labelKey: 'nav.train' }),
   Object.freeze({ id: 'openings', icon: '📖', labelKey: 'nav.openings' }),
-  Object.freeze({ id: 'oak', icon: '🌳', labelKey: 'nav.oak' }),
-  Object.freeze({ id: 'review', icon: '🔁', labelKey: 'nav.review' }),
+  Object.freeze({ id: 'oak', icon: '📈', labelKey: 'nav.oak' }),
 ]);
 
 const VALID_TAB_IDS = new Set(BOTTOM_TABS.map((tab) => tab.id));
 
 /**
- * Create the 5-tab mobile-first BottomTabBar component (Spec 01 & Spec 08).
+ * Create the 5-tab mobile-first BottomTabBar component (Spec 01, Spec 08 & Spec 09 V4.0).
  *
  * @param {object} [options]
  * @param {HTMLElement} [options.container]
  * @param {(key: string, params?: Record<string, string | number>) => string} [options.t]
- * @param {'today' | 'train' | 'openings' | 'oak' | 'review'} [options.activeTab='today']
+ * @param {'today' | 'review' | 'train' | 'openings' | 'oak'} [options.activeTab='today']
  * @param {number} [options.reviewCount=0]
- * @param {(tabId: 'today' | 'train' | 'openings' | 'oak' | 'review') => void} [options.onTabChange]
+ * @param {(tabId: 'today' | 'review' | 'train' | 'openings' | 'oak') => void} [options.onTabChange]
  */
 export function createBottomTabBar(options = {}) {
   const state = {

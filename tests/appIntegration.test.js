@@ -55,7 +55,7 @@ test('createChessNutsApp boots cleanly in headless Node environment and wires al
   // Switching locale updates i18n cleanly
   app.i18n.setLocale('fr');
   assert.equal(app.i18n.getLocale(), 'fr');
-  assert.equal(app.i18n.t('nav.oak'), 'Mon Chêne');
+  assert.equal(app.i18n.t('nav.oak'), 'Progrès');
 
   app.destroy();
 });
@@ -399,9 +399,9 @@ test('CN-049: in-place board updates (no DOM teardown), Chess.com opponent pacin
 });
 
 test('CN-050: SWR v10 service worker, deferred SW reload, persisted recentDrillIds & lastCourseId, haptics, and JSON backup/restore', async () => {
-  // 1. Verify sw.js v18 uses Stale-While-Revalidate with event.waitUntil
+  // 1. Verify sw.js v19 uses Stale-While-Revalidate with event.waitUntil
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
   assert.match(swSource, /event\.waitUntil\(/);
 
   // 2. Verify deferred SW reload, haptics, persist(), recentDrillIds, lastCourseId & JSON backup/restore
@@ -581,9 +581,9 @@ test('Wave 3B: Sparring Arena play, blunder detection, takeback, and Blind Openi
   app.destroy();
 });
 
-test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v17', async () => {
+test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup session, equippedFrame wiring, and sw.js v19', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
   assert.ok(swSource.includes("'./chess/pgnParser.js'"), 'sw.js must precache pgnParser.js');
   assert.ok(swSource.includes("'./integrations/chessComApi.js'"), 'sw.js must precache chessComApi.js');
 
@@ -693,9 +693,9 @@ test('CN-064 V3.1: Chess.com Companion sync + Elo calibration, 90s Warmup sessio
   app.destroy();
 });
 
-test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v17', async () => {
+test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n, onSparItem, Match-Grade Sparring scrub/hint, and sw.js v19', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
   assert.ok(swSource.includes("'./chess/blunderScanner.js'"), 'sw.js must precache blunderScanner.js');
   assert.ok(swSource.includes("'./chess/blunderWorker.js'"), 'sw.js must precache blunderWorker.js');
 
@@ -830,9 +830,9 @@ test('CN-067 V3.2: Blunder Scanner wiring, recentGames cache, parameterized i18n
   app.destroy();
 });
 
-test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, target launches, and sw.js v17', async () => {
+test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, target launches, and sw.js v19', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
   assert.ok(swSource.includes("'./integrations/careerAnalyzer.js'"), 'sw.js must precache careerAnalyzer.js');
   assert.ok(swSource.includes("'./data/middlegamePack.js'"), 'sw.js must precache middlegamePack.js');
   assert.ok(swSource.includes("'./components/CareerAnalyzerView.js'"), 'sw.js must precache CareerAnalyzerView.js');
@@ -953,9 +953,9 @@ test('CN-071 V3.3: Full-History Career Analyzer, middlegame_lab course routing, 
   app.destroy();
 });
 
-test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v18', async () => {
+test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparring target launches, and sw.js v19', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
 
   const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
   assert.match(appJs, /scopeFilter:\s*analyzerState\.scopeFilter/);
@@ -1052,9 +1052,9 @@ test('CN-075 V3.4: Last-20 scope switch, persisted progressions cache, tab/sparr
   app.destroy();
 });
 
-test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer blunder scan integration, middlegamePack eloRange & sw.js v18', async () => {
+test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer blunder scan integration, middlegamePack eloRange & sw.js v19', async () => {
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
 
   const { MIDDLEGAME_LAB_COURSE } = await import('../src/data/middlegamePack.js');
   assert.equal(MIDDLEGAME_LAB_COURSE.eloRange, '800–1400');
@@ -1251,10 +1251,10 @@ test('CN-079 V3.5: Sparring clock (Off/3+2/5+0 + timeout + cleanup), Analyzer bl
   app.destroy();
 });
 
-test('CN-082 V3.6: ?user= invite param, empty default analyzer username, adaptive 6->10 warmup, SOS cooldown + retest lock, and sw.js v18', async () => {
-  // 1. Verify sw.js v18 precaches readinessEngine.js & SosCoachView.{js,css}
+test('CN-082 V3.6: ?user= invite param, empty default analyzer username, adaptive 6->10 warmup, SOS cooldown + retest lock, and sw.js v19', async () => {
+  // 1. Verify sw.js v19 precaches readinessEngine.js & SosCoachView.{js,css}
   const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
-  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v18'/);
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
   assert.ok(swSource.includes("'./drills/readinessEngine.js'"), 'sw.js must precache readinessEngine.js');
   assert.ok(swSource.includes("'./components/SosCoachView.js'"), 'sw.js must precache SosCoachView.js');
   assert.ok(swSource.includes("'./components/SosCoachView.css'"), 'sw.js must precache SosCoachView.css');
@@ -1422,6 +1422,163 @@ test('CN-082 V3.6: ?user= invite param, empty default analyzer username, adaptiv
   assert.equal(app.getActiveVictoryModal().readiness.verdict, 'green');
   assert.equal(app.getCopilotState().lastVerdict, 'green');
   assert.equal(app.getCopilotState().retestLockedUntil, null);
+
+  app.destroy();
+});
+
+test('CN-085 V4.0: Coach Pivot, Real-Elo progression, preferredEloFormat, My Games Hub, single-game scan & spar, and sw.js v19', async () => {
+  const swSource = fs.readFileSync(path.join(ROOT, 'src', 'sw.js'), 'utf8');
+  assert.match(swSource, /const\s+CACHE_NAME\s*=\s*'chessnuts-pwa-v19'/);
+
+  const appJs = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  assert.match(appJs, /chessComProgression/);
+  assert.match(appJs, /topCoachPrescription/);
+  assert.match(appJs, /onSelectEloFormat:/);
+  assert.match(appJs, /onLaunchCoachPrescription:/);
+  assert.match(appJs, /onOpenGamesHub:/);
+  assert.match(appJs, /onMountAnalyzer:/);
+  assert.match(appJs, /embedded:\s*Boolean\(embedded\)/);
+
+  const storage = createMemoryStorage();
+  const dictionaries = loadDictionaries();
+  const gamePgn = [
+    '[White "coach_pivot_user"]',
+    '[Black "BlunderRival"]',
+    '[ECO "C50"]',
+    '[ECOUrl "https://www.chess.com/openings/Italian-Game"]',
+    '1. e4 e5 2. Nc3 Nc6 3. Bc4 Nf6 4. d3 Bc5 5. Qg4 Nxg4 6. Nf3 O-O 0-1',
+  ].join('\n');
+
+  const mockFetch = async (url) => {
+    if (url.endsWith('/stats')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chess_rapid: { last: { rating: 1050 }, best: { rating: 1120 } },
+          chess_blitz: { last: { rating: 860 }, best: { rating: 910 } },
+        }),
+      };
+    }
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: ['https://api.chess.com/pub/player/coach_pivot_user/games/2026/12'],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        games: [
+          {
+            url: 'https://www.chess.com/game/live/990001',
+            time_class: 'blitz',
+            end_time: 1700990100,
+            eco: 'https://www.chess.com/openings/Italian-Game',
+            white: { username: 'coach_pivot_user', result: 'resigned', rating: 860 },
+            black: { username: 'BlunderRival', result: 'win', rating: 875 },
+            accuracies: { white: 71.4, black: 84.2 },
+            pgn: gamePgn,
+          },
+          {
+            url: 'https://www.chess.com/game/live/990002',
+            time_class: 'blitz',
+            end_time: 1700990200,
+            eco: 'https://www.chess.com/openings/Italian-Game',
+            white: { username: 'coach_pivot_user', result: 'timeout', rating: 855 },
+            black: { username: 'BlunderRival2', result: 'win', rating: 880 },
+            accuracies: { white: 75.6, black: 81.0 },
+            pgn: gamePgn,
+          },
+        ],
+      }),
+    };
+  };
+
+  const app = createChessNutsApp({
+    document: null,
+    window: null,
+    navigator: null,
+    storage,
+    dictionaries,
+    fetchFn: mockFetch,
+  });
+  await app.start();
+
+  // 1. Before link: progression is null, preferredEloFormat defaults to 'auto'
+  assert.equal(app.getChessComProgression(), null);
+  assert.equal(app.profileStore.getState().preferredEloFormat, 'auto');
+  assert.equal(app.getReviewSubTab(), 'games');
+
+  // 2. Sync Chess.com -> progression activates with peaks, Diamond accuracy & topCoachPrescription fallback to scouting.topLeak
+  await app.syncChessCom('coach_pivot_user');
+  const progAuto = app.getChessComProgression();
+  assert.ok(progAuto);
+  assert.equal(progAuto.activeFormat, 'blitz');
+  assert.equal(progAuto.rating, 860);
+  assert.equal(progAuto.peakRating, 910);
+  assert.equal(progAuto.stageId, 'sprout');
+  assert.equal(progAuto.diamondAccuracy.avg, 73.5);
+  assert.equal(progAuto.diamondAccuracy.count, 2);
+
+  // Switch preferred format to 'rapid' and verify persistence
+  app.selectEloFormat('rapid');
+  assert.equal(app.profileStore.getState().preferredEloFormat, 'rapid');
+  assert.equal(app.getChessComProgression().activeFormat, 'rapid');
+  assert.equal(app.getChessComProgression().rating, 1050);
+  assert.equal(app.getChessComProgression().stageId, 'sapling');
+  const persistedProfile = JSON.parse(storage.getItem('chessnuts_profile'));
+  assert.equal(persistedProfile.preferredEloFormat, 'rapid');
+
+  // Invalid format ignored
+  app.profileStore.setPreferredEloFormat('bullet_invalid');
+  assert.equal(app.profileStore.getState().preferredEloFormat, 'rapid');
+
+  // topCoachPrescription falls back to scouting.topLeak before full career analysis
+  const prescription = app.getTopCoachPrescription();
+  assert.ok(prescription);
+  assert.equal(prescription.ruleId, 'scouting_top_leak');
+  assert.equal(prescription.targetType, 'course');
+  assert.equal(prescription.targetId, 'italian_starter');
+
+  // Launching prescription navigates straight to the target course
+  app.launchCoachPrescription(prescription);
+  assert.equal(app.profileStore.getState().activeTab, 'openings');
+  assert.equal(app.profileStore.getState().lastCourseId, 'italian_starter');
+
+  // 3. openCareerAnalyzer routes cleanly into Tab 2 ('review') sub-tab 'analyzer', and closeCareerAnalyzer exits it
+  const openedAnalyzer = app.openCareerAnalyzer();
+  assert.equal(openedAnalyzer.open, true);
+  assert.equal(app.profileStore.getState().activeTab, 'review');
+  assert.equal(app.getReviewSubTab(), 'analyzer');
+
+  app.closeCareerAnalyzer();
+  assert.equal(app.getCareerAnalyzerState().open, false);
+  assert.equal(app.getReviewSubTab(), 'games');
+
+  // 4. Single-game blunder scan enqueues blunders and caches count by game.url
+  const firstGame = app.getChessComState().recentGames[0];
+  assert.ok(firstGame && firstGame.url);
+  const singleScan = app.scanSingleChessComGame(firstGame);
+  assert.equal(singleScan.ok, true);
+  assert.ok(singleScan.count >= 1);
+  assert.deepEqual(app.getGameScanState().scanResultsByUrl[firstGame.url], {
+    count: singleScan.count,
+  });
+  assert.equal(app.getGameScanState().scanningGameUrl, null);
+  assert.ok(app.mistakeQueue.getUnmasteredCount() >= 1);
+
+  // 5. sparChessComGame replays PGN moves (up to min(16, max(2, moves.length - 2))) and launches Sparring Bot with player's color
+  const sparSession = app.sparChessComGame(firstGame);
+  assert.ok(sparSession);
+  assert.equal(sparSession.playerSide, 'white');
+  assert.equal(sparSession.titleKey, 'games_hub.spar_title');
+  assert.equal(sparSession.titleParams.opponent, firstGame.black.username);
+  assert.notEqual(sparSession.fen, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
 
   app.destroy();
 });

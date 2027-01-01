@@ -1065,3 +1065,60 @@ test('CN-079 V3.5: %-normalized clock burn, mixedTimeControls guard, adaptive lo
   assert.equal(noNewRules.some((d) => d.ruleId === 'blitz_vs_rapid_gap'), false);
   assert.equal(noNewRules.some((d) => d.ruleId === 'hanging_pieces_missed_tactics'), false);
 });
+
+test('CN-085 V4.0: analyzeCareerGames computes diamondAccuracy (overall/White/Black) & analyzeLast20Progression tracks diamondAccuracy KPI', () => {
+  const hero = 'diamond_hero';
+  const baseTs = 1700900000;
+
+  // Build 26 games: 6 baseline games (avg ~70% Diamond) + 20 recent games (avg ~80% Diamond)
+  const games = [];
+  for (let i = 0; i < 26; i += 1) {
+    const isWhite = i % 2 === 0;
+    const isRecent = i >= 6;
+    // Give baseline 4 games with accuracies (White 72, Black 68 -> avg 70.0)
+    // Give recent 6 games with accuracies (White 84, Black 76 -> avg 80.0)
+    let accuracies;
+    if (!isRecent && i < 4) {
+      accuracies = isWhite ? { white: 72.0, black: 60.0 } : { white: 60.0, black: 68.0 };
+    } else if (isRecent && i >= 20) {
+      accuracies = isWhite ? { white: 84.0, black: 55.0 } : { white: 55.0, black: 76.0 };
+    }
+
+    games.push({
+      time_class: 'blitz',
+      time_control: '300',
+      end_time: baseTs + i * 1800,
+      white: { username: isWhite ? hero : `opp_${i}`, result: 'win', rating: 800 },
+      black: { username: isWhite ? `opp_${i}` : hero, result: 'resigned', rating: 800 },
+      accuracies,
+      pgn: '1. d4 d5 2. Bf4 Nf6 1-0',
+    });
+  }
+
+  const fullReport = analyzeCareerGames(hero, games, { timeFilter: 'blitz' });
+  // 10 games with accuracy: 5 White (72, 72, 84, 84, 84 -> avg 79.2), 5 Black (68, 68, 76, 76, 76 -> avg 72.8), overall 76.0
+  assert.deepEqual(fullReport.diamondAccuracy, {
+    avg: 76,
+    count: 10,
+    whiteAvg: 79.2,
+    blackAvg: 72.8,
+  });
+
+  const prog = analyzeLast20Progression(hero, games, { timeFilter: 'blitz' });
+  assert.equal(prog.hasBaseline, true);
+  assert.equal(prog.kpis.diamondAccuracy.recent, 80);
+  assert.equal(prog.kpis.diamondAccuracy.baseline, 70);
+  assert.equal(prog.kpis.diamondAccuracy.delta, 10);
+  assert.equal(prog.kpis.diamondAccuracy.higherIsBetter, true);
+  assert.equal(prog.kpis.diamondAccuracy.status, 'improved');
+  assert.ok(prog.improvedCount >= 1);
+
+  // Guard: < 2 reviewed games in either slice yields status 'na'
+  const sparseGames = games.map((g, idx) => ({
+    ...g,
+    accuracies: idx === 0 || idx === 25 ? { white: 80, black: 80 } : undefined,
+  }));
+  const sparseProg = analyzeLast20Progression(hero, sparseGames, { timeFilter: 'blitz' });
+  assert.equal(sparseProg.kpis.diamondAccuracy.status, 'na');
+  assert.equal(sparseProg.kpis.diamondAccuracy.delta, null);
+});

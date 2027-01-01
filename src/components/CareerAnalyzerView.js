@@ -69,6 +69,21 @@ function formatSignedSeconds(value) {
   return `${num > 0 ? '+' : '-'}${formatted}s`;
 }
 
+function formatPctOneDecimal(value) {
+  const num = toFiniteOrNull(value);
+  if (num === null) return null;
+  const clamped = Math.max(0, Math.min(100, num));
+  return Math.round(clamped * 10) / 10;
+}
+
+function formatSignedPctOneDecimal(value) {
+  const num = toFiniteOrNull(value);
+  if (num === null) return null;
+  const rounded = Math.round(num * 10) / 10;
+  if (rounded > 0) return `+${rounded}%`;
+  return `${rounded}%`;
+}
+
 function normalizeKpiStatus(status, delta, higherIsBetter) {
   if (status === 'improved' || status === 'regressed' || status === 'steady' || status === 'na') {
     return status;
@@ -144,6 +159,7 @@ function normalizeProgression(raw) {
       lowTimeLoss: normalizeKpi(rawKpis.lowTimeLoss, false),
       whiteWin: normalizeKpi(rawKpis.whiteWin, true),
       blackWin: normalizeKpi(rawKpis.blackWin, true),
+      diamondAccuracy: normalizeKpi(rawKpis.diamondAccuracy, true),
     },
     colorDipAlert,
   };
@@ -447,6 +463,15 @@ function normalizeReport(raw) {
       params: s.params && typeof s.params === 'object' ? s.params : {},
     }));
 
+  const rawDiamond =
+    raw.diamondAccuracy && typeof raw.diamondAccuracy === 'object' ? raw.diamondAccuracy : null;
+  const diamondAccuracy = {
+    avg: rawDiamond ? formatPctOneDecimal(rawDiamond.avg) : null,
+    count: rawDiamond ? toIntNonNeg(rawDiamond.count, 0) : 0,
+    whiteAvg: rawDiamond ? formatPctOneDecimal(rawDiamond.whiteAvg) : null,
+    blackAvg: rawDiamond ? formatPctOneDecimal(rawDiamond.blackAvg) : null,
+  };
+
   return {
     gamesAnalyzed,
     monthsAnalyzed,
@@ -454,6 +479,7 @@ function normalizeReport(raw) {
     draws,
     losses,
     winPct,
+    diamondAccuracy,
     timeoutLosses,
     timeoutLossPct,
     whiteGames,
@@ -504,12 +530,14 @@ function normalizeReport(raw) {
  * @param {(filter: 'all' | 'blitz' | 'rapid') => void} [options.onTimeFilterChange]
  * @param {(scope: 'full' | 'last20') => void} [options.onScopeFilterChange]
  * @param {(target: { targetType: string, targetId: string }) => void} [options.onSelectTarget]
+ * @param {boolean} [options.embedded=false]
  */
 export function createCareerAnalyzerView(options = {}) {
   const initialUsername = typeof options.username === 'string' ? options.username.trim() : '';
 
   const state = {
     t: typeof options.t === 'function' ? options.t : defaultT,
+    embedded: Boolean(options.embedded),
     username: initialUsername,
     usernameDraft: initialUsername,
     analyzing: Boolean(options.analyzing),
@@ -577,24 +605,28 @@ export function createCareerAnalyzerView(options = {}) {
   }
 
   function buildHeaderAndSearch(t) {
-    const topRowChildren = [
-      createEl(
-        'button',
-        {
-          type: 'button',
-          className: 'cn-analyzer__back-btn',
-          on: { click: () => state.onBack() },
-        },
-        [
-          createEl('span', {
-            className: 'cn-analyzer__back-arrow',
-            attrs: { 'aria-hidden': 'true' },
-            text: '←',
-          }),
-          createEl('span', { text: t('analyzer.back') }),
-        ]
-      ),
-    ];
+    const topRowChildren = [];
+
+    if (!state.embedded) {
+      topRowChildren.push(
+        createEl(
+          'button',
+          {
+            type: 'button',
+            className: 'cn-analyzer__back-btn',
+            on: { click: () => state.onBack() },
+          },
+          [
+            createEl('span', {
+              className: 'cn-analyzer__back-arrow',
+              attrs: { 'aria-hidden': 'true' },
+              text: '←',
+            }),
+            createEl('span', { text: t('analyzer.back') }),
+          ]
+        )
+      );
+    }
 
     if (state.username) {
       topRowChildren.push(
@@ -663,14 +695,17 @@ export function createCareerAnalyzerView(options = {}) {
       [inputEl, submitBtn]
     );
 
-    const headerChildren = [
-      createEl('div', { className: 'cn-analyzer__top-row' }, topRowChildren),
+    const headerChildren = [];
+    if (topRowChildren.length > 0) {
+      headerChildren.push(createEl('div', { className: 'cn-analyzer__top-row' }, topRowChildren));
+    }
+    headerChildren.push(
       createEl('div', { className: 'cn-analyzer__heading' }, [
         createEl('h1', { className: 'cn-analyzer__title', text: t('analyzer.title') }),
         createEl('p', { className: 'cn-analyzer__subtitle', text: t('analyzer.subtitle') }),
       ]),
-      searchForm,
-    ];
+      searchForm
+    );
 
     if (state.analyzing) {
       const pct =
@@ -998,7 +1033,7 @@ export function createCareerAnalyzerView(options = {}) {
       ]
     );
 
-    const kpiGrid = createEl('div', { className: 'cn-analyzer__kpi-grid' }, [
+    const kpiTiles = [
       buildStandardKpiTile({
         id: 'elo_delta',
         labelKey: 'analyzer.progression.kpi.elo_delta',
@@ -1037,7 +1072,25 @@ export function createCareerAnalyzerView(options = {}) {
         status: k.lowTimeLoss.status,
       }),
       colorSplitTile,
-    ]);
+    ];
+
+    if (
+      k.diamondAccuracy &&
+      (k.diamondAccuracy.recent !== null || k.diamondAccuracy.delta !== null)
+    ) {
+      const diamondVal = formatPctOneDecimal(k.diamondAccuracy.recent);
+      kpiTiles.push(
+        buildStandardKpiTile({
+          id: 'diamond_accuracy',
+          labelKey: 'analyzer.progress_kpi_diamond',
+          valueText: diamondVal !== null ? `${diamondVal}%` : '—',
+          deltaText: formatSignedPctOneDecimal(k.diamondAccuracy.delta),
+          status: k.diamondAccuracy.status,
+        })
+      );
+    }
+
+    const kpiGrid = createEl('div', { className: 'cn-analyzer__kpi-grid' }, kpiTiles);
 
     const cardChildren = [
       createEl('div', { className: 'cn-analyzer__prog-header' }, [
@@ -1179,7 +1232,7 @@ export function createCareerAnalyzerView(options = {}) {
       );
     }
 
-    return createEl('article', { className: 'cn-analyzer__overview' }, [
+    const overviewChildren = [
       createEl('div', { className: 'cn-analyzer__overview-top' }, [
         createEl('span', { className: 'cn-analyzer__overview-games', text: gamesSummary }),
         createEl('span', { className: 'cn-analyzer__overview-winrate', text: `${r.winPct}%` }),
@@ -1194,7 +1247,22 @@ export function createCareerAnalyzerView(options = {}) {
         wdlSegments
       ),
       createEl('p', { className: 'cn-analyzer__overview-sides', text: sidesSummary }),
-    ]);
+    ];
+
+    if (r.diamondAccuracy && r.diamondAccuracy.count > 0 && r.diamondAccuracy.avg !== null) {
+      overviewChildren.push(
+        createEl('span', {
+          className: 'cn-analyzer__diamond-chip',
+          dataset: { diamondCount: String(r.diamondAccuracy.count) },
+          text: t('analyzer.diamond_accuracy_summary', {
+            pct: r.diamondAccuracy.avg,
+            count: r.diamondAccuracy.count,
+          }),
+        })
+      );
+    }
+
+    return createEl('article', { className: 'cn-analyzer__overview' }, overviewChildren);
   }
 
   function buildBlunderScanCard(t) {
@@ -2003,6 +2071,7 @@ export function createCareerAnalyzerView(options = {}) {
 
   function render() {
     const t = state.t;
+    root.className = state.embedded ? 'cn-analyzer is-embedded' : 'cn-analyzer';
     root.replaceChildren();
 
     const panelChildren = [];
@@ -2063,6 +2132,7 @@ export function createCareerAnalyzerView(options = {}) {
 
   function update(nextProps = {}) {
     if (typeof nextProps.t === 'function') state.t = nextProps.t;
+    if (nextProps.embedded !== undefined) state.embedded = Boolean(nextProps.embedded);
     if (typeof nextProps.username === 'string') {
       const nextUser = nextProps.username.trim();
       if (nextUser !== state.username) {

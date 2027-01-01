@@ -764,6 +764,12 @@ export function analyzeCareerGames(
       earlyResignPct: 0,
       abandonedLosses: 0,
     },
+    diamondAccuracy: {
+      avg: null,
+      count: 0,
+      whiteAvg: null,
+      blackAvg: null,
+    },
     topWhiteOpenings: [],
     topBlackOpenings: [],
     ratingContext: ratingContext || null,
@@ -838,6 +844,13 @@ export function analyzeCareerGames(
 
   let lowTimeLosses = 0;
 
+  let accSum = 0;
+  let accCount = 0;
+  let whiteAccSum = 0;
+  let whiteAccCount = 0;
+  let blackAccSum = 0;
+  let blackAccCount = 0;
+
   const whiteOpeningMap = new Map();
   const blackOpeningMap = new Map();
 
@@ -847,6 +860,21 @@ export function analyzeCareerGames(
     const gameRating = Number(playerSide?.rating);
     if (Number.isFinite(gameRating) && gameRating > 0) {
       latestRating = Math.round(gameRating);
+    }
+    const rawSideAcc = isWhite ? game.accuracies?.white : game.accuracies?.black;
+    if (rawSideAcc !== null && rawSideAcc !== undefined && rawSideAcc !== '') {
+      const accVal = Number(rawSideAcc);
+      if (Number.isFinite(accVal) && accVal >= 0 && accVal <= 100) {
+        accSum += accVal;
+        accCount += 1;
+        if (isWhite) {
+          whiteAccSum += accVal;
+          whiteAccCount += 1;
+        } else {
+          blackAccSum += accVal;
+          blackAccCount += 1;
+        }
+      }
     }
     const resultCode = String(playerSide?.result || '').trim().toLowerCase();
     const outcome = classifyResultCode(resultCode);
@@ -1117,6 +1145,12 @@ export function analyzeCareerGames(
       earlyResignLosses,
       earlyResignPct: losses > 0 ? Math.round((earlyResignLosses / losses) * 100) : 0,
       abandonedLosses,
+    },
+    diamondAccuracy: {
+      avg: accCount > 0 ? round1(accSum / accCount) : null,
+      count: accCount,
+      whiteAvg: whiteAccCount > 0 ? round1(whiteAccSum / whiteAccCount) : null,
+      blackAvg: blackAccCount > 0 ? round1(blackAccSum / blackAccCount) : null,
     },
     topWhiteOpenings: formatOpeningLeaderboard(whiteOpeningMap, 5),
     topBlackOpenings: formatOpeningLeaderboard(blackOpeningMap, 5),
@@ -1416,6 +1450,24 @@ export function analyzeLast20Progression(
     };
   }
 
+  const recentDiamond = recentReport.diamondAccuracy || { avg: null, count: 0 };
+  const baselineDiamond = baselineReport?.diamondAccuracy || { avg: null, count: 0 };
+  const diamondValid =
+    hasBaseline &&
+    recentDiamond.count >= 2 &&
+    baselineDiamond.count >= 2 &&
+    recentDiamond.avg !== null &&
+    baselineDiamond.avg !== null;
+  const diamondAccuracyKpi = buildProgressionKpi({
+    recent: recentDiamond.avg,
+    baseline: diamondValid ? baselineDiamond.avg : null,
+    delta: diamondValid ? round1(recentDiamond.avg - baselineDiamond.avg) : null,
+    higherIsBetter: true,
+    valid: diamondValid,
+    improveThreshold: 2.0,
+    regressThreshold: 2.0,
+  });
+
   const compositeKpis = [
     eloDeltaKpi,
     winRateKpi,
@@ -1424,6 +1476,9 @@ export function analyzeLast20Progression(
     lowTimeLossKpi,
     colorBalanceKpi,
   ];
+  if (diamondAccuracyKpi.status !== 'na') {
+    compositeKpis.push(diamondAccuracyKpi);
+  }
   const score = compositeKpis.reduce((sum, kpi) => sum + kpi.score, 0);
   const improvedCount = compositeKpis.filter((kpi) => kpi.score === 1).length;
   const regressedCount = compositeKpis.filter((kpi) => kpi.score === -1).length;
@@ -1456,6 +1511,7 @@ export function analyzeLast20Progression(
       whiteWin: whiteWinKpi,
       blackWin: blackWinKpi,
       colorBalance: colorBalanceKpi,
+      diamondAccuracy: diamondAccuracyKpi,
     },
     colorDipAlert,
     recentReport,

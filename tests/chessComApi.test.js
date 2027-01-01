@@ -11,6 +11,8 @@ import {
   CHESSCOM_CACHE_KEY,
   sanitizeUsername,
   computeNextEloGoal,
+  getStageForChessComElo,
+  computeChessComProgression,
   buildScoutingReport,
   fetchChessComCompanion,
   loadChessComCache,
@@ -468,4 +470,220 @@ test('fetchChessComCompanion handles 200 sync + cache + weeklyDelta, 404 not_fou
   assert.equal(loadChessComCache(storage).username, 'acorn_hero');
   clearChessComCache(storage);
   assert.equal(loadChessComCache(storage), null);
+});
+
+// ---------------------------------------------------------------------------
+// CN-085 V4.0 — Real-Elo Stage, Progression, Peaks, 20-Game Cache & Diamond Accuracy
+// ---------------------------------------------------------------------------
+
+test('CN-085: getStageForChessComElo maps all Elo bands cleanly', () => {
+  assert.deepEqual(getStageForChessComElo(0), { id: 'acorn', order: 1, minElo: 0, nextElo: 800 });
+  assert.deepEqual(getStageForChessComElo(650), { id: 'acorn', order: 1, minElo: 0, nextElo: 800 });
+  assert.deepEqual(getStageForChessComElo(799), { id: 'acorn', order: 1, minElo: 0, nextElo: 800 });
+  assert.deepEqual(getStageForChessComElo(800), { id: 'sprout', order: 2, minElo: 800, nextElo: 1000 });
+  assert.deepEqual(getStageForChessComElo(999), { id: 'sprout', order: 2, minElo: 800, nextElo: 1000 });
+  assert.deepEqual(getStageForChessComElo(1000), { id: 'sapling', order: 3, minElo: 1000, nextElo: 1200 });
+  assert.deepEqual(getStageForChessComElo(1199), { id: 'sapling', order: 3, minElo: 1000, nextElo: 1200 });
+  assert.deepEqual(getStageForChessComElo(1200), { id: 'mightyOak', order: 4, minElo: 1200, nextElo: 1400 });
+  assert.deepEqual(getStageForChessComElo(1399), { id: 'mightyOak', order: 4, minElo: 1200, nextElo: 1400 });
+  assert.deepEqual(getStageForChessComElo(1400), { id: 'mightyOak', order: 4, minElo: 1400, nextElo: 1600 });
+  assert.deepEqual(getStageForChessComElo(1750), { id: 'mightyOak', order: 4, minElo: 1400, nextElo: 1600 });
+  assert.deepEqual(getStageForChessComElo(NaN), { id: 'acorn', order: 1, minElo: 0, nextElo: 800 });
+});
+
+test('CN-085: fetchChessComCompanion preserves rapidPeak, blitzPeak, 20 recentGames with ratings, accuracies, and opening metadata', async () => {
+  const storage = createMemoryStorage();
+  const games = Array.from({ length: 24 }, (_, idx) => {
+    const isWhite = idx % 2 === 0;
+    return {
+      url: `https://www.chess.com/game/live/${1000 + idx}`,
+      time_class: idx % 3 === 0 ? 'blitz' : 'rapid',
+      end_time: 1700000000 + idx * 600,
+      eco: 'https://www.chess.com/openings/Scotch-Game-Classical-Variation',
+      white: {
+        username: isWhite ? 'diamond_player' : `rival_${idx}`,
+        result: isWhite ? 'win' : 'resigned',
+        rating: isWhite ? 920 : 910,
+      },
+      black: {
+        username: isWhite ? `rival_${idx}` : 'diamond_player',
+        result: isWhite ? 'resigned' : 'win',
+        rating: isWhite ? 910 : 925,
+      },
+      accuracies:
+        idx >= 20
+          ? { white: 82.46, black: 74.14 }
+          : idx === 19
+            ? { white: 150, black: -5 } // out-of-range ignored
+            : undefined,
+      pgn: '1. e4 e5 2. Nf3 Nc6 3. d4 exd4 1-0',
+    };
+  });
+
+  const mockFetch = async (url) => {
+    if (url.endsWith('/stats')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          chess_rapid: { last: { rating: 930 }, best: { rating: 1015 } },
+          chess_blitz: { last: { rating: 760 }, best: { rating: 840 } },
+        }),
+      };
+    }
+    if (url.endsWith('/games/archives')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          archives: ['https://api.chess.com/pub/player/diamond_player/games/2026/12'],
+        }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ games }) };
+  };
+
+  const res = await fetchChessComCompanion('diamond_player', { fetchFn: mockFetch, storage });
+  assert.equal(res.ok, true);
+  assert.equal(res.snapshot.rapidPeak, 1015);
+  assert.equal(res.snapshot.blitzPeak, 840);
+  assert.equal(res.snapshot.recentGames.length, 20, 'MAX_CACHED_RECENT_GAMES must be 20');
+
+  const latestGame = res.snapshot.recentGames[0]; // idx 23 (Black)
+  assert.equal(latestGame.url, 'https://www.chess.com/game/live/1023');
+  assert.equal(latestGame.white.rating, 910);
+  assert.equal(latestGame.black.rating, 925);
+  assert.deepEqual(latestGame.accuracies, { white: 82.5, black: 74.1 });
+  assert.equal(latestGame.openingName, 'Scotch Game Classical Variation');
+  assert.equal(latestGame.recommendedCourseId, 'scotch_game');
+
+  // idx 19 had invalid accuracies -> normalized to null
+  const invalidAccGame = res.snapshot.recentGames.find((g) => g.url.endsWith('/1019'));
+  assert.equal(invalidAccGame.accuracies, null);
+
+  // Scouting report diamondAccuracy computed from player-side accuracies on the 4 valid games:
+  // idx 20 (W: 82.5), idx 21 (B: 74.1), idx 22 (W: 82.5), idx 23 (B: 74.1) -> avg = 78.3
+  assert.deepEqual(res.snapshot.scouting.diamondAccuracy, { avg: 78.3, count: 4 });
+});
+
+test('CN-085: computeChessComProgression handles unlinked, auto format selection, explicit format override, stage progress & Diamond accuracy', () => {
+  // 1. Unlinked or missing ratings returns null
+  assert.equal(computeChessComProgression({ snapshot: null, careerCache: null }), null);
+  assert.equal(
+    computeChessComProgression({ snapshot: { username: 'empty_user', rapid: null, blitz: null } }),
+    null
+  );
+
+  // 2. Snapshot only (both ratings present, no careerCache -> defaults to blitz when tied)
+  const snapshot = {
+    username: 'acorn_hero',
+    rapid: 920,
+    blitz: 740,
+    rapidPeak: 980,
+    blitzPeak: 810,
+    weeklyDelta: 18,
+    scouting: {
+      gamesAnalyzed: 12,
+      wins: 7,
+      draws: 1,
+      losses: 4,
+      winRate: 58,
+      diamondAccuracy: { avg: 76.4, count: 5 },
+    },
+  };
+
+  const autoNoCareer = computeChessComProgression({ snapshot, preferredFormat: 'auto' });
+  assert.equal(autoNoCareer.username, 'acorn_hero');
+  assert.equal(autoNoCareer.activeFormat, 'blitz');
+  assert.equal(autoNoCareer.hasBothFormats, true);
+  assert.equal(autoNoCareer.rating, 740);
+  assert.equal(autoNoCareer.peakRating, 810);
+  assert.equal(autoNoCareer.stageId, 'acorn');
+  assert.equal(autoNoCareer.stageMinElo, 0);
+  assert.equal(autoNoCareer.stageNextElo, 800);
+  assert.equal(autoNoCareer.stageProgressPct, 93); // round(740/800*100)
+  assert.equal(autoNoCareer.pointsToNextRank, 60);
+  assert.equal(autoNoCareer.eloGoal, 800);
+  assert.equal(autoNoCareer.eloDelta, 18);
+  assert.equal(autoNoCareer.eloDeltaScope, 'week');
+  assert.deepEqual(autoNoCareer.diamondAccuracy, {
+    avg: 76.4,
+    count: 5,
+    last20Avg: 76.4,
+    last20Delta: null,
+  });
+  assert.deepEqual(autoNoCareer.last20Record, {
+    games: 12,
+    wins: 7,
+    draws: 1,
+    losses: 4,
+    winRate: 58,
+    verdict: 'steady',
+  });
+
+  // 3. With careerCache having more Rapid games -> auto picks 'rapid' and uses last20 delta + Diamond KPI
+  const careerCache = {
+    username: 'acorn_hero',
+    reports: {
+      all: { gamesAnalyzed: 55, diamondAccuracy: { avg: 79.1, count: 18 } },
+      blitz: { gamesAnalyzed: 15, diamondAccuracy: { avg: 74.0, count: 6 } },
+      rapid: { gamesAnalyzed: 40, diamondAccuracy: { avg: 81.2, count: 12 } },
+    },
+    progressions: {
+      rapid: {
+        verdict: 'improving',
+        kpis: {
+          eloDelta: { delta: 42 },
+          diamondAccuracy: { recent: 83.5, baseline: 79.0, delta: 4.5, status: 'improved' },
+        },
+        recentReport: { gamesAnalyzed: 20, wins: 13, draws: 2, losses: 5, winRate: 65 },
+      },
+      blitz: {
+        verdict: 'warning',
+        kpis: {
+          eloDelta: { delta: -24 },
+          diamondAccuracy: { recent: 71.0, baseline: 75.5, delta: -4.5, status: 'regressed' },
+        },
+        recentReport: { gamesAnalyzed: 15, wins: 5, draws: 1, losses: 9, winRate: 33 },
+      },
+    },
+  };
+
+  const autoRapid = computeChessComProgression({ snapshot, careerCache, preferredFormat: 'auto' });
+  assert.equal(autoRapid.activeFormat, 'rapid');
+  assert.equal(autoRapid.rating, 920);
+  assert.equal(autoRapid.peakRating, 980);
+  assert.equal(autoRapid.stageId, 'sprout');
+  assert.equal(autoRapid.stageProgressPct, 60); // (920 - 800) / 200 * 100
+  assert.equal(autoRapid.pointsToNextRank, 80);
+  assert.equal(autoRapid.eloDelta, 42);
+  assert.equal(autoRapid.eloDeltaScope, 'last20');
+  assert.deepEqual(autoRapid.diamondAccuracy, {
+    avg: 81.2,
+    count: 12,
+    last20Avg: 83.5,
+    last20Delta: 4.5,
+  });
+  assert.deepEqual(autoRapid.last20Record, {
+    games: 20,
+    wins: 13,
+    draws: 2,
+    losses: 5,
+    winRate: 65,
+    verdict: 'improving',
+  });
+  assert.equal(autoRapid.totalGamesAnalyzed, 40);
+
+  // 4. Explicit preferredFormat='blitz' overrides auto-selection
+  const explicitBlitz = computeChessComProgression({
+    snapshot,
+    careerCache,
+    preferredFormat: 'blitz',
+  });
+  assert.equal(explicitBlitz.activeFormat, 'blitz');
+  assert.equal(explicitBlitz.rating, 740);
+  assert.equal(explicitBlitz.eloDelta, -24);
+  assert.equal(explicitBlitz.eloDeltaScope, 'last20');
+  assert.equal(explicitBlitz.diamondAccuracy.last20Delta, -4.5);
+  assert.equal(explicitBlitz.last20Record.verdict, 'warning');
 });

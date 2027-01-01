@@ -33,6 +33,7 @@ import {
   scanGamesForBlunders,
   summarizeBlunderScan,
 } from './chess/blunderScanner.js';
+import { extractPgnMoves, sanToUci } from './chess/pgnParser.js';
 import { createCctDrill } from './drills/cctEngine.js';
 import {
   createDailySession,
@@ -86,6 +87,7 @@ import { createGistSyncClient } from './sync/gistSync.js';
 import {
   CHESSCOM_CACHE_KEY,
   sanitizeUsername,
+  computeChessComProgression,
   fetchChessComCompanion,
   loadChessComCache,
   clearChessComCache,
@@ -572,6 +574,8 @@ export function createChessNutsApp({
         scanTotal: 0,
         lastScanResult: null,
       };
+      scanningGameUrl = null;
+      scanResultsByUrl = {};
       const restoredCareerCache = loadCareerCache(resolvedStorage);
       careerAnalyzerState = {
         ...careerAnalyzerState,
@@ -614,6 +618,9 @@ export function createChessNutsApp({
   let activeCourseOpeningId = null;
   let activeCareerAnalyzer = false;
   let activeSosCoach = false;
+  let reviewSubTab = null;
+  let scanningGameUrl = null;
+  let scanResultsByUrl = {};
   let recentDrillIds = loadRecentDrillIds();
   let copilotState = loadCopilotState(resolvedStorage);
   let sosCooldownInterval = null;
@@ -1419,6 +1426,8 @@ export function createChessNutsApp({
       errorCode: chessComState.errorCode || null,
       rapid: snap?.rapid ?? null,
       blitz: snap?.blitz ?? null,
+      rapidPeak: snap?.rapidPeak ?? null,
+      blitzPeak: snap?.blitzPeak ?? null,
       baselineRating: snap?.baselineRating ?? null,
       weeklyDelta: snap?.weeklyDelta ?? 0,
       eloGoal: snap?.eloGoal ?? null,
@@ -1431,6 +1440,217 @@ export function createChessNutsApp({
       scanTotal: chessComState.scanTotal || 0,
       lastScanResult: chessComState.lastScanResult || null,
     };
+  }
+
+  function getChessComProgression() {
+    const profile = profileStore.getState();
+    return computeChessComProgression({
+      snapshot: chessComState.snapshot,
+      careerCache: careerAnalyzerState.cache,
+      preferredFormat: profile.preferredEloFormat || 'auto',
+    });
+  }
+
+  function getTopCoachPrescription(progression = getChessComProgression()) {
+    const cache = careerAnalyzerState.cache;
+    const progUser = progression?.username || sanitizeUsername(profileStore.getState().chessComUsername || '');
+    const cacheUser = sanitizeUsername(cache?.username || '');
+    const cacheMatches = Boolean(cache && (!progUser || !cacheUser || cacheUser === progUser));
+
+    if (cacheMatches && cache.reports) {
+      const formatKey = progression?.activeFormat;
+      const candidateReports = [
+        formatKey ? cache.reports[formatKey] : null,
+        cache.reports.all,
+      ].filter(Boolean);
+
+      for (const rep of candidateReports) {
+        const diags = Array.isArray(rep?.diagnostics) ? rep.diagnostics : [];
+        const top = diags.find((d) => d && typeof d === 'object' && d.severity !== 'positive');
+        if (top) {
+          return {
+            ruleId: top.ruleId || null,
+            titleKey: top.titleKey,
+            bodyKey: top.bodyKey,
+            actionKey: top.actionKey,
+            params: top.params && typeof top.params === 'object' ? { ...top.params } : {},
+            severity: top.severity || 'medium',
+            targetType: top.targetType || null,
+            targetId: top.targetId || null,
+            openingName: top.params?.openingName || null,
+            winRate: top.params?.winPct ?? null,
+          };
+        }
+      }
+    }
+
+    const topLeak = chessComState.snapshot?.scouting?.topLeak || null;
+    if (topLeak && topLeak.openingName) {
+      return {
+        ruleId: 'scouting_top_leak',
+        titleKey: 'coach.prescription_leak_title',
+        bodyKey: 'coach.prescription_leak_body',
+        actionKey: 'coach.prescription_cta',
+        params: {
+          opening: topLeak.openingName,
+          winRate: topLeak.winRate,
+        },
+        severity: 'medium',
+        targetType: topLeak.recommendedCourseId ? 'course' : 'tab',
+        targetId: topLeak.recommendedCourseId || 'openings',
+        openingName: topLeak.openingName,
+        winRate: topLeak.winRate,
+      };
+    }
+
+    return null;
+  }
+
+  function selectEloFormat(format) {
+    profileStore.setPreferredEloFormat(format);
+    render();
+    return getChessComProgression();
+  }
+
+  function launchCoachPrescription(prescription = getTopCoachPrescription()) {
+    sfxEngine.unlock();
+    if (!prescription || typeof prescription !== 'object') {
+      startDailyWorkout();
+      return;
+    }
+    handleCareerTargetSelect({
+      targetType: prescription.targetType,
+      targetId: prescription.targetId,
+    });
+  }
+
+  function getDefaultReviewSubTab() {
+    const profile = profileStore.getState();
+    const snap = chessComState.snapshot;
+    const isLinked = Boolean(profile.chessComUsername || snap?.username);
+    const hasRecentGames = Array.isArray(snap?.recentGames) && snap.recentGames.length > 0;
+    if (isLinked && hasRecentGames) {
+      return 'games';
+    }
+    if (mistakeQueue.getUnmasteredCount() > 0) {
+      return 'blunders';
+    }
+    return 'games';
+  }
+
+  function getEffectiveReviewSubTab() {
+    if (reviewSubTab === 'games' || reviewSubTab === 'blunders' || reviewSubTab === 'analyzer') {
+      return reviewSubTab;
+    }
+    return getDefaultReviewSubTab();
+  }
+
+  function setReviewSubTab(subTab) {
+    if (subTab !== 'games' && subTab !== 'blunders' && subTab !== 'analyzer') {
+      return getEffectiveReviewSubTab();
+    }
+    reviewSubTab = subTab;
+    activeCareerAnalyzer = false;
+    render();
+    return reviewSubTab;
+  }
+
+  function openGamesHub(subTab = null) {
+    clearTimers();
+    activeSession = null;
+    activeOpeningSession = null;
+    activeSparringSession = null;
+    activeCourseOpeningId = null;
+    activeSosCoach = false;
+    activeCareerAnalyzer = false;
+    if (subTab === 'games' || subTab === 'blunders' || subTab === 'analyzer') {
+      reviewSubTab = subTab;
+    } else {
+      reviewSubTab = getDefaultReviewSubTab();
+    }
+    profileStore.setActiveTab('review');
+    render();
+    return reviewSubTab;
+  }
+
+  function scanSingleChessComGame(game) {
+    if (!game || typeof game !== 'object') {
+      return { ok: false, count: 0, blunders: [], error: 'invalid_game' };
+    }
+    const profile = profileStore.getState();
+    const snap = chessComState.snapshot;
+    const username = sanitizeUsername(
+      profile.chessComUsername || snap?.username || game.white?.username || ''
+    );
+    if (!username) {
+      return { ok: false, count: 0, blunders: [], error: 'no_username' };
+    }
+
+    const gameKey = typeof game.url === 'string' && game.url ? game.url : '__single__';
+    scanningGameUrl = gameKey;
+    render();
+
+    const blunders = scanGamesForBlunders(username, [game], {
+      maxGames: 1,
+      maxBlunders: 3,
+    });
+    for (const blunder of blunders) {
+      mistakeQueue.recordMistake(blunder);
+    }
+
+    if (typeof game.url === 'string' && game.url) {
+      scanResultsByUrl[game.url] = { count: blunders.length };
+    }
+    scanningGameUrl = null;
+    render();
+
+    return { ok: true, count: blunders.length, blunders };
+  }
+
+  function sparChessComGame(game) {
+    if (!game || typeof game !== 'object') return null;
+    const profile = profileStore.getState();
+    const snap = chessComState.snapshot;
+    const user = sanitizeUsername(profile.chessComUsername || snap?.username || '');
+    const whiteUser = sanitizeUsername(game.white?.username || '');
+    const blackUser = sanitizeUsername(game.black?.username || '');
+    const isBlack = Boolean(user && blackUser === user && whiteUser !== user);
+    const playerSide = isBlack ? 'black' : 'white';
+    const opponent = isBlack
+      ? game.white?.username || 'Opponent'
+      : game.black?.username || 'Opponent';
+
+    const moves = extractPgnMoves(typeof game.pgn === 'string' ? game.pgn : '');
+    const controller = createBoardController({ fen: INITIAL_FEN });
+    const targetPly =
+      moves.length > 0 ? Math.min(moves.length, Math.min(16, Math.max(2, moves.length - 2))) : 0;
+
+    for (let i = 0; i < targetPly; i += 1) {
+      const fen = controller.getFen();
+      const parsed = sanToUci(fen, moves[i]);
+      if (parsed) {
+        const res = controller.makeMove(parsed);
+        if (!res.ok) break;
+      } else {
+        const cleanTarget = moves[i].replace(/[+#!?]+$/g, '');
+        const match = controller.getLegalMoves().find((m) => {
+          const mSan = moveToSan(fen, m);
+          return mSan && mSan.replace(/[+#!?]+$/g, '') === cleanTarget;
+        });
+        if (!match) break;
+        const res = controller.makeMove(match);
+        if (!res.ok) break;
+      }
+    }
+
+    sfxEngine.unlock();
+    return startSparringSession({
+      fen: controller.getFen(),
+      playerSide,
+      level: 'squirrel_1050',
+      titleKey: 'games_hub.spar_title',
+      titleParams: { opponent },
+    });
   }
 
   function terminateBlunderWorker() {
@@ -1681,6 +1901,8 @@ export function createChessNutsApp({
       scanTotal: 0,
       lastScanResult: null,
     };
+    scanningGameUrl = null;
+    scanResultsByUrl = {};
     render();
   }
 
@@ -1961,8 +2183,17 @@ export function createChessNutsApp({
         ? currentProgression.recentReport
         : fullReport;
     const scannableGames = getAnalyzerGamesForCurrentFilter();
+    const isAnalyzerOpen = Boolean(
+      activeCareerAnalyzer ||
+        (profile.activeTab === 'review' &&
+          reviewSubTab === 'analyzer' &&
+          !activeSession &&
+          !activeOpeningSession &&
+          !activeSparringSession &&
+          !activeSosCoach)
+    );
     return {
-      open: activeCareerAnalyzer,
+      open: isAnalyzerOpen,
       username: profile.chessComUsername || careerAnalyzerState.username || '',
       timeFilter,
       scopeFilter,
@@ -1994,7 +2225,8 @@ export function createChessNutsApp({
     activeSparringSession = null;
     activeCourseOpeningId = null;
     activeSosCoach = false;
-    activeCareerAnalyzer = true;
+    activeCareerAnalyzer = false;
+    reviewSubTab = 'analyzer';
     const savedUser = profileStore.getState().chessComUsername;
     if (savedUser) {
       careerAnalyzerState = {
@@ -2002,12 +2234,16 @@ export function createChessNutsApp({
         username: savedUser,
       };
     }
+    profileStore.setActiveTab('review');
     render();
     return getCareerAnalyzerState();
   }
 
   function closeCareerAnalyzer() {
     activeCareerAnalyzer = false;
+    if (reviewSubTab === 'analyzer') {
+      reviewSubTab = getDefaultReviewSubTab();
+    }
     render();
   }
 
@@ -2187,17 +2423,27 @@ export function createChessNutsApp({
 
     if (targetType === 'tab') {
       activeCourseOpeningId = null;
-      profileStore.setActiveTab(targetId || 'openings');
+      const nextTab = targetId || 'openings';
+      if (nextTab === 'review') {
+        reviewSubTab = 'blunders';
+      }
+      profileStore.setActiveTab(nextTab);
       render();
       return;
     }
 
     if (targetType === 'sparring') {
+      if (reviewSubTab === 'analyzer') {
+        reviewSubTab = null;
+      }
       startSparringSession({ fen: INITIAL_FEN, playerSide: 'white', level: 'squirrel_1050' });
       return;
     }
 
     if (targetType === 'track' && targetId) {
+      if (reviewSubTab === 'analyzer') {
+        reviewSubTab = null;
+      }
       startTrackSession(targetId);
       return;
     }
@@ -3875,6 +4121,8 @@ export function createChessNutsApp({
     }
 
     const liveTiltState = getLiveTiltState();
+    const chessComProgression = getChessComProgression();
+    const topCoachPrescription = getTopCoachPrescription(chessComProgression);
     const hero = Components.createHomeHeroCard({
       container: mainViewEl,
       t: i18n.t,
@@ -3893,6 +4141,8 @@ export function createChessNutsApp({
       quests: mapQuestsForHome(prog.quests),
       lastCourse: resolveLastCourse(profile.lastCourseId),
       chessCom: getChessComProp(),
+      chessComProgression,
+      topCoachPrescription,
       copilotStatus: getEffectiveCopilotStatus(liveTiltState),
       warmupMode: copilotState.warmupMode,
       tiltAlert: liveTiltState,
@@ -3900,6 +4150,16 @@ export function createChessNutsApp({
       onOpenSettings: () => {
         settingsOpen = true;
         renderSettingsDrawer();
+      },
+      onSelectEloFormat: (format) => {
+        selectEloFormat(format);
+      },
+      onLaunchCoachPrescription: (prescription) => {
+        launchCoachPrescription(prescription || topCoachPrescription);
+      },
+      onOpenGamesHub: (subTab) => {
+        sfxEngine.unlock();
+        openGamesHub(subTab);
       },
       onStartSession: () => {
         sfxEngine.unlock();
@@ -4547,7 +4807,19 @@ export function createChessNutsApp({
         blunderJarReward: prog.blunderJarReward,
         blunderJarClaimable: prog.blunderJarClaimable,
         blunderJarClaimedThisWeek: prog.blunderJarClaimedThisWeek,
+        chessComProgression: getChessComProgression(),
         assetBasePath: resolvedAssetBase,
+        onSelectEloFormat: (format) => {
+          selectEloFormat(format);
+        },
+        onOpenCareerAnalyzer: () => {
+          sfxEngine.unlock();
+          openCareerAnalyzer();
+        },
+        onConnectChessCom: () => {
+          profileStore.setActiveTab('today');
+          render();
+        },
         onClaimBlunderJar: () => {
           const res = progressionEngine.claimBlunderJarReward();
           if (res.ok) {
@@ -4601,11 +4873,47 @@ export function createChessNutsApp({
         ...item,
         isDue: !item.dueDate || item.dueDate <= todayKey,
       }));
+      const profile = profileStore.getState();
+      const snap = chessComState.snapshot;
+      const activeSubTab = getEffectiveReviewSubTab();
+      const gamesHub = {
+        enabled: true,
+        activeSubTab,
+        username: profile.chessComUsername || snap?.username || null,
+        recentGames: Array.isArray(snap?.recentGames) ? snap.recentGames : [],
+        syncing: Boolean(chessComState.loading),
+        scanningGameUrl,
+        scanResultsByUrl: { ...scanResultsByUrl },
+      };
+
       const reviewView = Components.createReviewQueueView({
         container: mainViewEl,
         t: i18n.t,
         items,
+        gamesHub,
         assetBasePath: resolvedAssetBase,
+        onSubTabChange: (nextSubTab) => {
+          setReviewSubTab(nextSubTab);
+        },
+        onScanSingleGame: (game) => {
+          sfxEngine.unlock();
+          return scanSingleChessComGame(game);
+        },
+        onSparGame: (game) => {
+          return sparChessComGame(game);
+        },
+        onSyncGames: () => {
+          sfxEngine.unlock();
+          return syncChessCom();
+        },
+        onGoCoach: () => {
+          profileStore.setActiveTab('today');
+          render();
+        },
+        onMountAnalyzer: (hostEl) => {
+          if (!hostEl) return;
+          mountCareerAnalyzerInto(hostEl, { embedded: true });
+        },
         onStartRevenge: () => {
           sfxEngine.unlock();
           startRevengeSession();
@@ -5226,8 +5534,8 @@ export function createChessNutsApp({
     }
   }
 
-  function renderCareerAnalyzerView() {
-    renderBottomNav(false);
+  function mountCareerAnalyzerInto(hostEl, { embedded = false } = {}) {
+    if (!hostEl) return null;
     const analyzerState = getCareerAnalyzerState();
 
     if (typeof Components.createCareerAnalyzerView === 'function') {
@@ -5239,7 +5547,8 @@ export function createChessNutsApp({
           }
         : null;
       const view = Components.createCareerAnalyzerView({
-        container: mainViewEl,
+        container: hostEl,
+        embedded: Boolean(embedded),
         t: i18n.t,
         username: analyzerState.username,
         timeFilter: analyzerState.timeFilter,
@@ -5269,10 +5578,10 @@ export function createChessNutsApp({
         onBack: () => closeCareerAnalyzer(),
       });
       currentMainComponents.push(view);
-      return;
+      return view;
     }
 
-    if (!doc || !mainViewEl) return;
+    if (!doc) return null;
     const fallback = doc.createElement('section');
     fallback.className = 'cn-career-analyzer-fallback';
     const backBtn = doc.createElement('button');
@@ -5281,7 +5590,13 @@ export function createChessNutsApp({
     backBtn.textContent = tWithFallback('analyzer.back', 'Back');
     backBtn.addEventListener('click', () => closeCareerAnalyzer());
     fallback.appendChild(backBtn);
-    mainViewEl.appendChild(fallback);
+    hostEl.appendChild(fallback);
+    return null;
+  }
+
+  function renderCareerAnalyzerView() {
+    renderBottomNav(false);
+    mountCareerAnalyzerInto(mainViewEl, { embedded: false });
   }
 
   function renderSosCoachView() {
@@ -5518,6 +5833,19 @@ export function createChessNutsApp({
     getCareerAnalyzerState,
     sparReviewItem,
     getChessComState: () => getChessComProp(),
+    getChessComProgression,
+    getTopCoachPrescription,
+    selectEloFormat,
+    launchCoachPrescription,
+    openGamesHub,
+    setReviewSubTab,
+    getReviewSubTab: () => getEffectiveReviewSubTab(),
+    scanSingleChessComGame,
+    sparChessComGame,
+    getGameScanState: () => ({
+      scanningGameUrl,
+      scanResultsByUrl: { ...scanResultsByUrl },
+    }),
     getActiveVictoryModal: () => activeVictoryModal,
     openSettings: () => {
       settingsOpen = true;

@@ -358,9 +358,493 @@
   transform: translateY(2px);
 }
 
-.cn-review button:focus-visible {
+.cn-review button:focus-visible,
+.cn-review a:focus-visible {
   outline: 2px solid var(--cn-border-focus);
   outline-offset: 2px;
+}
+
+/* ==========================================================================
+   V4.0 3-Sub-Tab "My Games" Hub (Spec 09 CN-086)
+   ========================================================================== */
+.cn-review__subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1.5px solid var(--cn-border-default);
+  box-shadow: var(--cn-shadow-card);
+}
+
+.cn-review__subtab-btn {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 6px 6px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-review__subtab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-review__subtab-btn:hover:not(.is-active) {
+  color: var(--cn-text-primary);
+  background: var(--cn-bg-surface-elevated);
+}
+
+.cn-review__subtab-btn.is-active {
+  background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-action-primary-bg) 100%);
+  border-color: var(--cn-acorn-300);
+  color: var(--cn-action-primary-text);
+  box-shadow: 0 2px 0 var(--cn-acorn-700);
+}
+
+.cn-review__subtab-btn:active {
+  transform: scale(0.98);
+}
+
+.cn-review__subtab-badge {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-danger);
+  color: var(--cn-parchment-50);
+  font-family: var(--cn-font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cn-review__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+  min-width: 0;
+}
+
+.cn-review__analyzer-host {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---- Games Panel Header & Unlinked / Empty States ---- */
+.cn-review__games-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cn-review__games-head-copy {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-review__sync-btn {
+  min-height: var(--cn-touch-min);
+  padding: 8px 14px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-border-forest);
+  background: var(--cn-bg-surface-forest);
+  color: var(--cn-forest-200);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: filter var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+[data-theme='light'] .cn-review__sync-btn {
+  color: var(--cn-forest-800);
+}
+
+.cn-review__sync-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.cn-review__sync-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.cn-review__sync-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cn-review__unlinked-card,
+.cn-review__empty-games {
+  padding: var(--cn-space-6) var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(44, 163, 166, 0.18) 0%, transparent 56%),
+    var(--cn-bg-surface);
+  border: 1.5px solid var(--cn-border-teal);
+  box-shadow: var(--cn-shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--cn-space-3);
+}
+
+.cn-review__unlinked-icon,
+.cn-review__empty-games-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface-teal);
+  border: 1.5px solid var(--cn-border-teal);
+  display: grid;
+  place-items: center;
+  font-size: 1.55rem;
+}
+
+.cn-review__unlinked-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cn-text-primary);
+}
+
+.cn-review__unlinked-body,
+.cn-review__empty-games-text {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  line-height: 1.48;
+  color: var(--cn-text-secondary);
+  max-width: 36ch;
+}
+
+.cn-review__unlinked-cta {
+  width: 100%;
+  min-height: 50px;
+  margin-top: var(--cn-space-1);
+  padding: 12px var(--cn-space-5);
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: linear-gradient(180deg, var(--cn-forest-500) 0%, var(--cn-action-forest-bg) 100%);
+  color: var(--cn-action-forest-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  box-shadow: var(--cn-shadow-tactile-forest);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-review__unlinked-cta:active {
+  transform: translateY(3px);
+}
+
+/* ---- Recent Games List & Game Cards ---- */
+.cn-review__games-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cn-review__game-card {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  border-left-width: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cn-review__game-card.is-outcome-win {
+  border-left-color: var(--cn-forest-400);
+}
+
+.cn-review__game-card.is-outcome-draw {
+  border-left-color: var(--cn-acorn-400);
+}
+
+.cn-review__game-card.is-outcome-loss {
+  border-left-color: var(--cn-danger);
+}
+
+.cn-review__game-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cn-review__game-opponent-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cn-review__color-dot {
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.cn-review__game-opponent {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-review__game-opp-elo {
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-muted);
+  flex-shrink: 0;
+}
+
+.cn-review__game-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cn-review__outcome-pill {
+  padding: 2px 9px;
+  border-radius: var(--cn-radius-pill);
+  font-family: var(--cn-font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cn-review__outcome-pill.is-win {
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-500);
+  color: var(--cn-forest-200);
+}
+
+.cn-review__outcome-pill.is-draw {
+  background: rgba(232, 184, 90, 0.16);
+  border: 1px solid rgba(232, 184, 90, 0.5);
+  color: var(--cn-text-accent);
+}
+
+.cn-review__outcome-pill.is-loss {
+  background: var(--cn-danger-soft);
+  border: 1px solid rgba(229, 83, 83, 0.55);
+  color: var(--cn-danger-light);
+}
+
+[data-theme='light'] .cn-review__outcome-pill.is-win {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
+[data-theme='light'] .cn-review__outcome-pill.is-loss {
+  background: #fdeaea;
+  color: var(--cn-danger-strong);
+}
+
+.cn-review__format-pill {
+  padding: 2px 8px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-default);
+  color: var(--cn-text-secondary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cn-review__diamond-badge {
+  padding: 2px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-teal);
+  border: 1px solid var(--cn-teal-400);
+  color: var(--cn-teal-200);
+  font-family: var(--cn-font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .cn-review__diamond-badge {
+  background: var(--cn-teal-100);
+  border-color: var(--cn-teal-600);
+  color: var(--cn-teal-800);
+}
+
+.cn-review__game-opening {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-review__game-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cn-review__game-btn {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 8px 6px;
+  border-radius: var(--cn-radius-md);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: filter var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-review__game-btn.is-diamond {
+  border: 1.5px solid var(--cn-border-teal);
+  background: var(--cn-bg-surface-teal);
+  color: var(--cn-teal-200);
+}
+
+[data-theme='light'] .cn-review__game-btn.is-diamond {
+  background: var(--cn-teal-100);
+  color: var(--cn-teal-800);
+}
+
+.cn-review__game-btn.is-scan {
+  border: none;
+  background: var(--cn-action-forest-bg);
+  color: var(--cn-action-forest-text);
+  box-shadow: 0 3px 0 var(--cn-forest-800);
+}
+
+.cn-review__game-btn.is-scan.is-scanning {
+  background: var(--cn-teal-700);
+  box-shadow: 0 2px 0 var(--cn-teal-900);
+}
+
+.cn-review__game-btn.is-spar {
+  border: 1.5px solid rgba(232, 184, 90, 0.5);
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-accent);
+}
+
+.cn-review__game-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.cn-review__game-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.cn-review__game-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cn-review__game-scan-status {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--cn-radius-sm);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cn-review__game-scan-status.is-clean {
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-500);
+  color: var(--cn-forest-200);
+}
+
+.cn-review__game-scan-status.is-found {
+  background: rgba(232, 184, 90, 0.16);
+  border: 1px solid rgba(232, 184, 90, 0.5);
+  color: var(--cn-text-accent);
+}
+
+[data-theme='light'] .cn-review__game-scan-status.is-clean {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
+[data-theme='light'] .cn-review__game-scan-status.is-found {
+  background: var(--cn-wood-50);
+  color: var(--cn-acorn-700);
+}
+
+@media (max-width: 380px) {
+  .cn-review {
+    padding-left: var(--cn-space-3);
+    padding-right: var(--cn-space-3);
+  }
+
+  .cn-review__subtab-btn {
+    padding: 6px 4px;
+    font-size: 0.72rem;
+  }
+
+  .cn-review__game-btn {
+    padding: 8px 4px;
+    font-size: 0.72rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -371,7 +855,11 @@
   .cn-review__empty-cta:active,
   .cn-review__revenge-cta:active,
   .cn-review__spar-btn:active,
-  .cn-review__retry-btn:active {
+  .cn-review__retry-btn:active,
+  .cn-review__subtab-btn:active,
+  .cn-review__sync-btn:active:not(:disabled),
+  .cn-review__unlinked-cta:active,
+  .cn-review__game-btn:active:not(:disabled) {
     transform: none;
   }
 }

@@ -10,9 +10,126 @@ import {
 
 const STAGE_ORDER = Object.freeze(['acorn', 'sprout', 'sapling', 'mightyOak']);
 const OAK_SUBTABS = Object.freeze(['growth', 'shop', 'badges']);
+const NEXT_STAGE_MAP = Object.freeze({
+  acorn: 'sprout',
+  sprout: 'sapling',
+  sapling: 'mightyOak',
+  mightyOak: null,
+});
 
 function normalizeOakTab(value) {
   return OAK_SUBTABS.includes(value) ? value : 'growth';
+}
+
+function toFiniteOrNull(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function formatAccPct(value) {
+  const num = toFiniteOrNull(value);
+  if (num === null) return null;
+  const clamped = Math.max(0, Math.min(100, num));
+  return Math.round(clamped * 10) / 10;
+}
+
+function formatSignedNumber(value, decimals = 0) {
+  const num = toFiniteOrNull(value);
+  if (num === null) return null;
+  const factor = decimals > 0 ? 10 ** decimals : 1;
+  const rounded = Math.round(num * factor) / factor;
+  if (rounded > 0) return `+${rounded}`;
+  return String(rounded);
+}
+
+function normalizeChessComProgression(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ratingNum = toFiniteOrNull(raw.rating);
+  if (ratingNum === null || ratingNum <= 0) return null;
+
+  const rapidNum = toFiniteOrNull(raw.rapid);
+  const blitzNum = toFiniteOrNull(raw.blitz);
+  const rapid = rapidNum !== null && rapidNum > 0 ? Math.round(rapidNum) : null;
+  const blitz = blitzNum !== null && blitzNum > 0 ? Math.round(blitzNum) : null;
+  const rapidPeakNum = toFiniteOrNull(raw.rapidPeak);
+  const blitzPeakNum = toFiniteOrNull(raw.blitzPeak);
+  const peakRatingNum = toFiniteOrNull(raw.peakRating);
+
+  const stageId = normalizeStageId(raw.stageId ?? 'acorn');
+  const stageMinElo = Math.max(0, Math.round(toFiniteOrNull(raw.stageMinElo) ?? 0));
+  const stageNextElo = Math.max(
+    stageMinElo + 1,
+    Math.round(toFiniteOrNull(raw.stageNextElo) ?? Math.max(800, ratingNum))
+  );
+  const rating = Math.round(ratingNum);
+  const rawPct = toFiniteOrNull(raw.stageProgressPct);
+  const computedPct = Math.round(
+    ((rating - stageMinElo) / Math.max(1, stageNextElo - stageMinElo)) * 100
+  );
+  const stageProgressPct = Math.max(0, Math.min(100, Math.round(rawPct ?? computedPct)));
+  const rawPts = toFiniteOrNull(raw.pointsToNextRank);
+  const pointsToNextRank = Math.max(0, Math.round(rawPts ?? Math.max(0, stageNextElo - rating)));
+
+  const rawDiamond =
+    raw.diamondAccuracy && typeof raw.diamondAccuracy === 'object' ? raw.diamondAccuracy : {};
+  const rawLast20 =
+    raw.last20Record && typeof raw.last20Record === 'object' ? raw.last20Record : null;
+  let last20Record = null;
+  if (rawLast20) {
+    const games = Math.max(0, Math.trunc(toFiniteOrNull(rawLast20.games) ?? 0));
+    const wins = Math.max(0, Math.trunc(toFiniteOrNull(rawLast20.wins) ?? 0));
+    const draws = Math.max(0, Math.trunc(toFiniteOrNull(rawLast20.draws) ?? 0));
+    const losses = Math.max(0, Math.trunc(toFiniteOrNull(rawLast20.losses) ?? 0));
+    const total = games || wins + draws + losses;
+    if (total > 0) {
+      const computedWr = Math.round((wins / total) * 100);
+      last20Record = {
+        games: total,
+        wins,
+        draws,
+        losses,
+        winRate: Math.max(0, Math.min(100, Math.round(toFiniteOrNull(rawLast20.winRate) ?? computedWr))),
+        verdict: typeof rawLast20.verdict === 'string' ? rawLast20.verdict : null,
+      };
+    }
+  }
+
+  const rawDelta = toFiniteOrNull(raw.eloDelta);
+
+  return {
+    username:
+      typeof raw.username === 'string' && raw.username.trim().length > 0
+        ? raw.username.trim()
+        : null,
+    activeFormat: raw.activeFormat === 'rapid' ? 'rapid' : 'blitz',
+    hasBothFormats:
+      typeof raw.hasBothFormats === 'boolean'
+        ? raw.hasBothFormats
+        : Boolean(rapid !== null && blitz !== null),
+    rating,
+    rapid,
+    blitz,
+    rapidPeak: rapidPeakNum !== null && rapidPeakNum > 0 ? Math.round(rapidPeakNum) : null,
+    blitzPeak: blitzPeakNum !== null && blitzPeakNum > 0 ? Math.round(blitzPeakNum) : null,
+    peakRating: peakRatingNum !== null && peakRatingNum > 0 ? Math.round(peakRatingNum) : null,
+    stageId,
+    stageMinElo,
+    stageNextElo,
+    stageProgressPct,
+    pointsToNextRank,
+    eloGoal: Math.max(0, Math.round(toFiniteOrNull(raw.eloGoal) ?? 0)),
+    eloDelta: rawDelta !== null ? Math.round(rawDelta) : null,
+    eloDeltaScope: raw.eloDeltaScope === 'last20' ? 'last20' : 'week',
+    diamondAccuracy: {
+      avg: formatAccPct(rawDiamond.avg),
+      count: Math.max(0, Math.trunc(toFiniteOrNull(rawDiamond.count) ?? 0)),
+      last20Avg: formatAccPct(rawDiamond.last20Avg),
+      last20Delta: toFiniteOrNull(rawDiamond.last20Delta),
+    },
+    last20Record,
+    totalGamesAnalyzed: Math.max(0, Math.trunc(toFiniteOrNull(raw.totalGamesAnalyzed) ?? 0)),
+  };
 }
 
 const DEFAULT_SHOP_ITEMS = Object.freeze([
@@ -212,6 +329,10 @@ function normalizeAchievements(explicitAchievements, progState) {
  * @param {() => void} [options.onClaimBlunderJar]
  * @param {(itemId: string) => void} [options.onBuyItem]
  * @param {(itemId: string) => void} [options.onEquipItem]
+ * @param {object | null} [options.chessComProgression=null]
+ * @param {(format: 'blitz' | 'rapid') => void} [options.onSelectEloFormat]
+ * @param {() => void} [options.onOpenCareerAnalyzer]
+ * @param {() => void} [options.onConnectChessCom]
  */
 export function createOakProfileView(options = {}) {
   const initialProg = options.state && typeof options.state === 'object' ? { ...options.state } : {};
@@ -242,6 +363,13 @@ export function createOakProfileView(options = {}) {
       typeof options.onClaimBlunderJar === 'function' ? options.onClaimBlunderJar : () => {},
     onBuyItem: typeof options.onBuyItem === 'function' ? options.onBuyItem : () => {},
     onEquipItem: typeof options.onEquipItem === 'function' ? options.onEquipItem : () => {},
+    chessComProgression: normalizeChessComProgression(options.chessComProgression),
+    onSelectEloFormat:
+      typeof options.onSelectEloFormat === 'function' ? options.onSelectEloFormat : null,
+    onOpenCareerAnalyzer:
+      typeof options.onOpenCareerAnalyzer === 'function' ? options.onOpenCareerAnalyzer : null,
+    onConnectChessCom:
+      typeof options.onConnectChessCom === 'function' ? options.onConnectChessCom : null,
   };
 
   const root = createEl('section', {
@@ -280,9 +408,289 @@ export function createOakProfileView(options = {}) {
     ]);
   }
 
+  function buildChessComProgressDashboard() {
+    const prog = viewState.chessComProgression;
+    if (!prog) return null;
+    const t = viewState.t;
+
+    const headerChildren = [
+      createEl('h2', {
+        className: 'cn-oak__cc-title',
+        text: t('oak.chesscom_progress.title'),
+      }),
+    ];
+    if (prog.username) {
+      headerChildren.push(
+        createEl('span', {
+          className: 'cn-oak__cc-handle',
+          text: `@${prog.username}`,
+        })
+      );
+    }
+
+    const formats = [
+      { id: 'blitz', rating: prog.blitz, peak: prog.blitzPeak },
+      { id: 'rapid', rating: prog.rapid, peak: prog.rapidPeak },
+    ];
+
+    const ratingCards = formats.map((fmt) => {
+      const isActive = prog.activeFormat === fmt.id;
+      const canSelect = Boolean(fmt.rating !== null && viewState.onSelectEloFormat);
+      const showDelta = isActive && prog.eloDelta !== null && prog.eloDelta !== 0;
+
+      const cardChildren = [
+        createEl('span', {
+          className: 'cn-oak__cc-fmt-label',
+          text: t(`coach.format_${fmt.id}`),
+        }),
+        createEl('span', {
+          className: 'cn-oak__cc-fmt-elo',
+          text: fmt.rating !== null ? String(fmt.rating) : '—',
+        }),
+      ];
+
+      if (fmt.peak !== null) {
+        cardChildren.push(
+          createEl('span', {
+            className: 'cn-oak__cc-fmt-peak',
+            text: t('oak.chesscom_progress.peak_label', { elo: fmt.peak }),
+          })
+        );
+      }
+
+      if (showDelta) {
+        const isPos = prog.eloDelta > 0;
+        const deltaKey =
+          prog.eloDeltaScope === 'last20' ? 'coach.delta_last20' : 'coach.delta_week';
+        cardChildren.push(
+          createEl('span', {
+            className: `cn-oak__cc-delta ${isPos ? 'is-positive' : 'is-negative'}`,
+            text: t(deltaKey, { delta: formatSignedNumber(prog.eloDelta, 0) }),
+          })
+        );
+      }
+
+      return createEl(
+        'button',
+        {
+          type: 'button',
+          className: `cn-oak__cc-rating-card${isActive ? ' is-active' : ''}${
+            fmt.rating === null ? ' is-empty' : ''
+          }`,
+          disabled: !canSelect,
+          dataset: { eloFormat: fmt.id },
+          attrs: { 'aria-pressed': String(isActive) },
+          on: {
+            click: () => {
+              if (!canSelect || isActive) return;
+              viewState.onSelectEloFormat(fmt.id);
+            },
+          },
+        },
+        cardChildren
+      );
+    });
+
+    const nextStageId = NEXT_STAGE_MAP[prog.stageId];
+    const climbStatusText =
+      nextStageId && prog.pointsToNextRank > 0
+        ? t('coach.points_to_rank', {
+            pts: prog.pointsToNextRank,
+            stage: t(growthStages[nextStageId].titleKey),
+          })
+        : t('coach.max_stage_reached');
+
+    const climbBlock = createEl('div', { className: 'cn-oak__cc-climb' }, [
+      createEl('div', { className: 'cn-oak__cc-climb-meta' }, [
+        createEl('span', {
+          className: 'cn-oak__cc-climb-label',
+          text: t('coach.elo_climb_label'),
+        }),
+        createEl('span', {
+          className: 'cn-oak__cc-climb-ratio',
+          text: `${prog.rating} / ${prog.stageNextElo}`,
+        }),
+      ]),
+      createEl(
+        'div',
+        {
+          className: 'cn-oak__cc-climb-track',
+          attrs: {
+            role: 'progressbar',
+            'aria-valuemin': '0',
+            'aria-valuemax': '100',
+            'aria-valuenow': String(prog.stageProgressPct),
+            'aria-label': climbStatusText,
+          },
+        },
+        [
+          createEl('div', {
+            className: 'cn-oak__cc-climb-fill',
+            style: { width: `${prog.stageProgressPct}%` },
+          }),
+        ]
+      ),
+      createEl('span', {
+        className: 'cn-oak__cc-climb-next',
+        text: climbStatusText,
+      }),
+    ]);
+
+    // Diamond Accuracy % sub-card
+    const da = prog.diamondAccuracy;
+    const diamondChildren = [
+      createEl('div', { className: 'cn-oak__cc-diamond-head' }, [
+        createEl('span', {
+          className: 'cn-oak__cc-diamond-title',
+          text: t('oak.chesscom_progress.diamond_title'),
+        }),
+        da.avg !== null && da.last20Delta !== null
+          ? createEl('span', {
+              className: `cn-oak__cc-delta ${
+                da.last20Delta > 0 ? 'is-positive' : da.last20Delta < 0 ? 'is-negative' : 'is-neutral'
+              }`,
+              text: `${formatSignedNumber(da.last20Delta, 1)}%`,
+            })
+          : null,
+      ]),
+    ];
+
+    if (da.avg !== null) {
+      diamondChildren.push(
+        createEl('div', { className: 'cn-oak__cc-diamond-value', text: `💎 ${da.avg}%` }),
+        createEl('p', {
+          className: 'cn-oak__cc-diamond-sub',
+          text: t('oak.chesscom_progress.diamond_sub', { count: da.count }),
+        })
+      );
+    } else {
+      diamondChildren.push(
+        createEl('p', {
+          className: 'cn-oak__cc-diamond-empty',
+          text: t('oak.chesscom_progress.diamond_empty'),
+        })
+      );
+    }
+
+    const diamondCard = createEl('div', { className: 'cn-oak__cc-diamond' }, diamondChildren);
+
+    const cardChildren = [
+      createEl('div', { className: 'cn-oak__cc-head' }, headerChildren),
+      createEl('div', { className: 'cn-oak__cc-ratings' }, ratingCards),
+      climbBlock,
+      diamondCard,
+    ];
+
+    if (prog.last20Record) {
+      const rec = prog.last20Record;
+      cardChildren.push(
+        createEl('div', { className: 'cn-oak__cc-form' }, [
+          createEl('span', {
+            className: 'cn-oak__cc-form-label',
+            text: t('oak.chesscom_progress.last20_label'),
+          }),
+          createEl('span', {
+            className: 'cn-oak__cc-form-pill',
+            text: `${rec.wins}W · ${rec.draws}D · ${rec.losses}L (${rec.winRate}%)`,
+          }),
+        ])
+      );
+    }
+
+    if (viewState.onOpenCareerAnalyzer) {
+      cardChildren.push(
+        createEl('button', {
+          type: 'button',
+          className: 'cn-oak__cc-report-cta',
+          dataset: { action: 'open-career-analyzer' },
+          text: t('oak.chesscom_progress.open_report_cta'),
+          on: { click: () => viewState.onOpenCareerAnalyzer() },
+        })
+      );
+    }
+
+    return createEl(
+      'section',
+      {
+        className: 'cn-oak__cc-dashboard',
+        dataset: { activeFormat: prog.activeFormat },
+      },
+      cardChildren
+    );
+  }
+
+  function buildUnlinkedConnectBanner() {
+    const t = viewState.t;
+    const children = [
+      createEl('div', { className: 'cn-oak__connect-copy' }, [
+        createEl('span', {
+          className: 'cn-oak__connect-icon',
+          attrs: { 'aria-hidden': 'true' },
+          text: '♟️',
+        }),
+        createEl('p', {
+          className: 'cn-oak__connect-text',
+          text: t('oak.chesscom_progress.unlinked_banner'),
+        }),
+      ]),
+    ];
+
+    if (viewState.onConnectChessCom) {
+      children.push(
+        createEl('button', {
+          type: 'button',
+          className: 'cn-oak__connect-cta',
+          dataset: { action: 'connect-chesscom' },
+          text: t('oak.chesscom_progress.connect_cta'),
+          on: { click: () => viewState.onConnectChessCom() },
+        })
+      );
+    }
+
+    return createEl('section', { className: 'cn-oak__connect-banner' }, children);
+  }
+
+  function buildTrainingFuelCard() {
+    const t = viewState.t;
+    const ps = viewState.progState;
+    const xp = Math.max(0, Math.trunc(Number(ps.xp ?? 0) || 0));
+    const nuts = Math.max(0, Math.trunc(Number(ps.nutsBalance ?? 0) || 0));
+    const stageNextXp = Math.max(1, Number(ps.xpNextStage ?? ps.nextStageXp ?? 350) || 350);
+    const pct = Math.min(100, Math.max(4, Math.round((xp / stageNextXp) * 100)));
+
+    return createEl('section', { className: 'cn-oak__fuel-card' }, [
+      createEl('div', { className: 'cn-oak__fuel-head' }, [
+        createEl('h3', {
+          className: 'cn-oak__fuel-title',
+          text: t('oak.chesscom_progress.training_fuel_title'),
+        }),
+        createEl('span', {
+          className: 'cn-oak__fuel-sub',
+          text: t('oak.chesscom_progress.training_fuel_sub', { xp, nuts }),
+        }),
+      ]),
+      createEl(
+        'div',
+        {
+          className: 'cn-oak__fuel-track',
+          attrs: { 'aria-hidden': 'true' },
+        },
+        [
+          createEl('div', {
+            className: 'cn-oak__fuel-fill',
+            style: { width: `${pct}%` },
+          }),
+        ]
+      ),
+    ]);
+  }
+
   function buildStagesGallery() {
     const t = viewState.t;
-    const currentStageId = resolveStageIdFromState(viewState.progState);
+    const isLinked = Boolean(viewState.chessComProgression);
+    const currentStageId = isLinked
+      ? viewState.chessComProgression.stageId
+      : resolveStageIdFromState(viewState.progState);
     const currentOrder = (growthStages[currentStageId] ?? growthStages.acorn).order;
 
     const cards = STAGE_ORDER.map((stageId) => {
@@ -343,11 +751,23 @@ export function createOakProfileView(options = {}) {
       );
     });
 
-    return createEl('section', { className: 'cn-oak__section' }, [
+    const headChildren = [
       createEl('h2', {
         className: 'cn-oak__section-title',
         text: t('oak.stages_section_title'),
       }),
+    ];
+    if (isLinked) {
+      headChildren.push(
+        createEl('p', {
+          className: 'cn-oak__section-sub',
+          text: t('oak.stages_elo_subtitle'),
+        })
+      );
+    }
+
+    return createEl('section', { className: 'cn-oak__section' }, [
+      createEl('div', { className: 'cn-oak__section-head' }, headChildren),
       createEl('div', { className: 'cn-oak__stages-grid' }, cards),
     ]);
   }
@@ -695,7 +1115,20 @@ export function createOakProfileView(options = {}) {
     const activeTab = viewState.activeTab;
     let panelChildren = [];
     if (activeTab === 'growth') {
-      panelChildren = [buildStagesGallery(), buildBlunderJarCard()];
+      if (viewState.chessComProgression) {
+        panelChildren = [
+          buildChessComProgressDashboard(),
+          buildStagesGallery(),
+          buildTrainingFuelCard(),
+          buildBlunderJarCard(),
+        ];
+      } else {
+        panelChildren = [
+          buildUnlinkedConnectBanner(),
+          buildStagesGallery(),
+          buildBlunderJarCard(),
+        ];
+      }
     } else if (activeTab === 'shop') {
       panelChildren = [buildShopSection()];
     } else {
@@ -764,6 +1197,23 @@ export function createOakProfileView(options = {}) {
     }
     if (typeof nextProps.onBuyItem === 'function') viewState.onBuyItem = nextProps.onBuyItem;
     if (typeof nextProps.onEquipItem === 'function') viewState.onEquipItem = nextProps.onEquipItem;
+    if (nextProps.chessComProgression !== undefined) {
+      viewState.chessComProgression = normalizeChessComProgression(nextProps.chessComProgression);
+    }
+    if (nextProps.onSelectEloFormat !== undefined) {
+      viewState.onSelectEloFormat =
+        typeof nextProps.onSelectEloFormat === 'function' ? nextProps.onSelectEloFormat : null;
+    }
+    if (nextProps.onOpenCareerAnalyzer !== undefined) {
+      viewState.onOpenCareerAnalyzer =
+        typeof nextProps.onOpenCareerAnalyzer === 'function'
+          ? nextProps.onOpenCareerAnalyzer
+          : null;
+    }
+    if (nextProps.onConnectChessCom !== undefined) {
+      viewState.onConnectChessCom =
+        typeof nextProps.onConnectChessCom === 'function' ? nextProps.onConnectChessCom : null;
+    }
     render();
   }
 
